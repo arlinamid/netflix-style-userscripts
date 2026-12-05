@@ -1,0 +1,22 @@
+# Változások
+
+## filmi.hu
+
+### 1.1.1 – 2026-12-05
+- Automatikus frissítés a GitHub-repóból (`@updateURL`, `@downloadURL`), licenc és hibajegy-link a fejlécben.
+
+### 1.1.0 – 2026-12-05
+- A lejátszó előtti reklám átugrása: a film lejátszója azonnal betölt. Kikapcsolható a Tampermonkey menüben („Lejátszó előtti reklám átugrása be/ki”).
+
+### 1.0.0 – 2026-12-05
+- Első kiadás: Netflix-fejléc és élő kereső, kiemelt sáv TMDB-háttérképpel és előzetessel, sorok (Top 10, Folytasd, Saját előzményeim, műfajok), mini-kártya, részletek ablak évadválasztóval, Sorozatok / Filmek oldal sorokkal és szűrőkkel (rendezés, IMDb- és évjárat-csúszka, több kategória „Mindegyik / Bármelyik” módban), lejátszó oldal címsorral, mozi móddal, részlistával és pozíciómentéssel (ok.ru, Videa, Indavideo).
+
+## JobbMintATv
+
+### 2.7.3 – 2026-12-05
+- Automatikus frissítés a GitHub-repóból, licenc és hibajegy-link a fejlécben.
+- A „Részek” címsor már nem kap piros hátteret az oldal saját stílusától.
+- Az előzetes csak akkor jelenik meg, ha a YouTube jelezte, hogy tényleg elindult. Hiba vagy 8 másodperc várakozás után a kép marad.
+
+### 2.7 és korábbiak
+- Netflix-fejléc gombokkal, Netflix-kereső (ékezethiba javítva), kiemelt sáv, sorok és Top 10, részletek ablak évadválasztóval, mini-kártya előzetessel (TMDB → YouTube), Sorozatok / Filmek oldal sorokkal és szűrőkkel (minden kategória, IMDb- és évjárat-csúszka, több kategória egyszerre), Folytasd a nézést és Saját előzményeim, pozíciómentés minden lejátszóból, mozi mód.
