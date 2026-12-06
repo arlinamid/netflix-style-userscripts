@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Filmi.hu – Netflix-stílus
 // @namespace    https://github.com/arlinamid
-// @version      1.1.1
+// @version      1.2.0
 // @description  Netflix-stílusú filmi.hu: forgó hero előzetesekkel, teljes szélességű sorok (Top 10, Folytasd, Saját előzmények, műfajok), élő Netflix-kereső, részletek ablak évadválasztóval, mini-kártya előzetessel, szűrhető böngésző és mozi módos lejátszó, ami megjegyzi, hol tartasz.
 // @author       Rózsavölgyi János
 // @homepageURL  https://github.com/arlinamid/netflix-style-userscripts
@@ -21,6 +21,7 @@
 // @grant        GM_setValue
 // @grant        GM_registerMenuCommand
 // @connect      api.themoviedb.org
+// @connect      api.theintrodb.org
 // ==/UserScript==
 
 (function () {
@@ -49,7 +50,7 @@
       }
       // néhány lejátszó az első Play-nél 0-ra ugrik vissza – ilyenkor még egyszer odateker
       if (guardT != null && Date.now() < guardUntil && !v.paused && v.currentTime < 5 && guardT > 30) { try { v.currentTime = guardT; } catch (e) {} guardT = null; }
-      if (Date.now() - lastSent >= 2000) { lastSent = Date.now(); send({ kind: 'pos', t: v.currentTime, dur: v.duration, playing: !v.paused && !v.ended }); }
+      if (Date.now() - lastSent >= 1000) { lastSent = Date.now(); send({ kind: 'pos', t: v.currentTime, dur: v.duration, playing: !v.paused && !v.ended }); }
     }, 1000);
     addEventListener('message', e => {
       let h = ''; try { h = new URL(e.origin).hostname; } catch (_) {}
@@ -367,6 +368,22 @@ html.nf-theater #main>.container.mt-4{max-width:100vw!important;margin-top:0!imp
 html.nf-theater #film-block{border-radius:0;height:calc(100vh - var(--nf-head));padding:0!important;box-shadow:none}
 html.nf-theater #film-block::before{display:none}
 html.nf-theater #nf-titlebar,html.nf-theater #nf-vdetail{width:min(1280px,94vw);margin-left:auto;margin-right:auto}
+
+/* ---------- Átugrás és következő rész (a lejátszó fölött) ---------- */
+.nf-skip{position:absolute;right:28px;bottom:78px;z-index:30;display:flex;align-items:center;gap:8px;height:46px;padding:0 22px;border-radius:4px;border:2px solid rgba(255,255,255,.85);
+  background:rgba(20,20,20,.72);color:#fff;font:700 16px Inter;cursor:pointer;backdrop-filter:blur(4px);box-shadow:0 6px 24px rgba(0,0,0,.5);animation:nfPop .25s}
+.nf-skip:hover,.nf-skip:focus-visible{background:#fff;color:#000;border-color:#fff}
+.nf-skip svg{width:18px;height:18px}
+.nf-skip[hidden],.nf-next[hidden]{display:none}
+.nf-next,.nf-next *{box-sizing:border-box}
+.nf-next{position:absolute;right:28px;bottom:78px;z-index:31;width:min(380px,calc(100% - 56px));padding:18px 18px 16px;border-radius:8px;background:rgba(18,18,18,.94);
+  box-shadow:0 14px 44px rgba(0,0,0,.7);backdrop-filter:blur(6px);animation:nfPop .25s;overflow:hidden}
+.nf-next-k{font:700 12px Inter;letter-spacing:.14em;text-transform:uppercase;color:var(--nf-mut)}
+.nf-next-t{font:800 20px/1.2 Inter;color:#fff;margin:6px 0 14px}
+.nf-next-a{display:flex;gap:8px;flex-wrap:wrap}
+.nf-next-bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.15)}
+.nf-next-bar i{display:block;height:100%;width:0;background:var(--nf-red)}
+@media (max-width:640px){.nf-skip,.nf-next{right:12px;bottom:60px}.nf-skip{height:40px;padding:0 14px;font-size:14px}}
 
 /* ---------- Böngésző (Sorozatok / Filmek / műfajok) ---------- */
 #nf-browse,#nf-browse *{box-sizing:border-box}
@@ -1394,6 +1411,33 @@ html.nf-theater #nf-titlebar,html.nf-theater #nf-vdetail{width:min(1280px,94vw);
     return walk(ifr.contentWindow, 0);
   }
 
+  /* ================= Átugrási időpontok: TheIntroDB (bevezető, előzmények, stáblista, előzetes) ================= */
+  const Skip = {
+    mode() { const m = GMget('nf-skipintro', 'button'); return /^(button|auto|off)$/.test(m) ? m : 'button'; }, // gomb | automatikus | ki
+    autoNext() { return GMget('nf-autonext', true) !== false; },
+    get(imdb, s, e) {
+      if (!imdb || typeof GM_xmlhttpRequest !== 'function') return Promise.resolve(null);
+      const key = imdb + (s ? `:${s}:${e}` : '');
+      const hit = (GMget('nf-seg', {}) || {})[key];
+      if (hit && Date.now() - hit.t < (hit.d ? 14 : 3) * 864e5) return Promise.resolve(hit.d);
+      return new Promise(res => GM_xmlhttpRequest({
+        method: 'GET', timeout: 10000, responseType: 'json', headers: { accept: 'application/json' },
+        url: 'https://api.theintrodb.org/v2/media?imdb_id=' + encodeURIComponent(imdb) + (s ? `&season=${s}&episode=${e}` : ''),
+        onload: r => {
+          let j = r.response; try { if (!j || typeof j !== 'object') j = JSON.parse(r.responseText); } catch (x) { j = null; }
+          const d = r.status === 200 && j && !j.error ? { intro: j.intro || [], recap: j.recap || [], credits: j.credits || [], preview: j.preview || [] } : null;
+          if (r.status === 200 || r.status === 404) { // csak a végleges választ tárolja (hálózati hibát, 429-et nem)
+            const c = GMget('nf-seg', {}) || {}; c[key] = { d, t: Date.now() };
+            const ks = Object.keys(c); if (ks.length > 2000) ks.sort((a, b) => c[a].t - c[b].t).slice(0, ks.length - 2000).forEach(k => delete c[k]);
+            GMset('nf-seg', c);
+          }
+          res(d);
+        },
+        onerror: () => res(null), ontimeout: () => res(null),
+      }));
+    },
+  };
+
   function trackPlayer(d) {
     if (!d || !$('#film-block')) return;
     const href = Watch.norm(location.href);
@@ -1412,6 +1456,7 @@ html.nf-theater #nf-titlebar,html.nf-theater #nf-vdetail{width:min(1280px,94vw);
       if (!dur || dur < 60) return;
       last = { t, dur };
       if (!resumed) doResume();
+      onPos(t, dur, playing);
       if (playing && t > 0 && Date.now() - lastSaved > 4000) { lastSaved = Date.now(); Watch.saveProg(href, t, dur); Watch.save(d.slug, { t: Math.round(t), dur: Math.round(dur) }); }
     };
     // ok.ru, Videa, Indavideo: a beágyazott ablakban futó ügynök üzenetei
@@ -1420,6 +1465,68 @@ html.nf-theater #nf-titlebar,html.nf-theater #nf-vdetail{width:min(1280px,94vw);
       if (m.kind === 'pos') record(+m.t || 0, +m.dur || 0, !!m.playing);
     });
     const flush = () => { if (last.dur && last.t > 0) { Watch.saveProg(href, last.t, last.dur); Watch.save(d.slug, { t: Math.round(last.t), dur: Math.round(last.dur) }); } };
+
+    // Átugrás-gomb és „Következő rész” doboz a lejátszó fölött
+    const fb = $('#film-block');
+    const skipBtn = el('button', { type: 'button', class: 'nf-skip', hidden: '' });
+    const nextBox = el('div', { class: 'nf-next', hidden: '', role: 'dialog', 'aria-label': 'Következő rész' });
+    fb.append(skipBtn, nextBox);
+    let segs = null, nextDismissed = false, countdownT = null;
+    const done = new Set();
+    Skip.get(d.imdbId, d.cur ? d.cur.s : 0, d.cur ? d.cur.e : 0).then(x => { segs = x; });
+    const LABEL = { intro: 'Bevezető átugrása', recap: 'Előzmények átugrása', preview: 'Előzetes átugrása' };
+    function ranges(dur) {
+      if (!segs) return [];
+      const out = [];
+      ['recap', 'intro', 'preview'].forEach(k => (segs[k] || []).forEach((x, i) => {
+        const st = (x.start_ms || 0) / 1000, en = Math.min(x.end_ms == null ? dur : x.end_ms / 1000, dur - 1);
+        if (en - st >= 3 && st < dur - 5) out.push({ id: k + i, k, st, en, label: LABEL[k] });
+      }));
+      return out;
+    }
+    // a magyar feltöltés néha rövidebb az eredetinél: ha a stáblista ideje nem fér bele, az utolsó 20 mp a jelzés
+    function creditsAt(dur) {
+      const c = segs && segs.credits && segs.credits[0];
+      const st = c && c.start_ms != null ? c.start_ms / 1000 : 0;
+      return st && st < dur - 8 && st > dur * 0.6 ? st : dur - 20;
+    }
+    function onPos(t, dur, playing) {
+      const mode = Skip.mode();
+      let r = null;
+      if (mode !== 'off') r = ranges(dur).find(x => t >= x.st - 0.5 && t < x.en - 1.5 && !done.has(x.id)) || null;
+      if (r && mode === 'auto') {
+        done.add(r.id); skipBtn.hidden = true; seekAll(r.en);
+        const back = r.st;
+        toast(`<b>${r.k === 'intro' ? 'Bevezető' : r.k === 'recap' ? 'Előzmények' : 'Előzetes'} átugorva</b>`, [['Vissza', () => seekAll(back)], ['Rendben', null, true]]);
+        setTimeout(() => $('#nf-toast') && $('#nf-toast').remove(), 6000);
+      } else if (r) {
+        if (skipBtn.hidden || skipBtn.dataset.id !== r.id) {
+          skipBtn.dataset.id = r.id; skipBtn.innerHTML = r.label + ICON.right; skipBtn.hidden = false;
+          skipBtn.onclick = () => { done.add(r.id); skipBtn.hidden = true; seekAll(r.en); };
+        }
+      } else skipBtn.hidden = true;
+      if (!d.isFilm && d.next && !nextDismissed) {
+        if (t >= creditsAt(dur) && t < dur - 0.5) showNext(playing); else hideNext();
+      }
+    }
+    function showNext(playing) {
+      const auto = Skip.autoNext() && playing;
+      if (!nextBox.hidden) { if (!auto && countdownT) { clearTimeout(countdownT); countdownT = null; const b = $('.nf-next-bar i', nextBox); if (b) { b.style.transition = 'none'; b.style.width = '0'; } } else if (auto && !countdownT) startCountdown(); return; }
+      const label = d.nextEp ? `${d.nextEp.s}. évad ${d.nextEp.e}. rész` : 'Következő rész';
+      nextBox.replaceChildren(el('div', { class: 'nf-next-k', text: 'Következik' }), el('div', { class: 'nf-next-t', text: `${d.title} · ${label}` }),
+        el('div', { class: 'nf-next-a' }, [el('a', { class: 'nf-pbtn nf-pri', href: d.next, html: ICON.play + '<span>Következő rész</span>', onclick: flush }),
+          el('button', { type: 'button', class: 'nf-pbtn', text: 'Stáblista nézése', onclick: () => { nextDismissed = true; hideNext(); } })]),
+        el('div', { class: 'nf-next-bar' }, [el('i')]));
+      nextBox.hidden = false;
+      if (auto) startCountdown();
+    }
+    function startCountdown() {
+      const bar = $('.nf-next-bar i', nextBox); clearTimeout(countdownT);
+      bar.style.transition = 'none'; bar.style.width = '0';
+      requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transition = 'width 10s linear'; bar.style.width = '100%'; }));
+      countdownT = setTimeout(() => { if (!nextBox.hidden && !nextDismissed) { flush(); location.href = d.next; } }, 10000);
+    }
+    function hideNext() { if (nextBox.hidden) return; nextBox.hidden = true; clearTimeout(countdownT); countdownT = null; }
     addEventListener('pagehide', flush);
     document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
   }
@@ -1442,6 +1549,14 @@ html.nf-theater #nf-titlebar,html.nf-theater #nf-vdetail{width:min(1280px,94vw);
         const on = GMget('nf-skipad', true) === false; GMset('nf-skipad', on);
         toast(on ? 'A lejátszó előtti reklám <b>átugrása bekapcsolva</b> – frissítsd az oldalt.' : 'A lejátszó előtti reklám <b>újra lefut</b> – frissítsd az oldalt.');
       });
+      GM_registerMenuCommand('Bevezető átugrása: gomb / automatikus / ki', () => {
+        const order = ['button', 'auto', 'off'], next = order[(order.indexOf(Skip.mode()) + 1) % 3]; GMset('nf-skipintro', next);
+        toast('Bevezető és előzmények átugrása: <b>' + { button: 'gomb a lejátszón', auto: 'automatikus', off: 'kikapcsolva' }[next] + '</b>.');
+      });
+      GM_registerMenuCommand('Következő rész automatikusan be/ki', () => {
+        const on = !Skip.autoNext(); GMset('nf-autonext', on);
+        toast(on ? 'A stáblistánál <b>10 mp után indul a következő rész</b>.' : 'A következő rész <b>nem indul magától</b>, csak gombra.');
+      });
       GM_registerMenuCommand('Előzetesek be/ki', () => {
         const on = GMget('nf-trailers', true) === false; GMset('nf-trailers', on);
         if (!on) Player.stop();
@@ -1450,7 +1565,8 @@ html.nf-theater #nf-titlebar,html.nf-theater #nf-vdetail{width:min(1280px,94vw);
     }
     // TMDB forrásmegjelölés (kötelező)
     const f = $('#footer');
-    if (f && Trailer.ready() && !$('.nf-tmdb', f)) f.append(el('div', { class: 'nf-tmdb' }, [
+    if (f && ROUTE === 'video' && !$('.nf-tidb', f)) f.append(el('div', { class: 'nf-tmdb nf-tidb' }, ['Átugrási időpontok: ', el('a', { href: 'https://theintrodb.org', target: '_blank', rel: 'noopener', text: 'TheIntroDB' }), ' (közösségi adatbázis)']));
+    if (f && Trailer.ready() && !$('.nf-tmdb:not(.nf-tidb)', f)) f.append(el('div', { class: 'nf-tmdb' }, [
       el('img', { src: 'https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg', alt: 'TMDB' }),
       'This product uses the TMDB API but is not endorsed or certified by TMDB.',
     ]));

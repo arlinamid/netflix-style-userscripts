@@ -1,6 +1,6 @@
 # filmi.hu – Netflix-stílus
 
-**[Telepítés egy kattintással](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/filmi/filmi-netflix.user.js)** · verzió 1.1.1 · a Tampermonkey beállításáról és a TMDB-kulcsról a [fő leírás](../README.md#telepítés-lépésről-lépésre) szól.
+**[Telepítés egy kattintással](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/filmi/filmi-netflix.user.js)** · verzió 1.2.0 · a Tampermonkey beállításáról és a TMDB-kulcsról a [fő leírás](../README.md#telepítés-lépésről-lépésre) szól.
 
 ![Főoldal](../docs/img/filmi-fooldal.jpg)
 
@@ -41,6 +41,10 @@
 - Gombok: **Előző**, **Következő**, **Részek** (a listára görget), **Mozi mód**. Billentyűk: `N`, `P`, `T`, `Esc`.
 - Alatta Netflix-adatlap: leírás, szereplők, műfajok, a részek listája évadválasztóval, „MOST NÉZED” jelöléssel és a már nézett részek folyamatcsíkjával. Legalul a hasonló címek sora.
 - **Pozíció mentése**: az ok.ru, Videa és Indavideo lejátszóból néhány másodpercenként elmenti, hol tartasz. Legközelebb oda teker, és szól: „Folytatás 23:41-től” (az **Elölről** gombbal mégis az elejétől nézheted).
+- **Bevezető átugrása**: ha a [TheIntroDB](https://theintrodb.org) adatbázisában van időpont az adott részhez, a bevezető (és ha van, az előzmények vagy az előzetes) alatt a lejátszó jobb alsó sarkában megjelenik a **Bevezető átugrása** gomb. A Tampermonkey menüben automatikusra is állíthatod (ilyenkor egy „Vissza” gombbal visszaléphetsz), vagy kikapcsolhatod.
+- **Következő rész**: a stáblista elején (vagy ha nincs adat, a rész utolsó 20 másodpercében) Netflix-szerű doboz jelenik meg: „Következik: Jóbarátok · 1. évad 3. rész”, piros csíkkal visszaszámol 10 másodpercet, utána átvált a következő részre. A **Stáblista nézése** gombbal maradhatsz, és ha megállítod a lejátszást, a visszaszámlálás is megáll. A menüben kikapcsolható.
+
+> Az időpontok az eredeti kiadáshoz tartoznak, a magyar feltöltés néha eltér tőle. Ezért alapból gomb van, nem automatikus ugrás. A stáblista időpontját a szkript csak akkor használja, ha az belefér a videóba.
 
 ## Képek
 
@@ -55,5 +59,6 @@
 - Futás: `@run-at document-start`. A CSS rögtön betöltődik, az eredeti tartalom addig rejtve marad, amíg a Netflix-nézet felépül. Ha valami hibára fut, az eredeti oldal jelenik meg.
 - Adatforrások: a filmi.hu saját HTML-oldalai (`.row.list .card` kártyák, `#reszekAdat` résztábla, `application/ld+json` leírás, IMDb-link). Ezeket `fetch` + `DOMParser` olvassa, munkamenetre gyorsítótárazva.
 - Lejátszó-ügynök: ugyanez a szkript fut az `ok.ru/videoembed`, `videa.hu/player` és `embed.indavideo.hu` iframe-ekben is, de csak akkor, ha filmi.hu-ba vannak ágyazva. Megkeresi a fő `<video>` elemet, `postMessage`-dzsel jelenti a pozíciót, és végrehajtja a tekerést.
-- Tárolás: `GM_setValue` (`nf-watch`, `nf-prog`, `nf-tr`, `tmdbKey`, `nf-muted`, `nf-skipad`, `nf-trailers`).
+- Tárolás: `GM_setValue` (`nf-watch`, `nf-prog`, `nf-tr`, `nf-seg`, `tmdbKey`, `nf-muted`, `nf-skipad`, `nf-skipintro`, `nf-autonext`, `nf-trailers`).
+- Átugrás: `GET https://api.theintrodb.org/v2/media?imdb_id=…&season=…&episode=…` (kulcs nélkül). A válaszban `intro`, `recap`, `credits`, `preview` tömbök vannak `start_ms` / `end_ms` mezőkkel (`null` = a videó eleje, illetve vége). A találatot 14 napig, a „nincs adat” választ 3 napig tárolja. A lejátszó-ügynök másodpercenként jelenti a pozíciót, az ugrást ugyanazzal a `seek` paranccsal végzi, mint a folytatást.
 - Előzetesek: TMDB `/find/{imdb}` → `/{tv|movie}/{id}/videos`. A legjobb találat a magyar nyelvű, hivatalos „Trailer”. A `youtube-nocookie.com` beágyazást `postMessage`-dzsel vezérli, és csak akkor mutatja, ha a YouTube jelezte, hogy tényleg elindult.

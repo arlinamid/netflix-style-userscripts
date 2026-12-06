@@ -6,7 +6,7 @@ A szkriptek csak a te böngésződben változtatják meg az oldal kinézetét é
 
 | Oldal | Szkript | Verzió | Telepítés |
 |---|---|---|---|
-| [filmi.hu](https://filmi.hu) | [`filmi/filmi-netflix.user.js`](filmi/filmi-netflix.user.js) | 1.1.1 | **[Telepítés egy kattintással](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/filmi/filmi-netflix.user.js)** |
+| [filmi.hu](https://filmi.hu) | [`filmi/filmi-netflix.user.js`](filmi/filmi-netflix.user.js) | 1.2.0 | **[Telepítés egy kattintással](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/filmi/filmi-netflix.user.js)** |
 | [JobbMintATv](https://jobbmintatv.pro) | [`jobbmintatv/jobbmintatv-netflix.user.js`](jobbmintatv/jobbmintatv-netflix.user.js) | 2.7.3 | **[Telepítés egy kattintással](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/jobbmintatv/jobbmintatv-netflix.user.js)** |
 
 ![filmi.hu – főoldal Netflix-stílusban](docs/img/filmi-fooldal.jpg)
@@ -43,6 +43,7 @@ Mindkét szkriptben megvan:
 - **Böngésző szűrőkkel**: Sorozatok és Filmek oldal Netflix-sorokkal, illetve **Szűrők** nézet rendezéssel, IMDb-minimum- és évjárat-csúszkával, több kategória kiválasztásával és végtelen görgetéssel.
 - **Lejátszó**: letisztult címsor, előző / következő rész gomb, **mozi mód**, billentyűparancsok.
 - **Folytatás pontos pozícióval**: a szkript megjegyzi, hányadik percnél jártál, és legközelebb felajánlja: „Folytatás 23:41-től”.
+- **Bevezető átugrása és automatikus következő rész** (filmi.hu): a [TheIntroDB](https://theintrodb.org) közösségi adatbázisa alapján „Bevezető átugrása” gomb a lejátszón, a stáblistánál pedig Netflix-szerű „Következő rész” doboz 10 másodperces visszaszámlálással.
 - **Reklámok**: a banner-reklámhelyeket elrejti.
 
 Oldalankénti részletek: [filmi.hu](filmi/README.md) · [JobbMintATv](jobbmintatv/README.md)
@@ -157,6 +158,8 @@ A Tampermonkey ikonra kattintva, a szkript neve alatt:
 | TMDB API-kulcs beállítása | ✓ | ✓ |
 | Előzetesek be/ki | ✓ | ✓ |
 | Lejátszó előtti reklám átugrása be/ki | ✓ | – |
+| Bevezető átugrása: gomb / automatikus / ki | ✓ | – |
+| Következő rész automatikusan be/ki | ✓ | – |
 
 Haladóknak: minden szkript elején van egy `CFG` blokk (pl. hány elem forogjon a kiemelt sávban, milyen gyorsan, milyen legyen a kiemelőszín). Ha ezt átírod, egy frissítés felülírhatja, ezért inkább kapcsold ki az automatikus frissítést annál a szkriptnél.
 
@@ -166,6 +169,7 @@ Haladóknak: minden szkript elején van egy `CFG` blokk (pl. hány elem forogjon
 
 - A nézési előzmények, a lejátszási pozíciók, a TMDB-kulcs és a beállítások **csak a te böngésződben**, a Tampermonkey tárolójában vannak. Semmit nem küldünk el sehová.
 - A szkript a TMDB API-nak csak egy cím IMDb-azonosítóját küldi el, hogy megtalálja hozzá az előzetest és a háttérképet. Az eredményt helyben tárolja, így ugyanazt a címet nem kérdezi le újra.
+- A filmi.hu-szkript a TheIntroDB-nek az IMDb-azonosítót, valamint az évad és a rész számát küldi el, hogy megkapja a bevezető és a stáblista időpontját. Ehhez nem kell kulcs, és ezt is helyben tárolja.
 - Az előzményeket bármikor törölheted kártyánként (× gomb), vagy teljesen: Tampermonkey Vezérlőpult → a szkript → **Tárolás** fül.
 
 ---
@@ -195,6 +199,14 @@ Haladóknak: minden szkript elején van egy `CFG` blokk (pl. hány elem forogjon
 
 - A pozíciót a beágyazott lejátszóból olvassa ki (filmi.hu: ok.ru, Videa, Indavideo; JobbMintATv: ezeken felül videopark és YouTube is). Ehhez a Tampermonkeynak a lejátszó oldalán is futnia kell. Ha korábban letiltottad a szkriptet ezeken a címeken, engedélyezd újra.
 - A pozíciót néhány másodpercenként menti, és amikor bezárod a lapot. Ha csak pár másodpercig néztél bele, még nincs mit folytatni.
+</details>
+
+<details>
+<summary><b>Nem jelenik meg a „Bevezető átugrása” gomb, vagy rossz helyre ugrik</b></summary>
+
+- Az időpontokat a [TheIntroDB](https://theintrodb.org) közösségi adatbázisa adja. Nem minden sorozathoz és részhez van benne adat, ilyenkor nincs gomb.
+- Az időpontok az eredeti kiadáshoz tartoznak. A filmi.hu-n lévő magyar változat néha rövidebb vagy hosszabb, ezért alapból gomb van, nem automatikus ugrás. Ha egy sorozatnál rendszeresen rossz helyre ugrik, az adatbázisban magad is javíthatod.
+- A „Következő rész” doboz akkor is megjelenik a rész utolsó 20 másodpercében, ha az adatbázisban nincs stáblista-időpont.
 </details>
 
 <details>
@@ -244,6 +256,7 @@ Az oldalak időnként átalakítják a saját kódjukat, ilyenkor a szkriptet is
 - Ezek a szkriptek független, nem hivatalos kiegészítők. Semmilyen kapcsolatban nem állnak a filmi.hu, a JobbMintATv vagy a Netflix üzemeltetőivel. A „Netflix” név csak a megjelenés stílusát jelöli.
 - A szkriptek csak a te böngésződben változtatják meg az oldalak megjelenését. Tartalmat nem tárolnak és nem terjesztenek, a lejátszott tartalmakért az adott oldal felel.
 - A filmi.hu-szkript a lejátszó előtti reklámot alapból átugorja. Ha támogatni szeretnéd az oldalt, ezt a Tampermonkey menüben kikapcsolhatod.
+- Az átugrási időpontokat a [TheIntroDB](https://theintrodb.org) közösségi adatbázisa szolgáltatja.
 - This product uses the TMDB API but is not endorsed or certified by TMDB. ![TMDB](https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg)
 
 Licenc: [MIT](LICENSE) · Készítette: Rózsavölgyi János ([@arlinamid](https://github.com/arlinamid)) · Változások: [CHANGELOG.md](CHANGELOG.md)

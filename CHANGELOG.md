@@ -2,6 +2,11 @@
 
 ## filmi.hu
 
+### 1.2.0 – 2026-12-06
+- **Bevezető átugrása** a [TheIntroDB](https://theintrodb.org) közösségi időpontjai alapján: gomb a lejátszón a bevezetőnél, az előzményeknél és az előzetesnél. A Tampermonkey menüben automatikusra állítható vagy kikapcsolható.
+- **Automatikus következő rész**: a stáblistánál (adat nélkül az utolsó 20 másodpercben) „Következő rész” doboz 10 másodperces visszaszámlálással, „Stáblista nézése” gombbal. Szünetnél megáll, a menüben kikapcsolható.
+- A lejátszó-ügynök másodpercenként jelenti a pozíciót (eddig 2 másodpercenként), így a gombok pontosabban jelennek meg.
+
 ### 1.1.1 – 2026-12-05
 - Automatikus frissítés a GitHub-repóból (`@updateURL`, `@downloadURL`), licenc és hibajegy-link a fejlécben.
 
