@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Netflix-stílus – filmi.hu és JobbMintATv
 // @namespace    https://github.com/arlinamid
-// @version      4.3.0
+// @version      4.3.1
 // @description  Egy szkript két oldalra: a filmi.hu és a JobbMintATv Netflix-szerű felületet kap – forgó kiemelt sáv előzetesekkel, sorok és Top 10, élő kereső, részletek ablak évadválasztóval, mini-kártya, szűrhető böngésző, mozi módos lejátszó, folytatás pontos pozícióval, bevezető átugrása, automatikus következő rész, kép a képben részváltással, eredeti nyelvű lejátszás és felirat.
 // @author       Rózsavölgyi János
 // @homepageURL  https://github.com/arlinamid/netflix-style-userscripts
@@ -2702,7 +2702,8 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
   #nf-rows{position:relative;z-index:5;margin-top:-14vh;padding-bottom:40px}
   .nf-row{margin:0 0 3vw;--n:8}
   @media (max-width:1600px){.nf-row{--n:7}}@media (max-width:1300px){.nf-row{--n:6}}@media (max-width:1050px){.nf-row{--n:5}}@media (max-width:800px){.nf-row{--n:4}}@media (max-width:520px){.nf-row{--n:3}}
-  .nf-row-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:0 var(--nf-pad);margin:0 0 4px}
+  .nf-row-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:0 var(--nf-pad);margin:0 0 4px;position:relative;z-index:2;pointer-events:none}
+  .nf-row-head>*{pointer-events:auto}
   .nf-row-title{font:800 clamp(17px,1.5vw,22px) Inter!important;color:#e5e5e5!important;margin:0!important;letter-spacing:-.01em;display:flex;align-items:baseline;gap:10px}
   .nf-row-title a.nf-more{font:700 13px Inter;color:#54b9c5!important;opacity:0;transform:translateX(-6px);transition:.25s}
   .nf-row:hover .nf-row-title a.nf-more,.nf-row-title a.nf-more:focus-visible{opacity:1;transform:none}
@@ -4538,7 +4539,8 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
   html.nf-home:not(.nf-has-hero) #nf-rows{margin-top:calc(var(--nf-head) + 10px)}
   .nf-row{margin:0 0 3vw;--n:6}
   @media (max-width:1400px){.nf-row{--n:5}}@media (max-width:1100px){.nf-row{--n:4}}@media (max-width:800px){.nf-row{--n:3}}@media (max-width:500px){.nf-row{--n:2}}
-  .nf-row-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:0 var(--nf-pad);margin:0 0 4px}
+  .nf-row-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:0 var(--nf-pad);margin:0 0 4px;position:relative;z-index:2;pointer-events:none}
+  .nf-row-head>*{pointer-events:auto}
   .nf-row-title{font:800 clamp(17px,1.5vw,22px) Inter!important;color:#e5e5e5!important;margin:0!important;border:0!important;padding:0!important;background:none!important;letter-spacing:-.01em;display:flex;align-items:baseline;gap:10px}
   .nf-row-title a.nf-more{font:700 13px Inter;color:#54b9c5;opacity:0;transform:translateX(-6px);transition:.25s}
   .nf-row:hover .nf-row-title a.nf-more,.nf-row-title a.nf-more:focus-visible{opacity:1;transform:none}
