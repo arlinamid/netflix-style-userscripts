@@ -2,6 +2,9 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 4.1.3 – 2026-12-06
+- A két lejátszó közös ikonsort használ. Az azonos műveletek ikonja és sorrendje megegyezik. A JobbMintATv feltöltési gombja a sor végén található.
+
 ### 4.1.2 – 2026-12-06
 - A Filmi lejátszójából közvetlenül elérhető az adatlap, sorozatoknál a véletlen rész, az automatikus továbblépés és az 1–3 részes alvó mód. A JobbMintATv epizódoldalán a Részek gomb az évad részlistájához visz.
 

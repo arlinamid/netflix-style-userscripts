@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Netflix-stílus – filmi.hu és JobbMintATv
 // @namespace    https://github.com/arlinamid
-// @version      4.1.2
+// @version      4.1.3
 // @description  Egy szkript két oldalra: a filmi.hu és a JobbMintATv Netflix-szerű felületet kap – forgó kiemelt sáv előzetesekkel, sorok és Top 10, élő kereső, részletek ablak évadválasztóval, mini-kártya, szűrhető böngésző, mozi módos lejátszó, folytatás pontos pozícióval, bevezető átugrása, automatikus következő rész, kép a képben részváltással, eredeti nyelvű lejátszás és felirat.
 // @author       Rózsavölgyi János
 // @homepageURL  https://github.com/arlinamid/netflix-style-userscripts
@@ -1796,6 +1796,59 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
     return { searchBlock, open };
   })();
 
+  // Mindkét oldal ugyanebben a sorrendben és ugyanazokkal az ikonokkal építi fel a lejátszó vezérlőit.
+  const toolbarActions = [
+    ['prev', 'Előző rész (P)', 'm14 5-7 7 7 7'],
+    ['next', 'Következő rész (N)', 'm10 5 7 7-7 7'],
+    ['episodes', 'Részek', 'M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1'],
+    ['details', 'Adatlap', 'M3 4h18v16H3zM7 9h10M7 14h6'],
+    ['random', 'Véletlen rész', 'M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 4-2 5-5m3-5c1-1 2-2 4-2h3m-3-3 3 3-3 3'],
+    ['auto', 'Automatikus lejátszás', 'M5 8a8 8 0 1 1-1 7M2 5v5h5m3-2 6 4-6 4z'],
+    ['sleep', 'Alvó mód', 'M20 15a9 9 0 0 1-11-12 9 9 0 1 0 11 12z'],
+    ['theater', 'Mozi mód (T)', 'M2 5h20v14H2zM8 9l-3 3 3 3m8-6 3 3-3 3'],
+    ['upload', 'Új rész feltöltése', 'M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5'],
+  ];
+  function toolbarButton(icon, label, action) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.title = label; b.setAttribute('aria-label', label); b.innerHTML = icon;
+    if (action) b.addEventListener('click', action);
+    return b;
+  }
+  function playerToolbar(actions) {
+    const bar = document.createElement('div');
+    bar.id = 'nf-player-tools'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Lejátszóvezérlők');
+    const style = document.createElement('style');
+    style.textContent = `
+      #nf-player-tools{display:flex;flex-flow:row wrap;align-items:center;gap:6px;max-width:100%}
+      #nf-player-tools>button,#nf-player-tools>a{box-sizing:border-box;position:relative;display:inline-flex;align-items:center;justify-content:center;float:none;margin:0;padding:0;width:42px;height:42px;min-width:0;border:0;border-radius:6px;background:#282828;color:#fff;cursor:pointer}
+      #nf-player-tools>button:hover,#nf-player-tools>a:hover{background:#444}
+      #nf-player-tools>:focus-visible{outline:2px solid white;outline-offset:2px}
+      #nf-player-tools>button:disabled{opacity:.4;cursor:default}
+      #nf-player-tools>[aria-pressed=true]{box-shadow:inset 0 0 0 2px white}
+      #nf-player-tools svg{width:20px;height:20px;pointer-events:none}
+      #nf-player-tools [data-count]::after{content:attr(data-count);position:absolute;right:3px;bottom:2px;font:700 11px/1 system-ui}
+      #navcont>[data-nf-delegate]{display:none!important}`;
+    document.head.append(style);
+    for (const [id,label,path] of toolbarActions) {
+      const action = actions[id];
+      if (action === undefined) continue;
+      const icon = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+      let control;
+      if (typeof action === 'string' && action) {
+        control = document.createElement('a'); control.href = action; control.title = label;
+        control.setAttribute('aria-label', label); control.innerHTML = icon;
+      } else {
+        control = toolbarButton(icon, label, action); control.disabled = !action;
+      }
+      control.dataset.action = id; bar.append(control);
+    }
+    return bar;
+  }
+  const toolbarMedia = {
+    btn: toolbarButton,
+    mount(list) { document.getElementById('nf-player-tools')?.prepend(...list); },
+  };
+
   const NF = { openSettings: f => Settings.open(f), gear: () => Settings.gear(), extras: Extras, playback: Playback, handoff: Handoff, media: Media, ext: Ext };
 
   if (HAND) Handoff.page(HAND);
@@ -3248,8 +3301,7 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
         resolve: async url => { let dd = await loadDetails(url); if (!dd || !dd.src) { const doc = await fetchDoc(abs(url)); dd = parseDetails(doc, abs(url)); } return dd ? toCtx(dd, url) : null; },
         save: (c, t, dur) => { Watch.saveProg(c.href, t, dur); Watch.save(c.slug, { href: c.href, title: c.title, img: c.img || undefined, s: c.s, e: c.e, next: c.next, nextEp: c.nextEp, film: c.isFilm, t: Math.round(t), dur: Math.round(dur) }); },
         prog: h => Watch.prog()[Watch.norm(h)] || null, seek: seekAll, toast,
-        btn: (icon, label, fn) => el('button', { type: 'button', class: 'nf-pbtn nf-mbtn', title: label + (label === 'Kép a képben' ? ' (I)' : ''), 'aria-label': label, html: icon, onclick: fn }),
-        mount: list => { const b = $('#nf-titlebar .nf-pbtns'); if (b) b.prepend(...list); },
+        ...toolbarMedia,
       });
 
       // Átugrás-gomb és „Következő rész” doboz a lejátszó fölött
@@ -3573,34 +3625,27 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
         if (m.length) left.append(el('div', { class: 'nf-ep' }, m.map(t => el('span', { text: t }))));
         document.title = `${d.title} · filmi.hu`;
       }
-      const btns = el('div', { class: 'nf-pbtns' });
-      if (!d.isFilm) {
-        btns.append(
-          el('a', { class: 'nf-pbtn', href: d.prev || '#', 'aria-disabled': d.prev ? null : 'true', title: 'Előző rész (P)', html: ICON.left + '<span>Előző</span>' }),
-          el('a', { class: 'nf-pbtn nf-pri', href: d.next || '#', 'aria-disabled': d.next ? null : 'true', title: 'Következő rész (N)', html: '<span>Következő</span>' + ICON.right }),
-          el('button', { type: 'button', class: 'nf-pbtn', title: 'Összes rész', html: ICON.list + '<span>Részek</span>', onclick: () => { const t = $('#nf-eps'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }));
+      const href = Watch.norm(location.href);
+      const choices = d.episodes.filter(ep => ep.id !== vidId(location.href));
+      const actions = { details: () => $('#nf-vdetail')?.scrollIntoView({ behavior: 'smooth' }), theater: toggleTheater };
+      if (!d.isFilm) Object.assign(actions, {
+        prev: d.prev || null, next: d.next || null,
+        episodes: () => $('#nf-eps')?.scrollIntoView({ behavior: 'smooth' }),
+        random: choices.length ? () => { location.href = choices[Math.floor(Math.random() * choices.length)].href; } : null,
+        auto: d.next ? () => { GMset('nf-autonext', GMget('nf-autonext', true) === false); paint(); } : null,
+        sleep: d.next ? () => { NF.playback.setSleep(href, (NF.playback.sleepLeft(href) + 1) % 4); paint(); } : null,
+      });
+      const btns = playerToolbar(actions);
+      function paint() {
+        const auto = btns.querySelector('[data-action="auto"]'), sleep = btns.querySelector('[data-action="sleep"]');
+        if (!auto) return;
+        const on = GMget('nf-autonext', true) !== false, left = NF.playback.sleepLeft(href);
+        auto.setAttribute('aria-pressed', String(on)); auto.title = 'Automatikus továbblépés: ' + (on ? 'be' : 'ki');
+        sleep.title = left ? `Megállás ${left} rész után` : 'Alvó mód: ki';
+        sleep.setAttribute('aria-label', sleep.title); sleep.setAttribute('aria-pressed', String(!!left));
+        if (left) sleep.dataset.count = String(left); else delete sleep.dataset.count;
       }
-      btns.append(el('button', { type: 'button', class: 'nf-pbtn', text: 'Adatlap', onclick: () => $('#nf-vdetail')?.scrollIntoView({ behavior: 'smooth' }) }));
-      if (!d.isFilm) {
-        const choices = d.episodes.filter(ep => ep.id !== vidId(location.href));
-        if (choices.length) btns.append(el('button', { type: 'button', class: 'nf-pbtn', text: 'Véletlen rész',
-          onclick: () => { location.href = choices[Math.floor(Math.random() * choices.length)].href; } }));
-        if (d.next) {
-          const href = Watch.norm(location.href);
-          const auto = el('button', { type: 'button', class: 'nf-pbtn', title: 'Következő rész automatikusan' });
-          const paint = () => { const on = GMget('nf-autonext', true) !== false;
-            auto.textContent = 'Automatikus továbblépés: ' + (on ? 'be' : 'ki'); auto.setAttribute('aria-pressed', String(on)); };
-          paint();
-          auto.addEventListener('focus', paint);
-          auto.addEventListener('click', () => { GMset('nf-autonext', GMget('nf-autonext', true) === false); paint(); });
-          const sleep = el('select', { class: 'nf-pbtn', 'aria-label': 'Alvó mód', title: 'Ennyi rész után álljon le az automatikus továbblépés' },
-            ['Alvó mód: ki', 'Megállás 1 rész után', 'Megállás 2 rész után', 'Megállás 3 rész után'].map((text, n) => el('option', { value: String(n), text })));
-          sleep.value = String(NF.playback.sleepLeft(href));
-          sleep.addEventListener('change', () => NF.playback.setSleep(href, Number(sleep.value)));
-          btns.append(auto, sleep);
-        }
-      }
-      btns.append(el('button', { type: 'button', class: 'nf-pbtn', title: 'Mozi mód (T)', 'aria-label': 'Mozi mód (T)', html: ICON.theater, onclick: toggleTheater }));
+      paint(); btns.addEventListener('focusin', paint);
       const bar = el('div', { id: 'nf-titlebar' }, [left, btns, el('div', { class: 'nf-keys', html: (d.isFilm ? '' : '<kbd>N</kbd> következő &nbsp; <kbd>P</kbd> előző &nbsp; ') + '<kbd>T</kbd> mozi mód &nbsp; <kbd>/</kbd> keresés' })]);
       const holder = fb.parentElement; // .body
       fb.after(bar);
@@ -5222,9 +5267,7 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
           frame, host: () => (frame() && frame().parentElement) || $('#video'), resolve,
           save: (c, t, dur) => { Watch.saveProg(c.href, t, dur); Watch.save(c.slug, { slug: c.slug, href: c.href, title: c.title, img: c.img, next: c.next, film: c.isFilm, t: Math.round(t), dur: Math.round(dur) }); },
           prog: h => Watch.prog()[Watch.norm(h)] || null, seek: seekAll, toast,
-          btn: (icon, label, fn) => { const a = el('a', { class: 'evad_link_vezerlo info nf-mbtn', href: '#', role: 'button', info: label, title: label + (label === 'Kép a képben' ? ' (I)' : ''), 'aria-label': label, html: icon });
-            a.querySelector('svg').style.cssText = 'width:20px;height:20px'; a.addEventListener('click', e => { e.preventDefault(); fn(); }); return a; },
-          mount: list => { const nc = $('#navcont'); if (!nc) return; const th = $('.nf-theater-btn', nc); list.forEach(b => th ? th.before(b) : nc.append(b)); },
+          ...toolbarMedia,
         });
       });
     }
@@ -5458,19 +5501,37 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
         nav.before(bar);
       }
       const nc = $('#navcont');
-      if (nc) {
-        $$('a', nc).forEach(a => { const t = a.getAttribute('info'); if (t && !a.getAttribute('aria-label')) a.setAttribute('aria-label', t); });
-        if ($('#navigacio3') && /_resz\/?$/.test(location.pathname)) {
-          nc.append(el('button', { type: 'button', class: 'evad_link_vezerlo', text: 'Részek', onclick: () => {
-            const target = $('#nf-vdetail .nf-d-eps') || $('#navigacio3');
-            target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          } }));
-        }
-        const th = el('a', { class: 'evad_link_vezerlo nf-theater-btn', href: '#', role: 'button', 'aria-label': 'Mozi mód (T)', title: 'Mozi mód (T)', html: ICON.theater });
-        th.querySelector('svg').style.cssText = 'width:20px;height:20px';
-        th.addEventListener('click', e => { e.preventDefault(); toggleTheater(); });
-        nc.append(th, el('div', { class: 'nf-keys', html: '<kbd>N</kbd> következő &nbsp; <kbd>P</kbd> előző &nbsp; <kbd>T</kbd> mozi mód &nbsp; <kbd>/</kbd> keresés' }));
+      const natives = nc ? $$('a', nc) : [];
+      const prev = natives.find(a => /előző/i.test(a.getAttribute('info') || ''));
+      const next = nc?.querySelector('#kovetkezo-gyors, .kovetkezo, .elso');
+      const detail = nc?.querySelector('.adatlap'), random = nc?.querySelector('.random'), upload = nc?.querySelector('.feltolt');
+      const auto = nc?.querySelector('#aut_play'), sleep = nc?.querySelector('#lapozmen');
+      const actions = { details: detail?.href || (() => $('#nf-vdetail')?.scrollIntoView({ behavior: 'smooth' })), theater: toggleTheater };
+      if (/_resz\/?$/.test(location.pathname)) Object.assign(actions, {
+        prev: prev?.href || null, next: next?.href || null,
+        episodes: () => ($('#nf-vdetail .nf-d-eps') || $('#navigacio3'))?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+        random: random?.href || null, auto: auto ? () => auto.click() : null, sleep: sleep ? () => sleep.click() : null,
+      });
+      else if (next?.href) actions.next = next.href;
+      if (upload?.href) actions.upload = upload.href;
+      const tools = playerToolbar(actions);
+      const titlebar = $('#nf-titlebar');
+      if (titlebar) titlebar.append(tools); else (nav || mv).after(tools);
+      for (const [key, node] of Object.entries({ prev, next, details: detail, random, auto, sleep, upload })) {
+        if (!node || !actions[key]) continue;
+        node.dataset.nfDelegate = '';
+        if (key !== 'auto' && key !== 'sleep') continue;
+        const button = tools.querySelector(`[data-action="${key}"]`);
+        const sync = () => {
+          const state = node.textContent.trim();
+          button.title = node.getAttribute('info') || (key === 'auto' ? 'Automatikus lejátszás' : 'Alvó mód');
+          button.setAttribute('aria-label', (key === 'sleep' ? 'Alvó mód – ' : '') + button.title);
+          if (key === 'sleep' && /^[1-3]$/.test(state)) button.dataset.count = state; else delete button.dataset.count;
+          button.setAttribute('aria-pressed', String(key === 'sleep' ? !!button.dataset.count : state === 'A'));
+        };
+        sync(); new MutationObserver(sync).observe(node, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['info'] });
       }
+      if (nc) nc.append(el('div', { class: 'nf-keys', html: '<kbd>N</kbd> következő &nbsp; <kbd>P</kbd> előző &nbsp; <kbd>T</kbd> mozi mód &nbsp; <kbd>/</kbd> keresés' }));
       if (store.get('nf-theater', false)) document.documentElement.classList.add('nf-theater');
       buildPlayerDetail();
       const findNav = re => $$('#navcont a').find(a => re.test((a.getAttribute('info') || '') + ' ' + a.className + ' ' + a.textContent));
