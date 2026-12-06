@@ -2,6 +2,10 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 3.6.0 – 2026-12-06
+- **Keresés szereplőre és rendezőre** mindkét oldalon (TMDB-kulccsal). A TMDB személykeresője alapján a kereső felső részén megjelennek a személyek, alattuk az adott oldalon ténylegesen elérhető munkáik. A szkript a TMDB-filmográfia címeit (magyar és eredeti cím, évszám) az oldal saját keresőjével keresi meg, a legismertebbel kezdve. Talk show, hírműsor, valóságshow és „önmaga” szerepek nélkül. A filmográfia 14 napig, az oldalon talált címek 7 napig tárolódnak.
+- Javítás: a filmi.hu-n a találat nélküli keresés „Hiba történt” üzenettel állt le, „Nincs találat” helyett.
+
 ### 3.5.0 – 2026-12-06
 - **„Csak a videa.hu-n nézhető” videók**: a lejátszó-ügynök felismeri a Videa beágyazási tiltását, és a lejátszó fölött panel jelenik meg. A „Lejátszás kis ablakban” gomb a videót a videa.hu saját oldalán, egy kis ablakban nyitja meg (vagy új lapon). A szkript ott is folytat onnan, ahol abbahagytad, menti az előzményt a forrásoldal rendes kulcsa alá, átugorja a bevezetőt, és felkínálja a következő részt. A következő részre az eredeti lap lép. Ha az is tiltott, a kis ablak kattintás nélkül átvált rá, ha beágyazva is megy, a kis ablak bezárul. A beágyazási tiltást a szkript nem kerüli meg.
 - Új `@match`: `https://videa.hu/videok/*` (csak a filmi.hu / JobbMintATv felől érkezve csinál bármit).

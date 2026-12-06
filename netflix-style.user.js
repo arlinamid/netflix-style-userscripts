@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Netflix-stílus – filmi.hu és JobbMintATv
 // @namespace    https://github.com/arlinamid
-// @version      3.5.0
+// @version      3.6.0
 // @description  Egy szkript két oldalra: a filmi.hu és a JobbMintATv Netflix-szerű felületet kap – forgó kiemelt sáv előzetesekkel, sorok és Top 10, élő kereső, részletek ablak évadválasztóval, mini-kártya, szűrhető böngésző, mozi módos lejátszó, folytatás pontos pozícióval, bevezető átugrása és automatikus következő rész.
 // @author       Rózsavölgyi János
 // @homepageURL  https://github.com/arlinamid/netflix-style-userscripts
@@ -544,7 +544,129 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
       if (topCast[0]) rows.push(lazy(A, `Kedvenc szereplőd: ${topCast[0].c.name}`, async () => dedupe(await A.personItems(topCast[0].c), [...watched])));
       return rows;
     }
-    return { forDetail, homeRows, tmdbMeta };
+
+    /* ---- Keresés szereplőre / rendezőre (TMDB) ----
+       A TMDB személykeresője megadja, kire gondolsz, és milyen filmekben, sorozatokban szerepelt vagy rendezett;
+       ezeket a címeket a szkript az adott oldal saját keresőjével keresi meg, és csak a ténylegesen fent lévőket mutatja. */
+    const PP_CSS = `
+.nf-pp,.nf-pp *{box-sizing:border-box;float:none!important}
+.nf-pp{margin:0 0 30px}
+.nf-pp-chips{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+.nf-pp-chip{display:inline-flex;align-items:center;gap:10px;padding:5px 16px 5px 5px;border-radius:30px;background:#262626;border:2px solid transparent;color:#fff;cursor:pointer;font:600 14px/1.2 Inter,sans-serif;text-align:left}
+.nf-pp-chip:hover{background:#333}.nf-pp-chip[aria-pressed=true]{border-color:#fff;background:#333}
+.nf-pp-av{width:42px;height:42px;flex:none;border-radius:50%;overflow:hidden;background:linear-gradient(145deg,#3a3a3a,#1f1f1f);display:flex;align-items:center;justify-content:center;font:800 15px Inter;color:#bdbdbd}
+.nf-pp-av img{width:100%;height:100%;object-fit:cover;display:block}
+.nf-pp-chip small{display:block;font:500 12px Inter;color:#a3a3a3;margin-top:2px}
+.nf-pp-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;font:800 19px Inter!important;color:#fff!important;margin:0 0 14px!important;padding:0!important;background:none!important;border:0!important}
+.nf-pp-h small{font:500 13px Inter;color:#9a9a9a}
+.nf-pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--nf-pp-w,170px),1fr));gap:26px 8px}
+.nf-pp-st{font:500 13px Inter;color:#8c8c8c;margin:12px 0 0}
+.nf-pp-src{font:500 12px Inter;color:#6f6f6f;margin-top:10px}
+@media (max-width:640px){.nf-pp-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 6px}}
+`;
+    let ppCss = false;
+    const DEPT = { Acting: 'Színész', Directing: 'Rendező', Writing: 'Forgatókönyvíró', Production: 'Producer', Creator: 'Alkotó' };
+    const memP = new Map();
+    const cached = (store, k, days, fn) => {
+      const c = (gmGet && gmGet(store, {})) || {}; const hit = c[k];
+      if (hit && Date.now() - hit.t < (hit.v ? days : Math.min(days, 2)) * 864e5) return Promise.resolve(hit.v);
+      return fn().then(v => { const c2 = (gmGet && gmGet(store, {})) || {}; c2[k] = { v, t: Date.now() };
+        const ks = Object.keys(c2); if (ks.length > 1500) ks.sort((a, b) => c2[a].t - c2[b].t).slice(0, ks.length - 1500).forEach(x => delete c2[x]);
+        if (gmSet) gmSet(store, c2); return v; });
+    };
+    // kire illik a keresés: minden beírt szó egy névrész eleje legyen
+    const nameMatch = (q, name) => { const qt = norm(q).split(' ').filter(Boolean), nt = norm(name).split(' ').filter(Boolean);
+      return qt.length > 0 && qt.every(w => nt.some(n => n.startsWith(w))); };
+    function findPeople(q) {
+      if (!key() || norm(q).replace(/ /g, '').length < 3) return Promise.resolve([]);
+      const k = norm(q); if (memP.has(k)) return memP.get(k);
+      const pr = tmdbReq('/search/person?language=hu-HU&include_adult=false&query=' + encodeURIComponent(q))
+        .then(r => (r.results || []).filter(p => p.name && nameMatch(q, p.name) && (p.popularity || 0) >= 1.5 && /^(Acting|Directing|Writing|Creator|Production)$/.test(p.known_for_department || ''))
+          .slice(0, 5).map(p => ({ id: p.id, name: p.name, img: p.profile_path || '', dept: p.known_for_department,
+            known: (p.known_for || []).map(x => x.title || x.name).filter(Boolean).slice(0, 2) })))
+        .catch(() => []);
+      memP.set(k, pr); return pr;
+    }
+    // a személy munkái, legismertebb elöl (talk show, hírműsor, valóságshow és „önmaga” szerepek nélkül)
+    function personWorks(p) {
+      return cached('nf-pwork', String(p.id), 14, () => tmdbReq(`/person/${p.id}/combined_credits?language=hu-HU`).then(r => {
+        const junk = x => (x.genre_ids || []).some(g => g === 10767 || g === 10763 || g === 10764) || /^(self|himself|herself|themselves|önmaga|saját maga)\b/i.test(x.character || '');
+        const cast = (r.cast || []).filter(x => !junk(x)).map(x => ({ ...x, role: x.character || '', rk: 'cast' }));
+        const crew = (r.crew || []).filter(x => /^(Director|Creator|Screenplay|Writer|Novel)$/.test(x.job || '')).map(x => ({ ...x, role: x.job === 'Director' ? 'rendező' : x.job === 'Creator' ? 'alkotó' : 'író', rk: 'crew' }));
+        const main = p.dept === 'Acting' ? cast : crew, other = p.dept === 'Acting' ? crew : cast;
+        const list = main.length >= 6 ? main : main.concat(other);
+        const seen = new Set(), out = [];
+        list.sort((a, b) => (b.vote_count || 0) - (a.vote_count || 0)).forEach(x => {
+          const id = x.media_type + x.id; if (seen.has(id)) return; seen.add(id);
+          const y = (x.release_date || x.first_air_date || '').slice(0, 4);
+          out.push({ tv: x.media_type === 'tv', title: x.title || x.name || '', orig: x.original_title || x.original_name || '', year: y ? +y : 0, role: x.role });
+        });
+        return out.filter(x => x.title).slice(0, 30);
+      })).catch(() => []);
+    }
+    // egy TMDB-cím megkeresése az oldalon (A.findTitle: az oldal saját keresője), a találat 7 napig tárolva
+    function onSite(A, w) {
+      return cached('nf-tmatch', SITE + '|' + norm(w.title) + '|' + norm(w.orig) + '|' + w.year, 7, async () => {
+        const names = [w.title, w.orig].filter((t, i, a) => t && a.findIndex(x => norm(x) === norm(t)) === i);
+        for (const t of names) {
+          let items = []; try { items = await A.findTitle(t); } catch (e) {}
+          const ok = items.find(it => {
+            const tn = [it.title, it.orig].filter(Boolean).map(s => norm(String(s).replace(/\s*[-–:]?\s*\d+\.\s*évad.*$/i, '')));
+            if (!tn.some(x => names.some(n => norm(n) === x))) return false;
+            const iy = +it.year || 0; return !iy || !w.year || Math.abs(iy - w.year) <= (w.tv ? 2 : 1);
+          });
+          if (ok) { const o = {}; ['href', 'title', 'img', 'fallback', 'year', 'imdb', 'series', 'id', 'orig'].forEach(k => { if (ok[k] != null && ok[k] !== '') o[k] = ok[k]; }); return o; }
+        }
+        return null;
+      });
+    }
+    // A: { findTitle(title) → Promise<item[]>, card(item) → Element, cardW }  ·  onFound(n): első találatnál jelez
+    function peopleBlock(q, A, onFound) {
+      const box = h('section', { class: 'nf-pp', hidden: '', 'aria-label': 'Szereplők és alkotók' });
+      if (!ppCss) { ppCss = true; const st = document.createElement('style'); st.textContent = PP_CSS; (document.head || document.documentElement).append(st); }
+      let run = 0;
+      findPeople(q).then(people => {
+        if (!people.length) return;
+        const chips = h('div', { class: 'nf-pp-chips', role: 'group', 'aria-label': 'Személyek' });
+        const head = h('h3', { class: 'nf-pp-h' }), grid = h('div', { class: 'nf-pp-grid', style: `--nf-pp-w:${A.cardW || 170}px` }), st = h('p', { class: 'nf-pp-st', 'aria-live': 'polite' });
+        const ini = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+        const show = async p => {
+          const my = ++run;
+          [...chips.children].forEach(c => c.setAttribute('aria-pressed', String(c.dataset.id === String(p.id))));
+          head.replaceChildren(document.createTextNode(p.name), h('small', { text: [DEPT[p.dept], (SITE === 'filmi' ? 'a filmi.hu-n' : 'a JobbMintATv-n') + ' elérhető munkái'].filter(Boolean).join(' · ') }));
+          grid.replaceChildren(); st.textContent = 'Címek keresése az oldalon…';
+          const works = await personWorks(p); if (my !== run) return;
+          let found = 0, done = 0, i = 0; const have = new Set();
+          const next = async () => {
+            while (i < works.length && my === run) {
+              const idx = i, w = works[i++]; const it = await onSite(A, w).catch(() => null); done++;
+              if (my !== run) return;
+              if (it && !have.has(it.href)) {
+                have.add(it.href); found++;
+                const c = A.card({ ...it, sub: w.role || '' }); c.dataset.ppi = idx; // a legismertebb elöl, a betöltés sorrendjétől függetlenül
+                const after = [...grid.children].find(x => +x.dataset.ppi > idx); grid.insertBefore(c, after || null);
+                if (found === 1 && onFound) onFound(p);
+              }
+              st.textContent = done < works.length ? `Címek keresése az oldalon… ${done}/${works.length}` : (found ? '' : `${p.name} munkái közül egy sincs fent ezen az oldalon.`);
+            }
+          };
+          await Promise.all([next(), next(), next(), next()]);
+        };
+        people.forEach((p, idx) => {
+          const av = h('span', { class: 'nf-pp-av', 'aria-hidden': 'true' });
+          if (p.img) { const im = h('img', { alt: '', src: 'https://image.tmdb.org/t/p/w92' + p.img }); im.onerror = () => { av.textContent = ini(p.name); }; av.append(im); } else av.textContent = ini(p.name);
+          const b = h('button', { type: 'button', class: 'nf-pp-chip', 'data-id': String(p.id), 'aria-pressed': 'false', onclick: () => show(p) },
+            [av, h('span', {}, [p.name, h('small', { text: [DEPT[p.dept], p.known.join(', ')].filter(Boolean).join(' · ') })])]);
+          chips.append(b);
+        });
+        box.append(chips, head, grid, st, h('div', { class: 'nf-pp-src', text: 'Szereplők és filmográfia: TMDB' }));
+        box.hidden = false;
+        show(people[0]);
+      });
+      return box;
+    }
+
+    return { forDetail, homeRows, tmdbMeta, peopleBlock, hasKey: () => !!key() };
   })();
 
 
@@ -1359,7 +1481,7 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
       if (XMAS) links.push(['Karácsonyi', '/category/56', cid === 56]);
       const nav = el('nav', { class: 'nf-nav', 'aria-label': 'Fő menü' }, links.map(([t, u, cur]) => el('a', { href: u, 'aria-current': cur ? 'page' : null, text: t })));
       const form = el('form', { id: 'nf-search-form', role: 'search', onsubmit: e => e.preventDefault() });
-      form.innerHTML = ICON.search + '<input id="nf-q" type="search" autocomplete="off" spellcheck="false" placeholder="Filmek, sorozatok" aria-label="Keresés címre"><button type="button" class="nf-clear" aria-label="Keresés törlése">' + ICON.close + '</button>';
+      form.innerHTML = ICON.search + '<input id="nf-q" type="search" autocomplete="off" spellcheck="false" placeholder="' + (NF.extras.hasKey() ? 'Filmek, sorozatok, szereplők' : 'Filmek, sorozatok') + '" aria-label="Keresés címre, szereplőre vagy rendezőre"><button type="button" class="nf-clear" aria-label="Keresés törlése">' + ICON.close + '</button>';
       const accA = $$('#header a[href*="signin"], #header a[href*="profil"], #header a[href*="logout"]')[0];
       const acc = el('a', { class: 'nf-acc', href: accA ? accA.getAttribute('href') : '/signin/', 'aria-label': 'Fiók', title: 'Fiók', html: ICON.user });
       const head = el('header', { id: 'nf-head' }, [logo, nav, form, NF.gear(), acc]);
@@ -1442,7 +1564,7 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
           let data = this.cache.get(q);
           if (!data) {
             const doc = await fetchDoc('/?search=' + encodeURIComponent(q), ctrl.signal);
-            const total = +(((doc.querySelector('h1') || {}).textContent || '').match(/(\d[\d\s.]*)\s*találat/) || [0, 0])[1].replace(/\D/g, '');
+            const total = +(((doc.querySelector('h1') || {}).textContent || '').match(/(\d[\d\s.]*)\s*találat/) || [0, '0'])[1].replace(/\D/g, '');
             data = { items: listItems(doc), total, pages: lastPage(doc) };
             this.cache.set(q, data);
           }
@@ -1467,9 +1589,10 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
           .map(([id, n]) => el('a', { class: 'nf-chip', role: 'listitem', href: '/category/' + id, text: n }));
       },
       async renderIdle(msg) {
+        $('.nf-pp', this.panel)?.remove();
         const recent = store.get('nf-recent', []);
         this.chips(recent.length ? 'Legutóbbi keresések és műfajok' : 'Böngéssz műfaj szerint', [...recent.map(t => this.chipQuery(t, ICON.clock)), ...this.genreChips()]);
-        $('.nf-s-status', this.panel).textContent = msg || 'Kezdj el gépelni – film vagy sorozat címére keresünk. Népszerű most:';
+        $('.nf-s-status', this.panel).textContent = msg || (NF.extras.hasKey() ? 'Kezdj el gépelni – címre, szereplőre vagy rendezőre keresünk. Népszerű most:' : 'Kezdj el gépelni – film vagy sorozat címére keresünk. Népszerű most:');
         const H = await homeData();
         if (this.q || this.input.value.trim().length >= 2) return;
         $('.nf-grid', this.panel).replaceChildren(...(H.popular || []).concat(H.series || []).slice(0, 21).map(card));
@@ -1480,9 +1603,15 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
         const st = $('.nf-s-status', this.panel), grid = $('.nf-grid', this.panel);
         grid.replaceChildren(); $('.nf-more-btn', this.panel)?.remove();
         this.page = 1; this.pages = data.pages;
+        // szereplő / rendező a TMDB alapján (ha van kulcs)
+        $('.nf-pp', this.panel)?.remove();
+        let ppHit = false;
+        if (NF.extras.hasKey()) st.before(NF.extras.peopleBlock(q, { cardW: 160, card,
+          findTitle: async t => { const doc = await fetchDoc('/?search=' + encodeURIComponent(t)); return listItems(doc); } },
+          () => { if (this.q !== q || data.items.length) return; ppHit = true; st.innerHTML = ''; st.append('Cím szerint nincs találat erre: ', el('strong', { text: '„' + q + '”' })); grid.replaceChildren(); }));
         if (!data.items.length) {
           st.innerHTML = ''; st.append('Nincs találat erre: ', el('strong', { text: '„' + q + '”' }), ' – ezek is érdekelhetnek:');
-          homeData().then(H => { if (this.q === q) grid.replaceChildren(...(H.popular || []).slice(0, 14).map(card)); });
+          homeData().then(H => { if (this.q === q && !ppHit) grid.replaceChildren(...(H.popular || []).slice(0, 14).map(card)); });
           return;
         }
         st.innerHTML = ''; st.append(el('strong', { text: (data.total || data.items.length).toLocaleString('hu-HU') }), ' találat erre: „' + q + '”');
@@ -3212,7 +3341,7 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
       }));
       const logo = h.querySelector('a.info'); if (logo) logo.after(nav); else h.prepend(nav);
       const form = el('form', { id: 'nf-search-form', role: 'search', onsubmit: e => e.preventDefault() });
-      form.innerHTML = ICON.search + '<input id="nf-q" type="search" autocomplete="off" spellcheck="false" placeholder="Címek, eredeti címek" aria-label="Keresés címre"><button type="button" class="nf-clear" aria-label="Keresés törlése">' + ICON.close + '</button>';
+      form.innerHTML = ICON.search + '<input id="nf-q" type="search" autocomplete="off" spellcheck="false" placeholder="' + (NF.extras.hasKey() ? 'Címek, szereplők, rendezők' : 'Címek, eredeti címek') + '" aria-label="Keresés címre, szereplőre vagy rendezőre"><button type="button" class="nf-clear" aria-label="Keresés törlése">' + ICON.close + '</button>';
       nav.after(form);
       form.after(NF.gear());
       const f = () => h.classList.toggle('nf-solid', scrollY > 30);
@@ -3323,6 +3452,7 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
         return b;
       },
       renderIdle(msg) {
+        $('.nf-pp', this.panel)?.remove();
         const recent = store.get('nf-recent', []);
         const cats = store.get('nf-cats', []);
         const list = [
@@ -3330,7 +3460,7 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
           ...cats.map(([t, u]) => el('a', { class: 'nf-chip', role: 'listitem', href: u, text: t })),
         ];
         this.chips(recent.length ? 'Legutóbbi keresések és műfajok' : 'Böngéssz műfaj szerint', list);
-        $('.nf-s-status', this.panel).textContent = msg || 'Kezdj el gépelni – cím vagy eredeti cím alapján keresünk.';
+        $('.nf-s-status', this.panel).textContent = msg || (NF.extras.hasKey() ? 'Kezdj el gépelni – címre, eredeti címre, szereplőre vagy rendezőre keresünk.' : 'Kezdj el gépelni – cím vagy eredeti cím alapján keresünk.');
         $('.nf-grid', this.panel).replaceChildren(...popular().slice(0, 18).map(card));
       },
       render(q, data) {
@@ -3344,6 +3474,13 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
         ]);
         const st = $('.nf-s-status', this.panel), grid = $('.nf-grid', this.panel);
         this.results = data.items; this.shown = 0; grid.replaceChildren();
+        // szereplő / rendező a TMDB alapján (ha van kulcs)
+        $('.nf-pp', this.panel)?.remove();
+        if (NF.extras.hasKey()) st.before(NF.extras.peopleBlock(q, { cardW: 210, card,
+          findTitle: async t => { const html = await this.fetchHTML('/ajax.php?keres2=' + encHU(t));
+            const d = new DOMParser().parseFromString('<div>' + html + '</div>', 'text/html');
+            return $$('a', d).map(parseListItem).filter(Boolean).map(it => ({ ...it, href: new URL(it.href, location.origin).href, img: new URL(it.img, location.origin).href, fallback: new URL(it.fallback, location.origin).href })); } },
+          () => { if (this.q !== q || data.items.length) return; st.innerHTML = ''; st.append('Cím szerint nincs találat erre: ', el('strong', { text: '„' + q + '”' })); grid.replaceChildren(); }));
         if (!data.items.length) {
           st.innerHTML = ''; st.append('Nincs találat erre: ', el('strong', { text: '„' + q + '”' }), ' – ezek is érdekelhetnek:');
           grid.replaceChildren(...popular().slice(0, 18).map(card));
