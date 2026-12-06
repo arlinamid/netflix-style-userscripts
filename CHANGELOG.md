@@ -2,6 +2,12 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 4.0.0 – 2026-12-06
+- **Kép a képben, részváltással** (mindkét oldalon): Document Picture-in-Picture ablak a lejátszóval, gombbal vagy az `I` billentyűvel. A következő résznél (gomb vagy automatikus visszaszámlálás) az ablakban cserél, az ablak nyitva marad. Bevezető átugrása, folytatás és előzménymentés az ablakban is. Bezáráskor a lap a nézett részre ugrik. Tiltott videa-résznél jelzi a helyzetet, és felajánlja a következő részt. Ahol nincs Document PiP, külön kis ablak nyílik.
+- **Eredeti nyelvű lejátszás (111movies)**: kapcsoló a lejátszó mellett. IMDb-azonosító alapján a 111movies / vidmario lejátszója az eredeti hanggal, címenként megjegyezve, a kép a képben ablakban is. Az ügynök a vidmario lejátszójában is fut (pozíció, átugrás, felirat).
+- **Felirat (SubtitleCat)**: keresés, nyelvválasztás, kész magyar felirat vagy gépi fordítás magyarra. Saját felirat-sáv a videó fölött (teljes képernyőn is, natív kép a képben módban szövegsávként), ±0,5 mp eltolás, részenként megjegyezve, sorozatnál automatikus keresés a következő részekhez.
+- Új `@match`: `111movies.net/*`, `player.vidmario.net/*`. Új `@connect`: `www.subtitlecat.com`, `subtitlecat.com`, `translate.googleapis.com`.
+
 ### 3.9.0 – 2026-12-06
 - **JobbMintATv lejátszó oldal = filmi.hu lejátszó oldal**: filmeknél és részeknél a lejátszó alatt „A filmről / A sorozatról” blokk, a részek listája évadválasztóval (a jelenlegi rész kiemelve, előrehaladás-csíkkal), szereplők fotóval, „Hasonló sorozatok / filmek” Netflix-sorként (az oldal saját ajánlójából), „Hasonló kategóriában”, „További címek X szereplésével” és „Egyéb adatok”. Filmeknél címsor is van (cím, évjárat, IMDb). Az oldal saját évad/rész gombjai, film-adatlapja és hasonló-rácsa ilyenkor rejtve van, mert a blokk tartalmazza őket.
 
