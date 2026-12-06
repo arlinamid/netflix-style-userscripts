@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Netflix-stílus – filmi.hu és JobbMintATv
 // @namespace    https://github.com/arlinamid
-// @version      3.4.0
+// @version      3.4.1
 // @description  Egy szkript két oldalra: a filmi.hu és a JobbMintATv Netflix-szerű felületet kap – forgó kiemelt sáv előzetesekkel, sorok és Top 10, élő kereső, részletek ablak évadválasztóval, mini-kártya, szűrhető böngésző, mozi módos lejátszó, folytatás pontos pozícióval, bevezető átugrása és automatikus következő rész.
 // @author       Rózsavölgyi János
 // @homepageURL  https://github.com/arlinamid/netflix-style-userscripts
@@ -2631,9 +2631,9 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
   #tartalom a.fckall>div,#tartalom a.fckall>div *{text-align:left!important}
   #tartalom a.fckall img{grid-row:1 / span 4;width:92px!important;height:52px!important;object-fit:cover;border-radius:4px;margin:0!important;float:none!important}
   #tartalom a.fckall b{color:#fff;font:700 13px Inter}#tartalom a.fckall br{display:none}#tartalom a.fckall span{color:#808080;font-size:11px}
-  .ajanlott{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;height:auto!important;width:auto!important;background:none!important;border:0!important;padding:0!important;margin:30px 0 0!important}
+  .ajanlott{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;height:auto!important;width:100%!important;float:none!important;clear:both;box-sizing:border-box;background:none!important;border:0!important;padding:0!important;margin:30px 0 0!important}
   .ajanlott>h2{grid-column:1 / -1}
-  .ajanlottdiv{width:auto!important;height:auto!important;margin:0!important;border-radius:var(--nf-rad);overflow:hidden;background:var(--nf-s2)!important;transition:transform .25s,box-shadow .25s;border:0!important;padding:0!important}
+  .ajanlottdiv{float:none!important;width:auto!important;height:auto!important;margin:0!important;border-radius:var(--nf-rad);overflow:hidden;background:var(--nf-s2)!important;transition:transform .25s,box-shadow .25s;border:0!important;padding:0!important}
   .ajanlottdiv:hover{transform:scale(1.06);box-shadow:0 12px 28px rgba(0,0,0,.7);z-index:2;position:relative}.ajanlottdiv a{display:block}
   .ajanlottdiv img{display:block;width:100%!important;height:auto!important;aspect-ratio:16/9;object-fit:cover;margin:0!important}
   .ajanlottdiv span{text-align:left!important;display:block;padding:8px 10px 10px;font:600 13px/1.3 Inter;color:#ddd!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:none!important}

@@ -2,6 +2,9 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 3.4.1 – 2026-12-06
+- Javítás: a JobbMintATv lejátszó oldalán a „Hasonló sorozatok” kártyái egymás alá kerültek, mert az oldal balra úsztatja a dobozt, és így a rács egy kártya szélességűre zsugorodott. Most a teljes szélességet kitöltő rácsban, egymás mellett vannak.
+
 ### 3.4.0 – 2026-12-06
 - **A JobbMintATv is megkapta a filmi.hu lejátszófunkcióit**: bevezető, előzmények és előzetes átugrása a TheIntroDB alapján (gomb vagy automatikus), és automatikus következő rész 10 másodperces visszaszámlálással. A Beállítások „Lejátszás” része mindkét oldalon látszik (a reklám-átugrás csak a filmi.hu-n, mert a JobbMintATv-n nincs lejátszó előtti reklám).
 - Pontos tekerés átugráskor: a lejátszó-ügynök eddig a 15 másodpercnél kisebb eltérést „már ott van”-nak vette (ez a folytatásnál jó), így a rövid bevezetőknél nem ugrott. Átugráskor most 1,5 másodperces pontossággal teker.
