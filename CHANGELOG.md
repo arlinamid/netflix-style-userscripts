@@ -2,6 +2,9 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 3.3.1 – 2026-12-06
+- Javítás: a JobbMintATv-n szétesett a Beállítások panel „Előzmények” sora, mert az oldal saját stílusa balra úsztatja a címsorokat. A panelen és a szereplő- és adatblokkokban kikapcsoltam az úsztatást.
+
 ### 3.3.0 – 2026-12-06
 - **Szereplőfotók TMDB-kulcs nélkül is**: ha nincs kulcs, vagy a TMDB-ben nincs kép, a szkript a Wikipédiából (Wikimedia Commons) keres fotót. Csak színészről vagy alkotóról szóló cikket fogad el, így a névrokonok kimaradnak. A keresés akkor indul, amikor a szereplősáv láthatóvá válik, legfeljebb 4 párhuzamos kéréssel, és az eredményt 60 napig tárolja.
 

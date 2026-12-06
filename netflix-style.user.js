@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Netflix-stílus – filmi.hu és JobbMintATv
 // @namespace    https://github.com/arlinamid
-// @version      3.3.0
+// @version      3.3.1
 // @description  Egy szkript két oldalra: a filmi.hu és a JobbMintATv Netflix-szerű felületet kap – forgó kiemelt sáv előzetesekkel, sorok és Top 10, élő kereső, részletek ablak évadválasztóval, mini-kártya, szűrhető böngésző, mozi módos lejátszó, folytatás pontos pozícióval, bevezető átugrása és automatikus következő rész.
 // @author       Rózsavölgyi János
 // @homepageURL  https://github.com/arlinamid/netflix-style-userscripts
@@ -104,7 +104,9 @@
 .nf-gear{width:40px;height:40px;border-radius:50%;border:0;background:transparent;display:inline-flex;align-items:center;justify-content:center;color:#fff;opacity:.85;cursor:pointer;flex:0 0 auto;position:relative;padding:0}
 .nf-gear:hover{opacity:1;background:rgba(255,255,255,.1)}.nf-gear svg{width:21px;height:21px}
 .nf-gear.nf-dot::after{content:"";position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:#e50914;box-shadow:0 0 0 2px #141414}
-#nf-settings,#nf-settings *{box-sizing:border-box}
+#nf-settings,#nf-settings *{box-sizing:border-box;float:none!important}
+#nf-settings h2,#nf-settings h3{clear:both;width:auto!important}
+.nf-set section,.nf-set-row,.nf-set-foot{width:100%!important;clear:both}
 #nf-settings{position:fixed;inset:0;z-index:2100;background:rgba(0,0,0,.72);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:48px 16px;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
 #nf-settings[hidden]{display:none}
 .nf-set{position:relative;width:min(620px,100%);background:#181818;color:#e5e5e5;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.7);padding:30px 32px 26px;animation:nfSetPop .22s cubic-bezier(.2,.8,.2,1)}
@@ -245,7 +247,9 @@
      a főoldalon pedig „Neked ajánljuk” és „Mert megnézted: …” a nézési előzmények műfajai és szereplői alapján. */
   const Extras = (() => {
     const CSS = `
-.nf-x,.nf-x *{box-sizing:border-box}
+.nf-x,.nf-x *,.nf-x-sec,.nf-x-sec *{box-sizing:border-box;float:none!important}
+.nf-x-h{clear:both;width:auto!important}
+.nf-x-sec,.nf-cast,.nf-about{width:auto!important;clear:both}
 .nf-x-sec{padding:6px 48px 26px}
 .nf-x-h{font:800 22px Inter!important;color:#fff!important;margin:0 0 14px!important;background:none!important;border:0!important;padding:0!important;letter-spacing:-.01em}
 .nf-cast{display:flex;gap:14px;overflow-x:auto;scrollbar-width:thin;padding:4px 2px 10px;scroll-snap-type:x proximity}
