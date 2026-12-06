@@ -2,6 +2,11 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 4.2.1 – 2026-12-06
+- A kereső a teljes Médiaklikket nézi (videók és műsorok), nem csak a magyarfilm-katalógus első oldalait. Egy sorozat részei egy „Sorozat” kártyát adnak, ami a legfrissebb részt nyitja meg a lejátszónézetben.
+- Ami a Médiaklikken megvan, azt a „Máshol” rész nem ajánlja a 111movies-on. A Médiaklikk-találatok a „Máshol” fölött jelennek meg.
+- Évad és rész a „II/12.” formájú címekből is (pl. Mézga Aladár különös kalandjai); a rész neve a jelölés utáni szöveg.
+
 ### 4.2.0 – 2026-12-06
 - Médiaklikk-retrósor mindkét főoldalon, magyarfilmes találatok és teljes katalóguskeresés a keresőben. A Médiaklikk-kártyák ezen a lapon, saját lejátszónézetben nyílnak meg (`#nfmk=…`), nem visznek át a mediaklikk.hu-ra. A nézet ugyanúgy működik, mint a többi lejátszó: a Médiaklikk-oldalból csak a lejátszó látszik. Filmnél alatta jelennek meg a film adatai (év, hossz, korhatár, leírás). Sorozatnál az évadválasztó, a Médiaklikken elérhető részek és a „Következő rész” gomb látható. A pontos évadot és részszámot a magyar Wikipédia „… epizódjainak listája” szócikkéből veszi, TMDB-kulccsal ennek hiányában a TMDB-ből. A párosítás cím alapján, közelítően történik. Ha egyik sem található, a cím („I. Sorozat”) dönt. Az IMDb-azonosító a Wikidatából jön, ezzel működik a felirat-keresés és a bevezető átugrása. Közös ikonsor (felirat, kép a képben), mentett pozíció és folytatás, haladáscsík a kártyákon, automatikus következő rész.
 
