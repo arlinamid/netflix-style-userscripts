@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Netflix-stílus – filmi.hu és JobbMintATv
 // @namespace    https://github.com/arlinamid
-// @version      3.2.0
+// @version      3.3.0
 // @description  Egy szkript két oldalra: a filmi.hu és a JobbMintATv Netflix-szerű felületet kap – forgó kiemelt sáv előzetesekkel, sorok és Top 10, élő kereső, részletek ablak évadválasztóval, mini-kártya, szűrhető böngésző, mozi módos lejátszó, folytatás pontos pozícióval, bevezető átugrása és automatikus következő rész.
 // @author       Rózsavölgyi János
 // @homepageURL  https://github.com/arlinamid/netflix-style-userscripts
@@ -324,20 +324,59 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
       pending.set(imdbId, pr); return pr;
     }
 
+    /* ---- Szereplőfotó a Wikipédiából (ha nincs TMDB-kulcs, vagy a TMDB-ben nincs kép) ----
+       Csak akkor fogadja el, ha a cikk leírása szerint színészről / alkotóról szól, így a névrokonok kimaradnak. */
+    const WIKI_OK = /(actor|actress|comedian|director|filmmaker|presenter|television|singer|model|voice|színész|színésznő|rendező|műsorvezető|énekes|humorista|szinkron)/i;
+    const wikiMem = new Map();
+    let wikiActive = 0; const wikiQueue = [];
+    const wikiRun = () => { while (wikiActive < 4 && wikiQueue.length) { const job = wikiQueue.shift(); wikiActive++; job().finally(() => { wikiActive--; wikiRun(); }); } };
+    function wikiPhoto(name) {
+      const k = norm(name); if (!k) return Promise.resolve(null);
+      if (wikiMem.has(k)) return wikiMem.get(k);
+      const cache = (gmGet && gmGet('nf-ppl', {})) || {}; const hit = cache[k];
+      if (hit && Date.now() - hit.t < (hit.u ? 60 : 10) * 864e5) { const pr = Promise.resolve(hit.u); wikiMem.set(k, pr); return pr; }
+      const pr = new Promise(resolve => { wikiQueue.push(async () => {
+        let url = null;
+        for (const [lang, t] of [['en', name], ['en', name + ' (actor)'], ['en', name + ' (actress)'], ['hu', name]]) {
+          try {
+            const r = await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(t.replace(/ /g, '_'))}`, { headers: { accept: 'application/json' }, credentials: 'omit' });
+            if (!r.ok) continue;
+            const j = await r.json();
+            if (j.type !== 'standard' || !WIKI_OK.test(j.description || '') || !j.thumbnail) continue;
+            url = j.thumbnail.source; break;
+          } catch (e) {}
+        }
+        const c = (gmGet && gmGet('nf-ppl', {})) || {}; c[k] = { u: url, t: Date.now() };
+        const ks = Object.keys(c); if (ks.length > 3000) ks.sort((a, b) => c[a].t - c[b].t).slice(0, ks.length - 3000).forEach(x => delete c[x]);
+        if (gmSet) gmSet('nf-ppl', c);
+        resolve(url);
+      }); wikiRun(); });
+      wikiMem.set(k, pr); return pr;
+    }
+
     /* ---- Szereplők sáv ---- */
     function castStrip(d, site) {
       const sec = h('section', { class: 'nf-x-sec', 'aria-label': 'Szereplők' }, [h('h3', { class: 'nf-x-h', text: 'Szereplők' })]);
       const strip = h('div', { class: 'nf-cast' }); sec.append(strip);
       const siteCast = (d.cast || []).filter(c => c && c.name);
       const linkOf = name => { const n = norm(name); const m = siteCast.find(c => norm(c.name) === n); return m ? m.href : ''; };
+      const credit = h('div', { class: 'nf-x-src', hidden: '', text: 'Szereplőfotók: TMDB, illetve Wikimedia Commons (Wikipédia)' });
+      sec.append(credit);
+      const setImg = (av, src, name, onFail) => { const i = h('img', { alt: '', loading: 'lazy', src }); i.onerror = () => { i.remove(); av.textContent = initials(name); if (onFail) onFail(); }; av.replaceChildren(i); };
+      const wikiFill = (av, name) => { av.dataset.wiki = name; };
       const person = (name, role, img, href) => {
         const av = h('span', { class: 'nf-av', 'aria-hidden': 'true' });
-        if (img) { const i = h('img', { alt: '', loading: 'lazy', src: 'https://image.tmdb.org/t/p/w185' + img }); i.onerror = () => { i.remove(); av.textContent = initials(name); }; av.append(i); } else av.textContent = initials(name);
+        if (img) setImg(av, 'https://image.tmdb.org/t/p/w185' + img, name, () => { wikiFill(av, name); if (seen) lookupWiki(); }); else { av.textContent = initials(name); wikiFill(av, name); }
         const kids = [av, h('b', { text: name }), role ? h('small', { text: role }) : null];
         return href ? h('a', { class: 'nf-cm-p', href, title: `${name} további filmjei` }, kids) : h('div', { class: 'nf-cm-p' }, kids);
       };
       const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
-      const fill = list => strip.replaceChildren(...list);
+      // a sáv láthatóvá válásakor a fotó nélküli szereplőkhöz Wikipédia-képet keres
+      let seen = false;
+      const lookupWiki = () => { strip.querySelectorAll('.nf-av[data-wiki]').forEach(av => { const name = av.dataset.wiki; delete av.dataset.wiki;
+        wikiPhoto(name).then(u => { if (u && av.isConnected && !av.querySelector('img')) { setImg(av, u, name); credit.hidden = false; } }); }); };
+      new IntersectionObserver((en, io) => { if (en[0].isIntersecting) { seen = true; io.disconnect(); lookupWiki(); } }, { rootMargin: '300px 0px' }).observe(strip);
+      const fill = list => { strip.replaceChildren(...list); if (seen) lookupWiki(); if (strip.querySelector('img[src*="image.tmdb.org"]')) credit.hidden = false; };
       if (siteCast.length) fill(siteCast.slice(0, 16).map(c => person(c.name, '', '', c.href)));
       tmdbMeta(d.imdbId).then(m => {
         if (!m || !m.cast.length || !sec.isConnected && !sec.parentNode) return;

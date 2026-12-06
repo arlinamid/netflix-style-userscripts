@@ -2,6 +2,9 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 3.3.0 – 2026-12-06
+- **Szereplőfotók TMDB-kulcs nélkül is**: ha nincs kulcs, vagy a TMDB-ben nincs kép, a szkript a Wikipédiából (Wikimedia Commons) keres fotót. Csak színészről vagy alkotóról szóló cikket fogad el, így a névrokonok kimaradnak. A keresés akkor indul, amikor a szereplősáv láthatóvá válik, legfeljebb 4 párhuzamos kéréssel, és az eredményt 60 napig tárolja.
+
 ### 3.2.0 – 2026-12-06
 - **Szereplők sáv** a részleteknél és az adatlapon: TMDB-kulccsal fotóval, szereppel és (sorozatnál) a részek számával. Egy szereplőre kattintva az oldal saját szereplőoldalára jutsz, a további filmjeihez.
 - **Egyéb adatok** doboz (mint a Netflixen): alkotó vagy rendező, forgatókönyv, zene, bemutató, évadok és állapot, hossz, ország, eredeti nyelv, csatorna vagy stúdió, TMDB-pontszám, mellette az oldal saját adatai (műfajok, korhatár, IMDb, nézettség).

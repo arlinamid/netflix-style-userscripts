@@ -22,7 +22,7 @@
 - A sorozat adatlapja (`/online/…`) is ezt a Netflix-nézetet kapja.
 
 ### Szereplők, egyéb adatok, ajánló
-- Szereplősáv fotóval és szereppel (TMDB-kulccsal), kattintásra az oldal szereplőoldala a további filmekkel.
+- Szereplősáv fotókkal (TMDB vagy Wikipédia) és TMDB-kulccsal szereppel, kattintásra az oldal szereplőoldala a további filmekkel.
 - „Egyéb adatok” doboz: alkotó vagy rendező, bemutató, évadok, hossz, ország, nyelv, csatorna vagy stúdió, TMDB-pontszám és az oldal saját adatai.
 - Ajánló: „Hasonló kategóriában”, „További címek X szereplésével”, a főoldalon pedig „Neked ajánljuk”, „Mert megnézted: …” és „Kedvenc szereplőd: …”.
 
