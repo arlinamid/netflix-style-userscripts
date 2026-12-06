@@ -38,6 +38,8 @@
 - Letisztult címsor (sorozat · évad · rész, feltöltő), Netflix-stílusú lépkedő gombok és évad/rész-választó.
 - **Mozi mód** (`T`), következő / előző rész (`N` / `P`), `Esc`.
 - **Pozíció mentése** minden lejátszóból: Videa (a lejátszó saját felületén át), ok.ru, Indavideo, videopark és YouTube. Legközelebb felajánlja: „Folytatás 23:41-től”.
+- **Bevezető átugrása**: ha a [TheIntroDB](https://theintrodb.org) adatbázisában van időpont a részhez, a lejátszó jobb alsó sarkában „Bevezető átugrása” gomb jelenik meg (a Beállításokban automatikusra is állítható).
+- **Következő rész**: a stáblistánál (adat nélkül az utolsó 20 másodpercben) „Következik: … · 1. évad 2. rész” doboz 10 másodperces visszaszámlálással és „Stáblista nézése” gombbal.
 - A reklámhelyeket (`.add`) elrejti.
 
 ## Képek

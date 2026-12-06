@@ -6,7 +6,7 @@ A szkriptek csak a te böngésződben változtatják meg az oldal kinézetét é
 
 ### **[Telepítés egy kattintással](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.user.js)**
 
-[`netflix-style.user.js`](netflix-style.user.js) · verzió 3.3.1 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
+[`netflix-style.user.js`](netflix-style.user.js) · verzió 3.4.0 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
 
 > **Korábban a két külön szkriptet használtad?** Lásd: [Átállás a külön szkriptekről](#átállás-a-külön-szkriptekről).
 
@@ -47,7 +47,7 @@ Mindkét oldalon megvan:
 - **Böngésző szűrőkkel**: Sorozatok és Filmek oldal Netflix-sorokkal, illetve **Szűrők** nézet rendezéssel, IMDb-minimum- és évjárat-csúszkával, több kategória kiválasztásával és végtelen görgetéssel.
 - **Lejátszó**: letisztult címsor, előző / következő rész gomb, **mozi mód**, billentyűparancsok.
 - **Folytatás pontos pozícióval**: a szkript megjegyzi, hányadik percnél jártál, és legközelebb felajánlja: „Folytatás 23:41-től”.
-- **Bevezető átugrása és automatikus következő rész** (filmi.hu): a [TheIntroDB](https://theintrodb.org) közösségi adatbázisa alapján „Bevezető átugrása” gomb a lejátszón, a stáblistánál pedig Netflix-szerű „Következő rész” doboz 10 másodperces visszaszámlálással.
+- **Bevezető átugrása és automatikus következő rész**: a [TheIntroDB](https://theintrodb.org) közösségi adatbázisa alapján „Bevezető átugrása” gomb a lejátszón, a stáblistánál pedig Netflix-szerű „Következő rész” doboz 10 másodperces visszaszámlálással.
 - **Reklámok**: a banner-reklámhelyeket elrejti.
 
 Oldalankénti részletek: [filmi.hu](filmi/README.md) · [JobbMintATv](jobbmintatv/README.md)
@@ -159,8 +159,8 @@ Minden beállítás egy panelen van. A fejléc **fogaskerék** ikonja nyitja meg
 | TMDB API-kulcs | ✓ | ✓ | közös a két oldalon, mentéskor ellenőrzi |
 | Előzetesek | ✓ | ✓ | közös |
 | Előzetesek hanggal | ✓ | ✓ | közös; alapból némítva indulnak |
-| Bevezető átugrása (gomb / automatikus / ki) | ✓ | – | TheIntroDB-időpontok alapján |
-| Következő rész automatikusan | ✓ | – | 10 mp visszaszámlálás a stáblistánál |
+| Bevezető átugrása (gomb / automatikus / ki) | ✓ | ✓ | TheIntroDB-időpontok alapján |
+| Következő rész automatikusan | ✓ | ✓ | 10 mp visszaszámlálás a stáblistánál |
 | Lejátszó előtti reklám átugrása | ✓ | – | kikapcsolható, ha támogatnád az oldalt |
 | Előzmények törlése | ✓ | ✓ | oldalanként, kétlépéses megerősítéssel |
 
@@ -173,7 +173,7 @@ Haladóknak: a szkriptben oldalanként van egy `CFG` blokk (pl. hány elem forog
 - A nézési előzmények, a lejátszási pozíciók, a TMDB-kulcs és a beállítások **csak a te böngésződben**, a Tampermonkey tárolójában vannak. Semmit nem küldünk el sehová. Az előzmények és a beállítások oldalanként külön tárolódnak, csak a TMDB-kulcs, az előzetesek ki/bekapcsolása és a némítás közös.
 - A szkript a TMDB API-nak csak egy cím IMDb-azonosítóját küldi el, hogy megtalálja hozzá az előzetest, a háttérképet, a szereplőket és az egyéb adatokat. Az eredményt helyben tárolja, így ugyanazt a címet nem kérdezi le újra.
 - A szereplőfotókhoz a Wikipédiának a szereplő nevét küldi el (csak akkor, ha a TMDB-ből nincs kép). A választ helyben tárolja.
-- A filmi.hu-szkript a TheIntroDB-nek az IMDb-azonosítót, valamint az évad és a rész számát küldi el, hogy megkapja a bevezető és a stáblista időpontját. Ehhez nem kell kulcs, és ezt is helyben tárolja.
+- A szkript a TheIntroDB-nek az IMDb-azonosítót, valamint az évad és a rész számát küldi el, hogy megkapja a bevezető és a stáblista időpontját. Ehhez nem kell kulcs, és ezt is helyben tárolja.
 - Az ajánló teljesen helyben, a böngésződben dolgozik: a megnézett címek műfajait és főszereplőit jegyzi meg, és ezek alapján az oldal saját listáiból válogat.
 - Az előzményeket bármikor törölheted kártyánként (× gomb), vagy teljesen: Tampermonkey Vezérlőpult → a szkript → **Tárolás** fül.
 
