@@ -32,7 +32,7 @@ A szkriptek csak a te böngésződben változtatják meg az oldal kinézetét é
 
 ## Funkciók
 
-Mindkét szkriptben megvan:
+Mindkét oldalon megvan:
 
 - **Netflix-fejléc**: lekerekített gombokból álló menü, görgetésre sötétedő sáv, mindig kéznél lévő kereső.
 - **Kiemelt sáv (hero)**: forgó, nagy kiemelés a legnépszerűbb címekkel, leírással, IMDb-pontszámmal, korhatárral. TMDB-kulccsal pár másodperc után a háttérkép helyén **elindul a hivatalos előzetes** (némítva, egy gombbal hangosítható).
