@@ -2,6 +2,13 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 3.2.0 – 2026-12-06
+- **Szereplők sáv** a részleteknél és az adatlapon: TMDB-kulccsal fotóval, szereppel és (sorozatnál) a részek számával. Egy szereplőre kattintva az oldal saját szereplőoldalára jutsz, a további filmjeihez.
+- **Egyéb adatok** doboz (mint a Netflixen): alkotó vagy rendező, forgatókönyv, zene, bemutató, évadok és állapot, hossz, ország, eredeti nyelv, csatorna vagy stúdió, TMDB-pontszám, mellette az oldal saját adatai (műfajok, korhatár, IMDb, nézettség).
+- **Ajánló a részleteknél**: „Hasonló kategóriában” (a cím kategóriáinak első oldalai, a több közös kategóriájú címek előrébb) és „További címek X szereplésével” a három főszereplőre. JobbMintATv-n a főszereplőket a TMDB sorrendje alapján választja, mert az oldal listájában rendezők is vannak.
+- **Ajánló a főoldalon** az előzmények alapján: „Neked ajánljuk” egyezés-százalékkal (kedvenc műfajok és szereplők, a már megnézett címek nélkül), „Mert megnézted: …” és „Kedvenc szereplőd: …”.
+- A lejátszás közben a szkript a cím műfajait és főszereplőit is elmenti az előzményekbe (ebből dolgozik az ajánló).
+
 ### 3.1.0 – 2026-12-06
 - **Beállítások panel** a felugró kérdések helyett. A fejléc fogaskerék ikonja (vagy a Tampermonkey menü „Beállítások” pontja) nyitja meg: TMDB-kulcs mentéskori ellenőrzéssel, előzetesek, hang, bevezető átugrása, automatikus következő rész, reklám átugrása, előzmények törlése.
 - Megszűnt a TMDB-kulcs `prompt` ablaka, az első látogatáskor felugró „Előzetesek bekapcsolása” doboz és a menüs kapcsolók értesítői. Kulcs nélkül csak egy piros pötty jelzi a fogaskeréken, hogy van mit beállítani.

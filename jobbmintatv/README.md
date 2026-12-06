@@ -21,6 +21,11 @@
 - **Részletek ablak**: nagy fejléc előzetessel, leírás, szereplők, rendező, műfajok, nézettség. Sorozatnál **évadválasztó** és a részek listája a nézési folyamattal. Ha már nézted, a gomb „Folytatás É2:R5”, vagy végignézett résznél „Következő: É2:R6”.
 - A sorozat adatlapja (`/online/…`) is ezt a Netflix-nézetet kapja.
 
+### Szereplők, egyéb adatok, ajánló
+- Szereplősáv fotóval és szereppel (TMDB-kulccsal), kattintásra az oldal szereplőoldala a további filmekkel.
+- „Egyéb adatok” doboz: alkotó vagy rendező, bemutató, évadok, hossz, ország, nyelv, csatorna vagy stúdió, TMDB-pontszám és az oldal saját adatai.
+- Ajánló: „Hasonló kategóriában”, „További címek X szereplésével”, a főoldalon pedig „Neked ajánljuk”, „Mert megnézted: …” és „Kedvenc szereplőd: …”.
+
 ### Sorozatok és Filmek oldal
 - **Sorok nézet**: kiemelt sáv, saját sorok, Legfrissebb, Top 10 (most népszerű), Legjobbra értékelt, A legtöbben nézték és minden műfaj egy sorban.
 - **Szűrők nézet**: az oldal saját szűrőjét kezeli Netflix-felülettel.

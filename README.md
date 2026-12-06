@@ -6,7 +6,7 @@ A szkriptek csak a te böngésződben változtatják meg az oldal kinézetét é
 
 ### **[Telepítés egy kattintással](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.user.js)**
 
-[`netflix-style.user.js`](netflix-style.user.js) · verzió 3.1.0 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
+[`netflix-style.user.js`](netflix-style.user.js) · verzió 3.2.0 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
 
 > **Korábban a két külön szkriptet használtad?** Lásd: [Átállás a külön szkriptekről](#átállás-a-külön-szkriptekről).
 
@@ -41,6 +41,8 @@ Mindkét oldalon megvan:
 - **Saját előzményeim**: minden cím, amit néztél, a legutóbbi elöl, Mind / Sorozatok / Filmek fülekkel. A kártya sarkában lévő × gombbal törölhetsz belőle.
 - **Mini-kártya**: ha egy borítón tartod az egeret, Netflix-szerű kis kártya nyílik előzetessel, pontszámmal, műfajokkal. Az egér elmozdításakor biztosan bezárul, az előzetes is leáll.
 - **Részletek ablak**: nagy fejléckép vagy előzetes, leírás, szereplők, műfajok. Sorozatnál évadválasztó és a részek listája, rajtuk a nézési folyamattal.
+- **Szereplők és egyéb adatok**: szereplősáv (TMDB-kulccsal fotóval és szereppel, például „Rachel Green · 236 rész”). Egy szereplőre kattintva az oldalon lévő további filmjeihez jutsz. Alatta a Netflix „Egyéb adatok” doboza: alkotó vagy rendező, forgatókönyv, zene, bemutató, évadok, hossz, ország, eredeti nyelv, csatorna vagy stúdió, TMDB-pontszám, plusz az oldal saját adatai.
+- **Ajánló**: a részleteknél „Hasonló kategóriában” (minél több közös műfaj, annál előrébb) és „További címek X szereplésével” a főszereplőkre. A főoldalon az előzményeid műfajai és szereplői alapján **Neked ajánljuk** (egyezés százalékkal), **Mert megnézted: …** és **Kedvenc szereplőd: …** sor.
 - **Élő Netflix-kereső**: gépelés közben azonnal mutatja a találatokat rácsban. Javasol műfajokat, és megjegyzi a legutóbbi kereséseidet. Billentyűzettel is kezelhető.
 - **Böngésző szűrőkkel**: Sorozatok és Filmek oldal Netflix-sorokkal, illetve **Szűrők** nézet rendezéssel, IMDb-minimum- és évjárat-csúszkával, több kategória kiválasztásával és végtelen görgetéssel.
 - **Lejátszó**: letisztult címsor, előző / következő rész gomb, **mozi mód**, billentyűparancsok.
@@ -169,8 +171,9 @@ Haladóknak: a szkriptben oldalanként van egy `CFG` blokk (pl. hány elem forog
 ## Adatkezelés
 
 - A nézési előzmények, a lejátszási pozíciók, a TMDB-kulcs és a beállítások **csak a te böngésződben**, a Tampermonkey tárolójában vannak. Semmit nem küldünk el sehová. Az előzmények és a beállítások oldalanként külön tárolódnak, csak a TMDB-kulcs, az előzetesek ki/bekapcsolása és a némítás közös.
-- A szkript a TMDB API-nak csak egy cím IMDb-azonosítóját küldi el, hogy megtalálja hozzá az előzetest és a háttérképet. Az eredményt helyben tárolja, így ugyanazt a címet nem kérdezi le újra.
+- A szkript a TMDB API-nak csak egy cím IMDb-azonosítóját küldi el, hogy megtalálja hozzá az előzetest, a háttérképet, a szereplőket és az egyéb adatokat. Az eredményt helyben tárolja, így ugyanazt a címet nem kérdezi le újra.
 - A filmi.hu-szkript a TheIntroDB-nek az IMDb-azonosítót, valamint az évad és a rész számát küldi el, hogy megkapja a bevezető és a stáblista időpontját. Ehhez nem kell kulcs, és ezt is helyben tárolja.
+- Az ajánló teljesen helyben, a böngésződben dolgozik: a megnézett címek műfajait és főszereplőit jegyzi meg, és ezek alapján az oldal saját listáiból válogat.
 - Az előzményeket bármikor törölheted kártyánként (× gomb), vagy teljesen: Tampermonkey Vezérlőpult → a szkript → **Tárolás** fül.
 
 ---
