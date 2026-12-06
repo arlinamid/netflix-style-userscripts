@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Netflix-stílus – filmi.hu és JobbMintATv
 // @namespace    https://github.com/arlinamid
-// @version      4.2.1
+// @version      4.3.0
 // @description  Egy szkript két oldalra: a filmi.hu és a JobbMintATv Netflix-szerű felületet kap – forgó kiemelt sáv előzetesekkel, sorok és Top 10, élő kereső, részletek ablak évadválasztóval, mini-kártya, szűrhető böngésző, mozi módos lejátszó, folytatás pontos pozícióval, bevezető átugrása, automatikus következő rész, kép a képben részváltással, eredeti nyelvű lejátszás és felirat.
 // @author       Rózsavölgyi János
 // @homepageURL  https://github.com/arlinamid/netflix-style-userscripts
@@ -36,6 +36,7 @@
 // @connect      api.theintrodb.org
 // @connect      jobbmintatv.pro
 // @connect      mediaklikk.hu
+// @connect      ok.ru
 // @connect      filmi.hu
 // @connect      www.subtitlecat.com
 // @connect      subtitlecat.com
@@ -678,7 +679,7 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
     }
     // a személy munkái, legismertebb elöl (talk show, hírműsor, valóságshow és „önmaga” szerepek nélkül)
     function personWorks(p) {
-      return cached('nf-pwork', String(p.id), 14, () => tmdbReq(`/person/${p.id}/combined_credits?language=hu-HU`).then(r => {
+      return cached('nf-pwork2', String(p.id), 14, () => tmdbReq(`/person/${p.id}/combined_credits?language=hu-HU`).then(r => {
         const junk = x => (x.genre_ids || []).some(g => g === 10767 || g === 10763 || g === 10764) || /^(self|himself|herself|themselves|önmaga|saját maga)\b/i.test(x.character || '');
         const cast = (r.cast || []).filter(x => !junk(x)).map(x => ({ ...x, role: x.character || '', rk: 'cast' }));
         const crew = (r.crew || []).filter(x => /^(Director|Creator|Screenplay|Writer|Novel)$/.test(x.job || '')).map(x => ({ ...x, role: x.job === 'Director' ? 'rendező' : x.job === 'Creator' ? 'alkotó' : 'író', rk: 'crew' }));
@@ -688,7 +689,8 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
         list.sort((a, b) => (b.vote_count || 0) - (a.vote_count || 0)).forEach(x => {
           const id = x.media_type + x.id; if (seen.has(id)) return; seen.add(id);
           const y = (x.release_date || x.first_air_date || '').slice(0, 4);
-          out.push({ tv: x.media_type === 'tv', title: x.title || x.name || '', orig: x.original_title || x.original_name || '', year: y ? +y : 0, role: x.role });
+          out.push({ tv: x.media_type === 'tv', tmdb: x.id, lang: x.original_language || '', img: x.poster_path ? 'https://image.tmdb.org/t/p/w342' + x.poster_path : '',
+            title: x.title || x.name || '', orig: x.original_title || x.original_name || '', year: y ? +y : 0, role: x.role });
         });
         return out.filter(x => x.title).slice(0, 30);
       })).catch(() => []);
@@ -713,7 +715,7 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
     function peopleBlock(q, A, onFound) {
       const box = h('section', { class: 'nf-pp', hidden: '', 'aria-label': 'Szereplők és alkotók' });
       if (!ppCss) { ppCss = true; const st = document.createElement('style'); st.textContent = PP_CSS; (document.head || document.documentElement).append(st); }
-      let run = 0;
+      let run = 0, okEl = null;
       findPeople(q).then(people => {
         if (!people.length) return;
         const chips = h('div', { class: 'nf-pp-chips', role: 'group', 'aria-label': 'Személyek' });
@@ -725,11 +727,13 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
           head.replaceChildren(document.createTextNode(p.name), h('small', { text: [DEPT[p.dept], (SITE === 'filmi' ? 'a filmi.hu-n' : 'a JobbMintATv-n') + ' elérhető munkái'].filter(Boolean).join(' · ') }));
           grid.replaceChildren(); st.textContent = 'Címek keresése az oldalon…';
           const works = await personWorks(p); if (my !== run) return;
-          let found = 0, done = 0, i = 0; const have = new Set();
+          let found = 0, done = 0, i = 0; const have = new Set(), hit = new Set();
+          if (okEl) { okEl.remove(); okEl = null; }
           const next = async () => {
             while (i < works.length && my === run) {
               const idx = i, w = works[i++]; const it = await onSite(A, w).catch(() => null); done++;
               if (my !== run) return;
+              if (it) hit.add(idx);
               if (it && !have.has(it.href)) {
                 have.add(it.href); found++;
                 const c = A.card({ ...it, sub: w.role || '' }); c.dataset.ppi = idx; // a legismertebb elöl, a betöltés sorrendjétől függetlenül
@@ -740,6 +744,10 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
             }
           };
           await Promise.all([next(), next(), next(), next()]);
+          // ami itt nincs fent: a magyar (és a nagyon régi) filmjei az ok.ru feltöltései közt
+          if (my !== run) return;
+          const miss = works.filter((w, idx) => !hit.has(idx) && !w.tv && (w.lang === 'hu' || (!w.lang && w.year && w.year < 1960))).slice(0, 16);
+          if (miss.length) { okEl = Ext.okRow(miss, () => my === run && box.isConnected); st.before(okEl); }
         };
         people.forEach((p, idx) => {
           const av = h('span', { class: 'nf-pp-av', 'aria-hidden': 'true' });
@@ -2028,6 +2036,86 @@ html.nf-mk-open,html.nf-mk-open body{overflow:hidden!important}
     return { homeRow, search, titles };
   })();
 
+  /* ================= ok.ru: felhasználói feltöltések (régi magyar filmek) =================
+     Az ok.ru nyilvános videókeresője (JSON, süti nélkül). Csak a teljes hosszú, beágyazható (saját feltöltésű) videók számítanak. */
+  const Okru = (() => {
+    const API = 'https://ok.ru/web-api/v2/video/fetchSearchResult';
+    const fold = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    const MIN = 40 * 60; // ennél rövidebb videó nem film
+    const MEM = new Map();
+    function search(q) {
+      const k = fold(q); if (!k) return Promise.resolve([]);
+      if (MEM.has(k)) return MEM.get(k);
+      const pr = new Promise(res => {
+        if (typeof GM_xmlhttpRequest !== 'function') return res([]);
+        GM_xmlhttpRequest({ method: 'POST', url: API, anonymous: true, timeout: 12000, headers: { 'Content-Type': 'application/json', accept: 'application/json' },
+          data: JSON.stringify({ id: 1, parameters: { searchQuery: q, currentStateId: 'video', durationType: 'ANY', hd: false } }),
+          onerror: () => res([]), ontimeout: () => res([]),
+          onload(r) {
+            let j = null; try { j = JSON.parse(r.responseText); } catch (e) {}
+            const list = (j && j.success && j.result && j.result.videos && j.result.videos.list) || [];
+            res(list.map(v => v && v.movie).filter(m => m && /^\d+$/.test(String(m.id)) && !m.blocked && m.provider === 'UploadedODKL').map(m => {
+              const v = { id: String(m.id), raw: String(m.title || '').trim(), dur: Math.round((+m.duration || 0) / 1000), views: +m.totalViews || 0,
+                img: (m.thumbnail && (m.thumbnail.big || m.thumbnail.small)) || '' };
+              return Object.assign(v, parseTitle(v.raw));
+            }));
+          } });
+      });
+      MEM.set(k, pr); pr.then(l => { if (!l.length) MEM.delete(k); });
+      return pr;
+    }
+    // „Meseautó (Gaál Béla,1934)_HD_WEB” → { name: 'Meseautó', year: 1934, title: 'Meseautó (Gaál Béla,1934)' }
+    function parseTitle(raw) {
+      const title = raw.replace(/\.(mkv|mp4|avi)\.?$/i, '').replace(/_+/g, ' ').replace(/\([^)]*\d\s*fps[^)]*\)/gi, '').replace(/[\s,–-]*\bteljes\s+film\b/gi, '')
+        .replace(/\(\s*(?:\d{3,4}p|full\s*hd|hd|web(?:-?dl)?)\s*\)/gi, '').replace(/\b(?:full\s*hd|hd|\d{3,4}p|web(?:-?dl)?|dvdrip|tvrip)\b/gi, '')
+        .replace(/\s{2,}/g, ' ').replace(/[\s\-–_.,(]+$/, '').replace(/[\s\-–]+teljes$/i, '').trim();
+      const ym = title.match(/(?:^|[^\d])(19[0-9]{2}|20[0-2][0-9])(?!\d)/);
+      let name = ym ? title.slice(0, ym.index + ym[0].indexOf(ym[1])) : title;
+      name = name.replace(/\s*\([^)]*$/, '').replace(/[\s\-–_.,:(]+$/, '').trim() || title;
+      return { title, name, year: ym ? +ym[1] : 0 };
+    }
+    const JUNK = /\b(elozetes|trailer|reszlet|reszletek|jelenet|interju|werbung)\b/;
+    const isFilm = v => v.dur >= MIN && !/[Ѐ-ӿ]/.test(v.raw) && !JUNK.test(fold(v.raw));
+    // egy ismert film ({title, orig, year}) feltöltései, a legjobb elöl
+    async function matches(f) {
+      const names = [f.title, f.orig].filter(Boolean).map(fold).filter((n, i, a) => n && a.indexOf(n) === i);
+      if (!names.length) return [];
+      const fy = +f.year || 0, out = new Map();
+      for (const q of [f.title, f.orig].filter((t, i, a) => t && a.findIndex(x => fold(x) === fold(t)) === i)) {
+        for (const v of await search(q)) {
+          if (out.has(v.id) || !isFilm(v)) continue;
+          const nm = fold(v.name), all = fold(v.title);
+          const exact = names.includes(nm), loose = names.some(n => all === n || all.startsWith(n + ' '));
+          if (!exact && !loose) continue;
+          if (fy && v.year && Math.abs(v.year - fy) > 1) continue; // pl. a 2000-es Meseautó nem az 1934-es
+          if (!exact && fy && !v.year) continue;
+          const score = (fy && v.year ? 4 : 0) + (exact ? 2 : 0) + Math.log10(v.views + 1) * 0.4 - (/szinezett|colorized/.test(all) ? 1.5 : 0);
+          out.set(v.id, { ...v, score });
+        }
+        if (out.size) break;
+      }
+      return [...out.values()].sort((a, b) => b.score - a.score);
+    }
+    const MEMF = new Map();
+    const find = f => { const k = fold(f.title) + '|' + fold(f.orig) + '|' + (f.year || ''); if (!MEMF.has(k)) MEMF.set(k, matches(f).then(l => l[0] || null).catch(() => null)); return MEMF.get(k); };
+    // szabad keresés (cím vagy szereplő): filmhosszú találatok, egy film több feltöltéséből a legnézettebb
+    async function films(q) {
+      const words = fold(q).split(' ').filter(w => w.length > 1);
+      if (!words.length) return [];
+      const groups = new Map();
+      for (const v of await search(q)) {
+        if (!isFilm(v)) continue;
+        const all = ' ' + fold(v.raw) + ' ';
+        if (!words.every(w => all.includes(' ' + w) )) continue;
+        const k = fold(v.name) + '|' + (v.year || '');
+        const g = groups.get(k); if (!g || v.views > g.views) groups.set(k, v);
+      }
+      return [...groups.values()];
+    }
+    const fmtDur = s => { const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? `${h} ó ${m} p` : `${m} p`; };
+    return { search, matches, find, films, fmtDur, embed: id => `https://ok.ru/videoembed/${id}?autoplay=1` };
+  })();
+
   const Ext = (() => {
     const get = (k, d) => (gmGet ? gmGet(k, d) : d), set = (k, v) => { if (gmSet) gmSet(k, v); };
     const nrm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -2043,7 +2131,7 @@ html.nf-mk-open,html.nf-mk-open body{overflow:hidden!important}
       return ((r && r.results) || []).filter(x => (x.media_type === 'movie' || x.media_type === 'tv') && ((x.vote_count || 0) > 2 || (x.popularity || 0) > 3)).slice(0, 12).map(x => ({
         tv: x.media_type === 'tv', tmdb: x.id, imdb: '', title: x.title || x.name || '', orig: x.original_title || x.original_name || '',
         year: ((x.release_date || x.first_air_date || '').slice(0, 4)) || '', img: x.poster_path ? 'https://image.tmdb.org/t/p/w342' + x.poster_path : '',
-        overview: x.overview || '', pop: x.popularity || 0 }));
+        overview: x.overview || '', pop: x.popularity || 0, lang: x.original_language || '' }));
     }
     /* ---- keresés: magyar Wikipédia → Wikidata (magyar cím, eredeti cím, IMDb, TMDB) ---- */
     const wjson = u => fetch(u, { credentials: 'omit', headers: { accept: 'application/json' } }).then(r => r.ok ? r.json() : null).catch(() => null);
@@ -2063,7 +2151,8 @@ html.nf-mk-open,html.nf-mk-open body{overflow:hidden!important}
         const imdb = v('P345'); if (!tv && !film && !(typeof imdb === 'string' && /^tt\d+$/.test(imdb))) return;
         const date = (v('P577') || v('P580') || {}).time || '';
         const ot = v('P1476');
-        out.push({ tv: tv && !film, tmdb: +(tv ? v('P4983') : v('P4947')) || +(v('P4947') || v('P4983')) || 0, imdb: typeof imdb === 'string' ? imdb : '',
+        const langs = (e.claims.P364 || []).map(c => c.mainsnak && c.mainsnak.datavalue && c.mainsnak.datavalue.value.id).filter(Boolean);
+        out.push({ lang: langs.includes('Q9067') ? 'hu' : langs.length ? 'x' : '', tv: tv && !film, tmdb: +(tv ? v('P4983') : v('P4947')) || +(v('P4947') || v('P4983')) || 0, imdb: typeof imdb === 'string' ? imdb : '',
           title: (e.labels.hu && e.labels.hu.value) || p.title.replace(/\s*\((film|televíziós sorozat|sorozat|[^)]*film)\)\s*$/i, ''),
           orig: (ot && ot.text) || (e.labels.en && e.labels.en.value) || '', year: (date.match(/\d{4}/) || [''])[0], img: (p.thumbnail && p.thumbnail.source) || '', overview: '', pop: 0, wiki: 1 });
       });
@@ -2077,18 +2166,21 @@ html.nf-mk-open,html.nf-mk-open body{overflow:hidden!important}
         const out = a.slice();
         b.forEach(w => {
           const m = out.find(x => (w.tmdb && x.tmdb === w.tmdb && x.tv === w.tv) || (w.imdb && x.imdb === w.imdb));
-          if (m) { if (!m.imdb && w.imdb) m.imdb = w.imdb; if (!m.tmdb && w.tmdb) m.tmdb = w.tmdb; if (!m.img && w.img) m.img = w.img; if (/[áéíóöőúüű]/i.test(w.title) && !/[áéíóöőúüű]/i.test(m.title)) m.title = w.title; }
+          if (m) { if (!m.lang && w.lang) m.lang = w.lang; if (!m.imdb && w.imdb) m.imdb = w.imdb; if (!m.tmdb && w.tmdb) m.tmdb = w.tmdb; if (!m.img && w.img) m.img = w.img; if (/[áéíóöőúüű]/i.test(w.title) && !/[áéíóöőúüű]/i.test(m.title)) m.title = w.title; }
           else out.push(w);
         });
         return out.filter(x => x.title && (x.imdb || x.tmdb));
       });
       MEM.set(k, pr); return pr;
     }
-    const keyOf = it => it.imdb || (it.tmdb ? 'tmdb' + it.tmdb : '');
+    const keyOf = it => it.imdb || (it.tmdb ? 'tmdb' + it.tmdb : it.ok ? 'ok' + it.ok : '');
     const idFor = it => it.imdb || (it.tmdb ? String(it.tmdb) : '');
-    const hrefFor = (it, s, e) => `${location.origin}/#nfx=${it.tv ? 'tv' : 'movie'}:${encodeURIComponent(idFor(it))}${it.tv ? `:${s || 1}:${e || 1}` : ''}`;
+    // ok: az ok.ru-feltöltés azonosítója (filmnél a forrás); azonosító nélküli ok.ru-videó: #nfx=ok:<id>
+    const hrefFor = (it, s, e, ok) => !idFor(it) && it.ok ? `${location.origin}/#nfx=ok:${it.ok}`
+      : `${location.origin}/#nfx=${it.tv ? 'tv' : 'movie'}:${encodeURIComponent(idFor(it))}${it.tv ? `:${s || 1}:${e || 1}` : ''}${!it.tv && ok ? '&ok=' + ok : ''}`;
     // a megnyitott címek adatai (a #nfx=… címhez): cím, eredeti cím, kép, TMDB-azonosító
-    const remember = it => { const o = get('nf-ext', {}) || {}; o[keyOf(it)] = { tv: it.tv, tmdb: it.tmdb || 0, imdb: it.imdb || '', title: it.title, orig: it.orig || '', year: it.year || '', img: it.img || '', overview: it.overview || '', u: Date.now() };
+    const remember = it => { const o = get('nf-ext', {}) || {}; o[keyOf(it)] = { tv: it.tv, tmdb: it.tmdb || 0, imdb: it.imdb || '', title: it.title, orig: it.orig || '', year: it.year || '', img: it.img || '', overview: it.overview || '', lang: it.lang || '',
+        ok: it.ok || '', okv: it.okv || null, u: Date.now() };
       const ks = Object.keys(o); if (ks.length > 300) ks.sort((a, b) => o[a].u - o[b].u).slice(0, ks.length - 300).forEach(x => delete o[x]); set('nf-ext', o); };
 
     /* ---- keresőblokk ---- */
@@ -2104,13 +2196,78 @@ html.nf-mk-open,html.nf-mk-open body{overflow:hidden!important}
 .nfx-p{position:relative;aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:linear-gradient(145deg,#2c2c2c,#181818);display:flex;align-items:center;justify-content:center;font:800 15px/1.3 Inter;color:#888;text-align:center;padding:10px}
 .nfx-p img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .nfx-b{position:absolute;left:6px;top:6px;z-index:2;padding:3px 7px;border-radius:3px;font:800 10px Inter;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:#e50914}
-.nfx-b.nfx-o{background:#2b6de5}
+.nfx-b.nfx-o{background:#2b6de5}.nfx-b.nfx-k{background:#ee8208}
+.nfx-d{position:absolute;right:6px;bottom:6px;z-index:2;padding:2px 6px;border-radius:3px;font:700 11px Inter;color:#fff;background:rgba(0,0,0,.75)}
+.nfx-wide .nfx-grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.nfx-wide .nfx-p{aspect-ratio:16/9}
+.nfx-okrow{margin:22px 0 0}.nfx-okrow .nfx-h{font-size:16px!important}
 .nfx-t{font:700 13px/1.3 Inter;color:#fff;margin:8px 0 2px}
 .nfx-m{font:500 12px/1.35 Inter;color:#9a9a9a}
 @media (max-width:640px){.nfx-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 6px}}
 `;
     let cssDone = false;
     const css = () => { if (cssDone) return; cssDone = true; const st = document.createElement('style'); st.textContent = CSS + PLAYER_CSS; (document.head || document.documentElement).append(st); };
+    const okWorthy = c => !c.tv && (c.lang === 'hu' || (!c.lang && +c.year && +c.year < 1960));
+    const okKey = v => nrm(v.name) + '|' + (v.year || '');
+    // ugyanaz a film ne legyen a „Máshol” és az „Az ok.ru-n” sávban is: a Máshol-beli marad
+    const dedupe = () => { const shown = new Set([...document.querySelectorAll('.nfx-sec:not(.nfx-wide) .nfx-c[data-ok]')].map(a => a.dataset.ok));
+      document.querySelectorAll('.nfx-wide').forEach(sec => { sec.querySelectorAll('.nfx-c[data-ok]').forEach(a => { if (shown.has(a.dataset.ok)) a.remove(); });
+        if (!sec.querySelector('.nfx-c')) sec.hidden = true; }); };
+    const okMeta = v => [v.year || '', v.dur ? Okru.fmtDur(v.dur) : ''].filter(Boolean).join(' · ');
+    // ismert film (TMDB / Wikidata) az ok.ru-feltöltéssel
+    function filmCard(c, okm, sub) {
+      css();
+      const a = document.createElement('a'); a.className = 'nfx-c'; a.href = hrefFor(c, 1, 1, okm.id); a.dataset.ok = okKey(okm);
+      const meta = [c.orig && nrm(c.orig) !== nrm(c.title) ? c.orig : '', c.year, sub || ''].filter(Boolean).join(' · ');
+      a.innerHTML = `<div class="nfx-p">${esc(c.title)}<span class="nfx-b nfx-k">ok.ru</span></div><div class="nfx-t">${esc(c.title)}</div><div class="nfx-m">${esc(meta)}</div>`;
+      const img = c.img || okm.img; if (img) { const im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.src = img; im.onerror = () => im.remove(); a.firstChild.prepend(im); }
+      a.setAttribute('aria-label', `${c.title}${meta ? ', ' + meta : ''}, ok.ru`);
+      a.addEventListener('click', ev => { if (ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey) return; ev.preventDefault(); open({ ...c, ok: okm.id }, 1, 1, okm.id); });
+      return a;
+    }
+    // azonosító nélküli ok.ru-videó (szabad keresés)
+    function okCard(v) {
+      const it = { tv: false, tmdb: 0, imdb: '', ok: v.id, okv: { id: v.id, name: v.name, title: v.title, raw: v.raw, year: v.year, dur: v.dur, img: v.img },
+        title: v.name || v.title, orig: '', year: v.year ? String(v.year) : '', img: v.img, overview: '' };
+      const a = document.createElement('a'); a.className = 'nfx-c'; a.href = hrefFor(it); a.dataset.ok = okKey(v);
+      a.innerHTML = `<div class="nfx-p"><span class="nfx-b nfx-k">ok.ru</span>${v.dur ? `<span class="nfx-d">${esc(Okru.fmtDur(v.dur))}</span>` : ''}</div><div class="nfx-t">${esc(v.title)}</div><div class="nfx-m">${esc(okMeta(v))}</div>`;
+      if (v.img) { const im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.src = v.img; im.onerror = () => im.remove(); a.firstChild.prepend(im); }
+      a.setAttribute('aria-label', `${v.title}, ${okMeta(v)}, ok.ru`);
+      a.addEventListener('click', ev => { if (ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey) return; ev.preventDefault(); open(it); });
+      return a;
+    }
+    // „Az ok.ru-n”: szabad keresés a feltöltések címében (filmcím vagy szereplő: a feltöltők gyakran a szereplőket is beírják)
+    function okBlock(q, onFound) {
+      css();
+      const sec = document.createElement('section'); sec.className = 'nfx-sec nfx-wide'; sec.hidden = true; sec.setAttribute('aria-label', 'Az ok.ru-n');
+      if (nrm(q).replace(/ /g, '').length < 3) return sec;
+      setTimeout(async () => {
+        if (!sec.isConnected) return;
+        const list = await Okru.films(q).catch(() => []);
+        if (!sec.isConnected || !list.length) return;
+        const grid = document.createElement('div'); grid.className = 'nfx-grid';
+        list.slice(0, 18).forEach(v => grid.append(okCard(v)));
+        sec.innerHTML = `<h3 class="nfx-h">Az ok.ru-n<small>filmhosszú feltöltések</small></h3>
+          <p class="nfx-sub">Felhasználók feltöltései – főleg régi magyar filmek. A kép, a hang és a nyelv változó lehet.</p>`;
+        sec.append(grid); sec.hidden = false; dedupe(); if (!sec.hidden && onFound) onFound(list.length);
+      }, 600);
+      return sec;
+    }
+    // egy személy (TMDB) itt nem elérhető magyar filmjei az ok.ru-n · works: [{tmdb, title, orig, year, img, role}] · active(): még kell-e
+    function okRow(works, active) {
+      css();
+      const wrap = document.createElement('div'); wrap.className = 'nfx-okrow'; wrap.hidden = true;
+      wrap.innerHTML = '<h4 class="nfx-h">Az ok.ru-n<small>felhasználói feltöltések</small></h4>';
+      const grid = document.createElement('div'); grid.className = 'nfx-grid'; wrap.append(grid);
+      let i = 0;
+      const worker = async () => { while (i < works.length && active()) {
+        const idx = i, w = works[i++]; const m = await Okru.find(w).catch(() => null); if (!m || !active()) continue;
+        const c = { tv: false, tmdb: w.tmdb || 0, imdb: '', title: w.title, orig: w.orig || '', year: w.year ? String(w.year) : '', img: w.img || '', overview: '', lang: w.lang || '' };
+        const card = filmCard(c, m, w.role || ''); card.dataset.i = idx;
+        grid.insertBefore(card, [...grid.children].find(x => +x.dataset.i > idx) || null); wrap.hidden = false;
+      } };
+      Promise.all([worker(), worker(), worker()]);
+      return wrap;
+    }
     // q: a keresett szöveg · here: az itteni találatok ({title}) · onFound(n)
     function searchBlock(q, here, onFound) {
       css();
@@ -2128,7 +2285,10 @@ html.nf-mk-open,html.nf-mk-open body{overflow:hidden!important}
           Handoff.indexTitles(here || [], active), Handoff.indexTitles(other, active),
         ]);
         const grid = document.createElement('div'); grid.className = 'nfx-grid';
-        let nOther = 0, n111 = 0;
+        let nOther = 0, n111 = 0, nOk = 0;
+        // magyar (vagy nagyon régi, nyelv nélküli) filmek: az ok.ru feltöltései közt keressük, a 111movies-on ezek ritkán vannak meg
+        const okFor = new Map();
+        await Promise.all(cands.filter(okWorthy).slice(0, 10).map(async c => { const m = await Okru.find(c); if (m) okFor.set(c, m); }));
         for (const c of cands) {
           if (!sec.isConnected) return;
           if ((localTitles.size || otherTitles.size) && !c.imdb && c.tmdb && Extras.hasKey()) {
@@ -2137,6 +2297,8 @@ html.nf-mk-open,html.nf-mk-open body{overflow:hidden!important}
           }
           if (localTitles.has(c.imdb)) continue;
           const o = otherTitles.get(c.imdb);
+          const okm = !o && okFor.get(c);
+          if (okm) { nOk++; grid.append(filmCard(c, okm)); if (grid.childElementCount >= 18) break; continue; }
           const a = document.createElement('a'); a.className = 'nfx-c';
           const meta = [c.orig && nrm(c.orig) !== nrm(c.title) ? c.orig : '', c.year, c.tv ? 'sorozat' : 'film'].filter(Boolean).join(' · ');
           if (o) { a.href = o.href; nOther++; a.innerHTML = `<div class="nfx-p">${esc(c.title)}<span class="nfx-b">${esc(OTHER)}</span></div>`; }
@@ -2149,9 +2311,9 @@ html.nf-mk-open,html.nf-mk-open body{overflow:hidden!important}
           if (grid.childElementCount >= 18) break;
         }
         if (!grid.childElementCount || !active()) return;
-        sec.innerHTML = `<h3 class="nfx-h">Máshol<small>${nOther ? `${nOther} cím a ${esc(OTHER)}-n` : ''}${nOther && n111 ? ' · ' : ''}${n111 ? `${n111} cím eredeti nyelven (111movies)` : ''}</small></h3>
+        sec.innerHTML = `<h3 class="nfx-h">Máshol<small>${[nOther ? `${nOther} cím a ${esc(OTHER)}-n` : '', nOk ? `${nOk} magyar film az ok.ru-n` : '', n111 ? `${n111} cím eredeti nyelven (111movies)` : ''].filter(Boolean).join(' · ')}</small></h3>
           <p class="nfx-sub">Ezeket ezen az oldalon nem találtam. ${Extras.hasKey() ? 'Címek: TMDB és Wikipédia' : 'Címek: Wikipédia / Wikidata'}.</p>`;
-        sec.append(grid); sec.hidden = false; if (onFound) onFound(grid.childElementCount);
+        sec.append(grid); sec.hidden = false; dedupe(); if (onFound) onFound(grid.childElementCount);
       }, 450);
       return sec;
     }
@@ -2178,12 +2340,22 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
       back: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>',
       next: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M5 4.8v14.4a.8.8 0 0 0 1.2.7L16.5 13a1.2 1.2 0 0 0 0-2L6.2 4.1A.8.8 0 0 0 5 4.8zM18 4h2v16h-2z"/></svg>',
     };
-    const parse = h => { const m = String(h || '').match(/#nfx=(tv|movie):([^:&]+)(?::(\d+):(\d+))?/); if (!m) return null; const id = decodeURIComponent(m[2]);
-      return { tv: m[1] === 'tv', id, imdb: /^tt\d+$/.test(id) ? id : '', tmdb: /^\d+$/.test(id) ? +id : 0, s: +(m[3] || 1), e: +(m[4] || 1) }; };
-    const info = p => { const o = get('nf-ext', {}) || {}; return o[p.imdb || 'tmdb' + p.tmdb] || Object.values(o).find(x => (p.imdb && x.imdb === p.imdb) || (p.tmdb && x.tmdb === p.tmdb)) || null; };
+    const parse = h => { h = String(h || '');
+      const k = h.match(/#nfx=ok:(\d+)/); if (k) return { tv: false, id: 'ok' + k[1], imdb: '', tmdb: 0, okOnly: k[1], ok: k[1], s: 1, e: 1 };
+      const m = h.match(/#nfx=(tv|movie):([^:&]+)(?::(\d+):(\d+))?(?:&ok=(\d+))?/); if (!m) return null; const id = decodeURIComponent(m[2]);
+      return { tv: m[1] === 'tv', id, imdb: /^tt\d+$/.test(id) ? id : '', tmdb: /^\d+$/.test(id) ? +id : 0, s: +(m[3] || 1), e: +(m[4] || 1), ok: m[5] || '' }; };
+    const info = p => { const o = get('nf-ext', {}) || {}; if (p.okOnly) return o['ok' + p.okOnly] || null;
+      return o[p.imdb || 'tmdb' + p.tmdb] || Object.values(o).find(x => (p.imdb && x.imdb === p.imdb) || (p.tmdb && x.tmdb === p.tmdb)) || null; };
     const progKey = c => c.href;
     const progAll = () => get('nf-extprog', {}) || {};
-    function open(it, s, e) { remember(it); const h = hrefFor(it, s, e); if (location.hash === h.slice(h.indexOf('#'))) start(); else location.href = h; }
+    function open(it, s, e, ok) { remember(it); const h = hrefFor(it, s, e, ok); if (location.hash === h.slice(h.indexOf('#'))) start(); else location.href = h; }
+    // azonosító nélküli ok.ru-videó: a címéből (név + évszám) megkeressük a filmet a TMDB-n / Wikipédián
+    async function okEnrich(it) {
+      const v = it.okv; if (!v || !v.name) return it;
+      const c = (await lookup(v.name).catch(() => [])).find(x => !x.tv && [x.title, x.orig].some(t => t && nrm(t) === nrm(v.name)) && (!v.year || !+x.year || Math.abs(+x.year - v.year) <= 1));
+      if (!c) return it;
+      return { ...it, tmdb: c.tmdb || 0, imdb: c.imdb || '', title: c.title, orig: c.orig, year: c.year || it.year, img: c.img || it.img, overview: c.overview || it.overview, lang: c.lang || it.lang };
+    }
     // TMDB: évadok részszáma (a következő résznél évadváltáshoz) és IMDb-azonosító (bevezető-átugrás, felirat)
     async function tmdbMore(it) {
       if (!Extras.hasKey()) return it;
@@ -2193,6 +2365,7 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
           const d = await Extras.tmdb(`/${it.tv ? 'tv' : 'movie'}/${it.tmdb}?language=hu-HU&append_to_response=external_ids`);
           if (!it.imdb && d.external_ids && d.external_ids.imdb_id) it.imdb = d.external_ids.imdb_id;
           if (!it.overview) it.overview = d.overview || ''; if (!it.img && d.poster_path) it.img = 'https://image.tmdb.org/t/p/w342' + d.poster_path;
+          if (!it.lang) it.lang = d.original_language || ''; if (!it.year) it.year = (d.release_date || d.first_air_date || '').slice(0, 4);
           if (it.tv) it.seasons = (d.seasons || []).filter(x => x.season_number > 0).map(x => ({ n: x.season_number, eps: x.episode_count || 0 }));
         }
       } catch (e) {}
@@ -2205,25 +2378,41 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
       css();
       let it = { tv: p.tv, imdb: p.imdb, tmdb: p.tmdb, title: '', orig: '', year: '', img: '', overview: '', ...(info(p) || {}) };
       if (!it.imdb) it.imdb = p.imdb; if (!it.tmdb) it.tmdb = p.tmdb;
+      if (p.okOnly) { it.ok = p.okOnly; if (!it.okv) it.okv = { id: p.okOnly, name: it.title, title: it.title, year: +it.year || 0, dur: 0 };
+        if (!it.tmdb && !it.imdb) it = await okEnrich(it); }
       it = await tmdbMore(it);
-      if (!it.title) it.title = it.orig || p.id;
+      if (!it.title) it.title = it.orig || (it.okv && it.okv.name) || p.id;
       remember(it);
+      // forrás (filmnél): az ok.ru feltöltései vagy a 111movies. Magyar filmnél (és ha nincs más) az ok.ru az alap.
+      const has111 = !!idFor(it);
+      let okList = [];
+      // ha a 111movies is szóba jön és nem magyar a film, az ok.ru-ra csak rövid ideig várunk
+      if (!it.tv) okList = await Promise.race([Okru.matches(it).catch(() => []), new Promise(r => setTimeout(() => r([]), has111 && it.lang !== 'hu' ? 3500 : 13000))]);
+      if (it.okv && it.okv.id && !okList.some(v => v.id === it.okv.id)) okList.unshift(it.okv);
+      let okSel = p.ok || '';
+      if (!okSel && okList.length && (!has111 || it.lang === 'hu' || /\b(magyar|szinkron)/i.test(okList[0].raw || okList[0].title || ''))) okSel = okList[0].id;
+      const okCur = okList.find(v => v.id === okSel) || (okSel ? { id: okSel, title: '', dur: 0 } : null);
       const nextOf = (s, e) => { if (!it.tv) return null; const se = (it.seasons || []).find(x => x.n === s);
         if (se && se.eps && e >= se.eps) { const nx = (it.seasons || []).find(x => x.n === s + 1); return nx ? { s: s + 1, e: 1 } : null; } return { s, e: e + 1 }; };
       const ctxFor = (s, e) => { const n = nextOf(s, e); const href = hrefFor(it, s, e);
         const saved = progAll()[href]; const t0 = saved && saved.t > 30 && (!saved.dur || saved.t < saved.dur - 60) ? saved.t : 0;
         return { href, slug: 'x:' + keyOf(it), title: it.title, orig: it.orig, s: it.tv ? s : 0, e: it.tv ? e : 0, isFilm: !it.tv, next: n ? hrefFor(it, n.s, n.e) : '', nextEp: n,
-          imdb: it.imdb, img: it.img, src: `https://111movies.net/${it.tv ? `tv/${idFor(it)}/${s}/${e}` : `movie/${idFor(it)}`}` + (t0 > 5 ? `?startAt=${Math.floor(t0)}` : ''), _t0: t0 };
+          imdb: it.imdb, img: it.img, _t0: t0,
+          src: okCur && !it.tv ? Okru.embed(okCur.id) : `https://111movies.net/${it.tv ? `tv/${idFor(it)}/${s}/${e}` : `movie/${idFor(it)}`}` + (t0 > 5 ? `?startAt=${Math.floor(t0)}` : '') };
       };
       let ctx = ctxFor(p.s, p.e);
       // a lap: lejátszó, cím, évad / rész választó, gombok
       const pl = document.createElement('div'); pl.id = 'nfx-pl'; pl.setAttribute('role', 'dialog'); pl.setAttribute('aria-label', it.title);
       pl.innerHTML = `<div class="nfx-in"><div class="nfx-box"><iframe allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="origin"></iframe></div>
         <div class="nfx-bar"><button type="button" class="nfx-btn nfx-back" aria-label="Vissza" title="Vissza (Esc)">${ICO.back}</button><h1></h1><span class="nfx-tools"></span></div>
-        <p class="nfx-ov"></p><p class="nfx-note">Eredeti nyelven, a 111movies lejátszójával – ezt a címet sem a filmi.hu-n, sem a JobbMintATv-n nem találtam. ${Extras.hasKey() ? 'Adatok: TMDB, Wikipédia.' : 'Adatok: Wikipédia / Wikidata.'}</p></div>`;
+        <p class="nfx-ov"></p><p class="nfx-note"></p></div>`;
+      pl.querySelector('.nfx-note').textContent = (okCur && !it.tv
+        ? `Az ok.ru lejátszójával: felhasználói feltöltés${okCur.title ? ` („${okCur.title}”)` : ''}, a kép és a hang minősége változó lehet.`
+        : 'Eredeti nyelven, a 111movies lejátszójával.') + ' Ezt a címet sem a filmi.hu-n, sem a JobbMintATv-n nem találtam. '
+        + (idFor(it) ? (Extras.hasKey() ? 'Adatok: TMDB, Wikipédia.' : 'Adatok: Wikipédia / Wikidata.') : '');
       const ifr = pl.querySelector('iframe'), box = pl.querySelector('.nfx-box'), tools = pl.querySelector('.nfx-tools'), h1 = pl.querySelector('h1');
       const paintHead = () => { h1.innerHTML = `${esc(it.title)}<small>${esc([it.orig && nrm(it.orig) !== nrm(it.title) ? it.orig : '', it.year, it.tv ? `${ctx.s}. évad ${ctx.e}. rész` : 'film'].filter(Boolean).join(' · '))}</small>`;
-        document.title = it.title + (it.tv ? ` · É${ctx.s} R${ctx.e}` : '') + ' · eredeti nyelven'; };
+        document.title = it.title + (it.tv ? ` · É${ctx.s} R${ctx.e}` : '') + (okCur && !it.tv ? ' · ok.ru' : ' · eredeti nyelven'); };
       paintHead(); pl.querySelector('.nfx-ov').textContent = it.overview || '';
       const close = () => { flush(); if (history.length > 1 && document.referrer && new URL(document.referrer).origin === location.origin) history.back(); else location.href = location.origin + '/'; };
       pl.querySelector('.nfx-back').onclick = close;
@@ -2237,11 +2426,22 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
         const go = () => { flush(); location.href = hrefFor(it, +ss.value, +es.value); };
         tools.append(ss, es);
         if (ctx.next) { const nb = document.createElement('a'); nb.className = 'nfx-btn nfx-pri'; nb.href = ctx.next; nb.innerHTML = ICO.next + '<span>Következő rész</span>'; nb.onclick = () => flush(); tools.append(nb); }
+      } else if (okList.length) {
+        // forrásválasztó: az ok.ru feltöltései (legjobb elöl) és, ha van azonosító, a 111movies
+        const src = document.createElement('select'); src.className = 'nfx-sel'; src.setAttribute('aria-label', 'Forrás'); src.title = 'Forrás';
+        const short = t => (t = String(t || '')).length > 42 ? t.slice(0, 40) + '…' : t;
+        okList.slice(0, 10).forEach(v => src.append(new Option(`ok.ru · ${short(v.title || v.name)}${v.dur ? ' · ' + Okru.fmtDur(v.dur) : ''}`, v.id, false, v.id === okSel)));
+        if (has111) src.append(new Option('111movies · eredeti nyelven', '', false, !okSel));
+        src.onchange = () => { flush(); const v = okList.find(x => x.id === src.value);
+          // azonosító nélküli filmnél a feltöltés maga a cím: az újat is megjegyezzük, ugyanazzal a névvel
+          if (!has111 && v) { const nx = { ...it, ok: v.id, okv: v }; remember(nx); location.replace(hrefFor(nx)); }
+          else location.replace(hrefFor(it, 1, 1, src.value || '')); };
+        tools.append(src);
       }
       document.body.append(pl); document.documentElement.classList.add('nfx-open');
       ifr.src = ctx.src;
       // előzmény (külön tároló: ezek a címek egyik oldalon sincsenek)
-      let last = { t: 0, dur: 0 }, lastSave = 0;
+      let last = { t: 0, dur: 0 }, lastSave = 0, resumed = false;
       const save = (c, t, dur) => { const o = progAll(); o[progKey(c)] = { t: Math.round(t), dur: Math.round(dur), u: Date.now(), title: it.title, s: c.s, e: c.e };
         const ks = Object.keys(o); if (ks.length > 800) ks.sort((a, b) => o[a].u - o[b].u).slice(0, ks.length - 800).forEach(x => delete o[x]); set('nf-extprog', o); };
       const flush = () => { if (last.dur && last.t > 0) save(ctx, last.t, last.dur); };
@@ -2254,6 +2454,9 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
       addEventListener('message', ev => {
         const m = ev.data; if (!m || m.nfAgent !== 1 || !Media.inTree(ifr.contentWindow, ev.source) || m.kind !== 'pos' || !(m.dur > 60)) return;
         last = { t: +m.t || 0, dur: +m.dur || 0 }; PB.onPos(last.t, last.dur, !!m.playing);
+        // az ok.ru lejátszója nem kap kezdőidőt: az első jelzésnél tekerünk oda, ahol abbahagytad
+        if (okCur && !it.tv && !resumed && ctx._t0 > 30) { resumed = true; if (last.t < 10 && ctx._t0 < last.dur - 60) { seek(ctx._t0, true);
+          toast(`Folytatás innen: <b>${Math.floor(ctx._t0 / 60)}:${String(Math.floor(ctx._t0 % 60)).padStart(2, '0')}</b>`); } }
         if (m.playing && last.t > 0 && Date.now() - lastSave > 4000) { lastSave = Date.now(); save(ctx, last.t, last.dur); }
       });
       Media.controller({ ctx, noOrig: true, frame: () => ifr, host: () => box,
@@ -2264,7 +2467,7 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
     }
     if (parse(location.hash)) { const go = () => start(); if (document.body) go(); else document.addEventListener('DOMContentLoaded', go, { once: true }); }
     addEventListener('hashchange', () => { if (parse(location.hash)) start(); else if (started) location.reload(); });
-    return { searchBlock, open, lookup };
+    return { searchBlock, okBlock, okRow, open, lookup };
   })();
 
   // Mindkét oldal ugyanebben a sorrendben és ugyanazokkal az ikonokkal építi fel a lejátszó vezérlőit.
@@ -2981,6 +3184,7 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
         // ami itt nincs meg: a másik oldalon vagy eredeti nyelven (111movies)
         $('.nfx-sec', this.panel)?.remove(); $('.nf-mk-search', this.panel)?.remove();
         const noLocal = () => { if (this.q !== q || data.items.length) return; ppHit = true; st.innerHTML = ''; st.append('Ezen az oldalon nincs találat erre: ', el('strong', { text: '„' + q + '”' })); grid.replaceChildren(); };
+        grid.after(NF.ext.okBlock(q, noLocal));
         grid.after(NF.ext.searchBlock(q, data.items, noLocal));
         grid.after(Mediaklikk.search(q, noLocal));
         if (!data.items.length) {
@@ -4894,6 +5098,7 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
         // ami itt nincs meg: a másik oldalon vagy eredeti nyelven (111movies)
         $('.nfx-sec', this.panel)?.remove(); $('.nf-mk-search', this.panel)?.remove();
         const noLocal = () => { if (this.q !== q || data.items.length) return; st.innerHTML = ''; st.append('Ezen az oldalon nincs találat erre: ', el('strong', { text: '„' + q + '”' })); grid.replaceChildren(); };
+        grid.after(NF.ext.okBlock(q, noLocal));
         grid.after(NF.ext.searchBlock(q, data.items, noLocal));
         grid.after(Mediaklikk.search(q, noLocal));
         if (!data.items.length) {

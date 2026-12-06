@@ -2,6 +2,12 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 4.3.0 – 2026-12-06
+- Régi magyar filmek az ok.ru-ról. Az ok.ru nyilvános videókeresőjét használja, süti nélkül, és csak a filmhosszú, beágyazható feltöltéseket nézi. A „Máshol” részben a magyar filmek (a TMDB vagy a Wikidata szerint magyar nyelvűek, illetve az 1960 előtti, nyelv nélküli filmek) az ok.ru-ról játszódnak, nem a 111movies-ról. A cím és az évszám alapján a legjobb feltöltést választja, így például a 2000-es Meseautó nem keveredik az 1934-essel.
+- Új „Az ok.ru-n” sáv a keresőben: szabad keresés a feltöltések címében. Szereplőre is talál (pl. „jávor pál”, „karády katalin”, „latabár”), mert a feltöltők a címbe gyakran beírják a szereplőket. Egy film több feltöltéséből a legnézettebb jelenik meg, ami a „Máshol” részben már szerepel, az itt nem ismétlődik.
+- TMDB-kulccsal a szereplők blokkja az ok.ru-n elérhető magyar filmeket is mutatja azok közül, amelyek az oldalon nincsenek fent.
+- A lejátszónézetben (`#nfx=…`) filmnél forrásválasztó van: az ok.ru feltöltései és a 111movies. Magyar filmnél az ok.ru az alapértelmezett, a többinél akkor, ha a feltöltés magyar szinkronos. Azonosító nélküli ok.ru-videó a `#nfx=ok:<id>` címen nyílik, a címéből próbálja megtalálni a filmet a Wikipédián vagy a TMDB-n. Mentett pozíció és folytatás az ok.ru lejátszójában is.
+
 ### 4.2.1 – 2026-12-06
 - A kereső a teljes Médiaklikket nézi (videók és műsorok), nem csak a magyarfilm-katalógus első oldalait. Egy sorozat részei egy „Sorozat” kártyát adnak, ami a legfrissebb részt nyitja meg a lejátszónézetben.
 - Ami a Médiaklikken megvan, azt a „Máshol” rész nem ajánlja a 111movies-on. A Médiaklikk-találatok a „Máshol” fölött jelennek meg.
