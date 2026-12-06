@@ -6,7 +6,7 @@ A szkriptek csak a te böngésződben változtatják meg az oldal kinézetét é
 
 ### **[Telepítés egy kattintással](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.user.js)**
 
-[`netflix-style.user.js`](netflix-style.user.js) · verzió 3.0.0 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
+[`netflix-style.user.js`](netflix-style.user.js) · verzió 3.1.0 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
 
 > **Korábban a két külön szkriptet használtad?** Lásd: [Átállás a külön szkriptekről](#átállás-a-külön-szkriptekről).
 
@@ -95,7 +95,7 @@ Kézi telepítésnél is működik az automatikus frissítés, mert a szkript fe
 
 Menj a [filmi.hu](https://filmi.hu) vagy a [jobbmintatv.pro](https://jobbmintatv.pro) oldalra, és frissítsd (`F5`). Ha minden rendben, Netflix-szerű sötét felületet látsz piros logóval és lekerekített menügombokkal.
 
-Az első látogatáskor a jobb alsó sarokban felugrik egy kérdés az előzetesekről. Ezt a következő részben állíthatod be, vagy a **Most nem** gombbal kihagyhatod.
+A fejléc jobb oldalán egy fogaskerék ikont látsz. Ez nyitja a **Beállításokat**, és amíg nincs megadva TMDB-kulcs, egy kis piros pötty jelzi rajta. Felugró kérdés nincs.
 
 ---
 
@@ -107,7 +107,7 @@ Az előzeteseket és (a filmi.hu-n) a széles háttérképeket a [The Movie Data
 2. Nyisd meg a **Beállítások → API** oldalt: [themoviedb.org/settings/api](https://www.themoviedb.org/settings/api).
 3. Igényelj kulcsot: típusnak válaszd a **Developer**t, a célnál írd, hogy személyes használat (pl. „personal userscript”). Az űrlap után azonnal megkapod.
 4. Másold ki **vagy** az **API Read Access Token**t (hosszú szöveg), **vagy** az **API Key**t (32 karakter). Mindkettő működik.
-5. A filmi.hu vagy JobbMintATv oldalon kattints a Tampermonkey ikonra → a szkript neve alatt **TMDB API-kulcs beállítása** → illeszd be → OK.
+5. A filmi.hu vagy JobbMintATv oldalon kattints a fejlécben a **fogaskerék** ikonra (vagy Tampermonkey ikon → **Beállítások**), illeszd be a kulcsot a **TMDB API-kulcs** mezőbe, és nyomd meg a **Mentés és ellenőrzés** gombot. Azonnal kiírja, hogy működik-e a kulcs.
 6. Az első előzetesnél a Tampermonkey megkérdezheti, hogy a szkript elérheti-e az `api.themoviedb.org` címet. Válaszd a **Mindig engedélyez** (Always allow) lehetőséget.
 7. Frissítsd az oldalt.
 
@@ -150,15 +150,17 @@ A Sorozatok / Filmek oldalon a jobb felső **Szűrők** gombbal váltasz rácsn�
 
 ## Beállítások
 
-A Tampermonkey ikonra kattintva, a szkript neve alatt (mindig az adott oldalhoz tartozó menüpontok látszanak):
+Minden beállítás egy panelen van. A fejléc **fogaskerék** ikonja nyitja meg, vagy a Tampermonkey ikon → a szkript neve alatt **Beállítások**. Felugró ablakok és kérdések nincsenek, a változás azonnal mentődik. Ha valamelyikhez frissíteni kell az oldalt, a panel alján szól, és ott egy **Oldal frissítése** gomb is van.
 
-| Menüpont | filmi.hu | JobbMintATv |
-|---|:---:|:---:|
-| TMDB API-kulcs beállítása | ✓ | ✓ |
-| Előzetesek be/ki | ✓ | ✓ |
-| Lejátszó előtti reklám átugrása be/ki | ✓ | – |
-| Bevezető átugrása: gomb / automatikus / ki | ✓ | – |
-| Következő rész automatikusan be/ki | ✓ | – |
+| Beállítás | filmi.hu | JobbMintATv | Megjegyzés |
+|---|:---:|:---:|---|
+| TMDB API-kulcs | ✓ | ✓ | közös a két oldalon, mentéskor ellenőrzi |
+| Előzetesek | ✓ | ✓ | közös |
+| Előzetesek hanggal | ✓ | ✓ | közös; alapból némítva indulnak |
+| Bevezető átugrása (gomb / automatikus / ki) | ✓ | – | TheIntroDB-időpontok alapján |
+| Következő rész automatikusan | ✓ | – | 10 mp visszaszámlálás a stáblistánál |
+| Lejátszó előtti reklám átugrása | ✓ | – | kikapcsolható, ha támogatnád az oldalt |
+| Előzmények törlése | ✓ | ✓ | oldalanként, kétlépéses megerősítéssel |
 
 Haladóknak: a szkriptben oldalanként van egy `CFG` blokk (pl. hány elem forogjon a kiemelt sávban, milyen gyorsan, milyen legyen a kiemelőszín). Ha ezt átírod, egy frissítés felülírhatja, ezért ilyenkor inkább kapcsold ki az automatikus frissítést.
 
@@ -223,7 +225,7 @@ A 3.0-s verzióig két külön szkript volt (*Filmi.hu – Netflix-stílus* és 
 1. Telepítsd az egyesített szkriptet: **[netflix-style.user.js](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.user.js)**
 2. Nyisd meg egyszer a filmi.hu-t és a jobbmintatv.pro-t. A régi szkriptek utolsó (automatikusan érkező) verziója átadja az előzményeidet és a beállításaidat az újnak, és egy kis dobozban jelzi, ha a régi még be van kapcsolva.
 3. Töröld a két régit a Tampermonkey Vezérlőpulton (kuka ikon).
-4. A TMDB-kulcsot egyszer add meg újra (Tampermonkey menü → **TMDB API-kulcs beállítása**). Ezt biztonsági okból a régi szkriptek nem adják át, mert az átadás az oldal saját tárolóján keresztül történik, amit az oldal szkriptjei is látnak.
+4. A TMDB-kulcsot egyszer add meg újra (fogaskerék ikon → **Beállítások** → TMDB API-kulcs). Ezt biztonsági okból a régi szkriptek nem adják át, mert az átadás az oldal saját tárolóján keresztül történik, amit az oldal szkriptjei is látnak.
 
 Ha a régi szkriptek még nem frissültek: Vezérlőpult → **Segédprogramok → Frissítések keresése**, vagy nyisd meg őket és frissíts kézzel.
 
@@ -267,7 +269,7 @@ Ha a régi szkriptek még nem frissültek: Vezérlőpult → **Segédprogramok �
 
 - Ezek a szkriptek független, nem hivatalos kiegészítők. Semmilyen kapcsolatban nem állnak a filmi.hu, a JobbMintATv vagy a Netflix üzemeltetőivel. A „Netflix” név csak a megjelenés stílusát jelöli.
 - A szkriptek csak a te böngésződben változtatják meg az oldalak megjelenését. Tartalmat nem tárolnak és nem terjesztenek, a lejátszott tartalmakért az adott oldal felel.
-- A filmi.hu-szkript a lejátszó előtti reklámot alapból átugorja. Ha támogatni szeretnéd az oldalt, ezt a Tampermonkey menüben kikapcsolhatod.
+- A filmi.hu-szkript a lejátszó előtti reklámot alapból átugorja. Ha támogatni szeretnéd az oldalt, ezt a Beállításokban kikapcsolhatod.
 - Az átugrási időpontokat a [TheIntroDB](https://theintrodb.org) közösségi adatbázisa szolgáltatja.
 - This product uses the TMDB API but is not endorsed or certified by TMDB. ![TMDB](https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg)
 

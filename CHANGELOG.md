@@ -2,6 +2,10 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 3.1.0 – 2026-12-06
+- **Beállítások panel** a felugró kérdések helyett. A fejléc fogaskerék ikonja (vagy a Tampermonkey menü „Beállítások” pontja) nyitja meg: TMDB-kulcs mentéskori ellenőrzéssel, előzetesek, hang, bevezető átugrása, automatikus következő rész, reklám átugrása, előzmények törlése.
+- Megszűnt a TMDB-kulcs `prompt` ablaka, az első látogatáskor felugró „Előzetesek bekapcsolása” doboz és a menüs kapcsolók értesítői. Kulcs nélkül csak egy piros pötty jelzi a fogaskeréken, hogy van mit beállítani.
+
 ### 3.0.0 – 2026-12-06
 - **A két szkript összevonva**: egy telepítés, egy Tampermonkey-bejegyzés a filmi.hu-ra és a JobbMintATv-re. A funkciók oldalanként változatlanok (filmi.hu 1.2.0, JobbMintATv 2.7.3 szerint).
 - Közös lejátszó-ügynök minden beágyazott lejátszóhoz (ok.ru, Videa, Indavideo, videopark, YouTube), másodpercenkénti pozíciójelentéssel.

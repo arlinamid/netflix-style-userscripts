@@ -38,13 +38,13 @@
 > **Miért lassabb néha a szűrés?** A filmi.hu-n nincs olyan szűrő, ami egyszerre kezelné a műfajt, az évjáratot és az IMDb-t. Ezért a szkript tölti le a listákat, és maga szűr. A „Mindegyik” módban minden cím adatlapját is megnézi (gyorsítótárazva), ezért ott látod, hány oldalt nézett már át.
 
 ### Lejátszó oldal (`/video/…`)
-- A **lejátszó előtti reklámot átugorja**: a film lejátszója azonnal betölt. Kikapcsolható a Tampermonkey menüben.
+- A **lejátszó előtti reklámot átugorja**: a film lejátszója azonnal betölt. Kikapcsolható a Beállításokban (fogaskerék ikon a fejlécben).
 - Letisztult címsor: sorozatnál „1. évad · 2. rész · 206 rész összesen”, filmnél évjárat, IMDb, műfajok.
 - Gombok: **Előző**, **Következő**, **Részek** (a listára görget), **Mozi mód**. Billentyűk: `N`, `P`, `T`, `Esc`.
 - Alatta Netflix-adatlap: leírás, szereplők, műfajok, a részek listája évadválasztóval, „MOST NÉZED” jelöléssel és a már nézett részek folyamatcsíkjával. Legalul a hasonló címek sora.
 - **Pozíció mentése**: az ok.ru, Videa és Indavideo lejátszóból néhány másodpercenként elmenti, hol tartasz. Legközelebb oda teker, és szól: „Folytatás 23:41-től” (az **Elölről** gombbal mégis az elejétől nézheted).
-- **Bevezető átugrása**: ha a [TheIntroDB](https://theintrodb.org) adatbázisában van időpont az adott részhez, a bevezető (és ha van, az előzmények vagy az előzetes) alatt a lejátszó jobb alsó sarkában megjelenik a **Bevezető átugrása** gomb. A Tampermonkey menüben automatikusra is állíthatod (ilyenkor egy „Vissza” gombbal visszaléphetsz), vagy kikapcsolhatod.
-- **Következő rész**: a stáblista elején (vagy ha nincs adat, a rész utolsó 20 másodpercében) Netflix-szerű doboz jelenik meg: „Következik: Jóbarátok · 1. évad 3. rész”, piros csíkkal visszaszámol 10 másodpercet, utána átvált a következő részre. A **Stáblista nézése** gombbal maradhatsz, és ha megállítod a lejátszást, a visszaszámlálás is megáll. A menüben kikapcsolható.
+- **Bevezető átugrása**: ha a [TheIntroDB](https://theintrodb.org) adatbázisában van időpont az adott részhez, a bevezető (és ha van, az előzmények vagy az előzetes) alatt a lejátszó jobb alsó sarkában megjelenik a **Bevezető átugrása** gomb. A Beállításokban automatikusra is állíthatod (ilyenkor egy „Vissza” gombbal visszaléphetsz), vagy kikapcsolhatod.
+- **Következő rész**: a stáblista elején (vagy ha nincs adat, a rész utolsó 20 másodpercében) Netflix-szerű doboz jelenik meg: „Következik: Jóbarátok · 1. évad 3. rész”, piros csíkkal visszaszámol 10 másodpercet, utána átvált a következő részre. A **Stáblista nézése** gombbal maradhatsz, és ha megállítod a lejátszást, a visszaszámlálás is megáll. A Beállításokban kikapcsolható.
 
 > Az időpontok az eredeti kiadáshoz tartoznak, a magyar feltöltés néha eltér tőle. Ezért alapból gomb van, nem automatikus ugrás. A stáblista időpontját a szkript csak akkor használja, ha az belefér a videóba.
 

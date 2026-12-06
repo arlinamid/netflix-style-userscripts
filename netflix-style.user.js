@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Netflix-stílus – filmi.hu és JobbMintATv
 // @namespace    https://github.com/arlinamid
-// @version      3.0.0
+// @version      3.1.0
 // @description  Egy szkript két oldalra: a filmi.hu és a JobbMintATv Netflix-szerű felületet kap – forgó kiemelt sáv előzetesekkel, sorok és Top 10, élő kereső, részletek ablak évadválasztóval, mini-kártya, szűrhető böngésző, mozi módos lejátszó, folytatás pontos pozícióval, bevezető átugrása és automatikus következő rész.
 // @author       Rózsavölgyi János
 // @homepageURL  https://github.com/arlinamid/netflix-style-userscripts
@@ -91,13 +91,162 @@
   const markMerged = () => { if (document.documentElement) document.documentElement.dataset.nfMerged = '3'; else setTimeout(markMerged, 20); };
   markMerged();
 
-  if (SITE === 'filmi') runFilmi(gmGet, gmSet);
-  else runJobbMintATv(gmGet, gmSet);
+
+  /* ================= Beállítások panel (közös a két oldalon) =================
+     Felugró kérdések helyett egy helyen: TMDB-kulcs, előzetesek, hang, lejátszás, előzmények.
+     A fejléc fogaskerék ikonja és a Tampermonkey menü „Beállítások” pontja nyitja meg. */
+  const Settings = (() => {
+    const ICO = {
+      gear: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+      close: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    };
+    const CSS = `
+.nf-gear{width:40px;height:40px;border-radius:50%;border:0;background:transparent;display:inline-flex;align-items:center;justify-content:center;color:#fff;opacity:.85;cursor:pointer;flex:0 0 auto;position:relative;padding:0}
+.nf-gear:hover{opacity:1;background:rgba(255,255,255,.1)}.nf-gear svg{width:21px;height:21px}
+.nf-gear.nf-dot::after{content:"";position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:#e50914;box-shadow:0 0 0 2px #141414}
+#nf-settings,#nf-settings *{box-sizing:border-box}
+#nf-settings{position:fixed;inset:0;z-index:2100;background:rgba(0,0,0,.72);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:48px 16px;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+#nf-settings[hidden]{display:none}
+.nf-set{position:relative;width:min(620px,100%);background:#181818;color:#e5e5e5;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.7);padding:30px 32px 26px;animation:nfSetPop .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes nfSetPop{from{transform:scale(.95);opacity:0}to{transform:none;opacity:1}}
+.nf-set h2{font:800 28px/1.1 Inter!important;color:#fff!important;margin:0 0 4px!important;letter-spacing:-.02em;background:none!important;border:0!important;padding:0!important}
+.nf-set .nf-set-sub{font:500 14px Inter;color:#8c8c8c;margin:0 0 18px}
+.nf-set-x{position:absolute;top:16px;right:16px;width:38px;height:38px;border-radius:50%;border:0;background:#2a2a2a;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.nf-set-x svg{width:20px;height:20px}.nf-set-x:hover{background:#3a3a3a}
+.nf-set section{border-top:1px solid #2f2f2f;padding:18px 0 6px}
+.nf-set h3{font:700 13px Inter!important;letter-spacing:.12em;text-transform:uppercase;color:#a3a3a3!important;margin:0 0 12px!important;background:none!important;border:0!important;padding:0!important}
+.nf-set-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0}
+.nf-set-row>div:first-child{min-width:0}
+.nf-set-l{font:600 15px Inter;color:#fff}
+.nf-set-d{font:400 13px/1.45 Inter;color:#9a9a9a;margin-top:3px}
+.nf-set-d a{color:#d0d0d0!important;text-decoration:underline!important}
+.nf-sw{position:relative;flex:0 0 auto;width:46px;height:26px;border-radius:13px;border:0;background:#4d4d4d;cursor:pointer;transition:background .2s;padding:0}
+.nf-sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.nf-sw[aria-checked="true"]{background:#e50914}.nf-sw[aria-checked="true"]::after{transform:translateX(20px)}
+.nf-set select{appearance:none;-webkit-appearance:none;flex:0 0 auto;background:#2a2a2a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") no-repeat right 8px center/20px;
+  border:1px solid #4d4d4d!important;border-radius:6px!important;color:#fff!important;font:600 14px Inter!important;padding:8px 34px 8px 12px!important;cursor:pointer;height:auto!important;width:auto!important}
+.nf-key{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.nf-key input{flex:1 1 240px;min-width:0;height:42px!important;background:#2a2a2a!important;border:1px solid #4d4d4d!important;border-radius:6px!important;color:#fff!important;font:500 14px ui-monospace,Consolas,monospace!important;padding:0 12px!important;margin:0!important}
+.nf-key input:focus{border-color:#fff!important;outline:none}
+.nf-sbtn{height:42px;padding:0 16px;border-radius:6px;border:0;font:700 14px Inter;cursor:pointer;background:#2f2f2f;color:#fff;white-space:nowrap}
+.nf-sbtn:hover{background:#3d3d3d}.nf-sbtn.nf-pri{background:#fff;color:#000}.nf-sbtn.nf-pri:hover{background:#ddd}
+.nf-sbtn.nf-danger{background:transparent;border:1px solid #e50914;color:#ff6b6b}.nf-sbtn.nf-danger:hover{background:#e50914;color:#fff}
+.nf-sbtn[disabled]{opacity:.5;cursor:default}
+.nf-st{font:600 13px Inter;margin-top:8px;min-height:18px;color:#9a9a9a}
+.nf-st.ok{color:#46d369}.nf-st.err{color:#ff6b6b}
+.nf-set-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid #2f2f2f;padding-top:18px;margin-top:10px}
+.nf-reload{font:600 13px Inter;color:#f5c518}
+.nf-reload[hidden]{display:none}
+@media (max-width:560px){.nf-set{padding:24px 18px 20px}}
+`;
+    let box = null, needReload = false;
+    const h = (tag, props = {}, kids = []) => {
+      const e = document.createElement(tag);
+      Object.entries(props).forEach(([k, v]) => { if (v == null || v === false) return; if (k === 'text') e.textContent = v; else if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); });
+      [].concat(kids).forEach(c => c != null && e.append(c)); return e;
+    };
+    const get = (k, d) => (gmGet ? gmGet(k, d) : d);
+    const set = (k, v) => { if (gmSet) gmSet(k, v); };
+    const keyReq = key => new Promise((res, rej) => {
+      if (typeof GM_xmlhttpRequest !== 'function') return rej(new Error('a Tampermonkey nem enged hálózati kérést'));
+      const v4 = key.length > 40;
+      GM_xmlhttpRequest({ method: 'GET', timeout: 10000, url: 'https://api.themoviedb.org/3/configuration' + (v4 ? '' : '?api_key=' + encodeURIComponent(key)),
+        headers: v4 ? { Authorization: 'Bearer ' + key, accept: 'application/json' } : { accept: 'application/json' },
+        onload: r => r.status >= 200 && r.status < 300 ? res() : rej(new Error(r.status === 401 ? 'érvénytelen kulcs' : 'HTTP ' + r.status)),
+        onerror: () => rej(new Error('hálózati hiba')), ontimeout: () => rej(new Error('időtúllépés')) });
+    });
+    const sw = (label, desc, on, onChange) => {
+      const b = h('button', { type: 'button', class: 'nf-sw', role: 'switch', 'aria-checked': String(!!on), 'aria-label': label });
+      b.addEventListener('click', () => { const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(v)); onChange(v); });
+      return h('div', { class: 'nf-set-row' }, [h('div', {}, [h('div', { class: 'nf-set-l', text: label }), desc ? h('div', { class: 'nf-set-d', html: desc }) : null]), b]);
+    };
+    const sel = (label, desc, value, options, onChange) => {
+      const s = h('select', { 'aria-label': label }, options.map(([v, t]) => h('option', { value: v, text: t, selected: v === value ? '' : null })));
+      s.addEventListener('change', () => onChange(s.value));
+      return h('div', { class: 'nf-set-row' }, [h('div', {}, [h('div', { class: 'nf-set-l', text: label }), desc ? h('div', { class: 'nf-set-d', html: desc }) : null]), s]);
+    };
+    const markReload = () => { needReload = true; const r = box && box.querySelector('.nf-reload'); if (r) r.hidden = false; };
+    function build(focus) {
+      const site = SITE === 'filmi' ? 'filmi.hu' : 'JobbMintATv';
+      const panel = h('div', { class: 'nf-set', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'nf-set-t' });
+      panel.append(h('button', { type: 'button', class: 'nf-set-x', 'aria-label': 'Bezárás', html: ICO.close, onclick: close }),
+        h('h2', { id: 'nf-set-t', text: 'Beállítások' }),
+        h('p', { class: 'nf-set-sub', text: `Netflix-stílus · ${site} · a beállítások csak ebben a böngészőben tárolódnak` }));
+      // TMDB
+      const key = String(get('tmdbKey', '') || '');
+      const inp = h('input', { type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: 'API Key (32 karakter) vagy Read Access Token', 'aria-label': 'TMDB API-kulcs', value: key });
+      const st = h('div', { class: 'nf-st', role: 'status', text: key ? 'Kulcs megadva.' : 'Nincs kulcs megadva – kulcs nélkül a képek állók maradnak.' });
+      const showB = h('button', { type: 'button', class: 'nf-sbtn', text: 'Mutat', onclick: () => { inp.type = inp.type === 'password' ? 'text' : 'password'; showB.textContent = inp.type === 'password' ? 'Mutat' : 'Elrejt'; } });
+      const saveB = h('button', { type: 'button', class: 'nf-sbtn nf-pri', text: 'Mentés és ellenőrzés' });
+      saveB.addEventListener('click', async () => {
+        const k = inp.value.trim();
+        set('tmdbKey', k); set('nf-tr', {}); set('tmdbAsked', true); markReload();
+        if (!k) { st.className = 'nf-st'; st.textContent = 'A kulcs törölve, az előzetesek kikapcsolva.'; return; }
+        st.className = 'nf-st'; st.textContent = 'Ellenőrzés…'; saveB.disabled = true;
+        try { await keyReq(k); st.className = 'nf-st ok'; st.textContent = 'A kulcs működik. Frissítsd az oldalt, és indulnak az előzetesek.'; }
+        catch (e) { st.className = 'nf-st err'; st.textContent = 'Nem sikerült ellenőrizni (' + e.message + '). Nézd meg, pontosan másoltad-e.'; }
+        saveB.disabled = false;
+        document.querySelectorAll('.nf-gear').forEach(g => g.classList.toggle('nf-dot', !k));
+      });
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') saveB.click(); });
+      const tmdb = h('section', {}, [h('h3', { text: 'Előzetesek és háttérképek' }),
+        h('div', { class: 'nf-set-row', style: 'display:block' }, [h('div', { class: 'nf-set-l', text: 'TMDB API-kulcs' }),
+          h('div', { class: 'nf-set-d', html: 'Ingyenes: regisztrálj a <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a> oldalon, majd a <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Beállítások → API</a> oldalon igényelj kulcsot (Developer, személyes használat). Mindkét oldalon működik.' }),
+          h('div', { class: 'nf-key' }, [inp, showB, saveB]), st]),
+        sw('Előzetesek', 'Kulccsal a kiemelt sávban, a mini-kártyán és a részletek ablakban elindul a hivatalos előzetes.', get('nf-trailers', true) !== false, v => { set('nf-trailers', v); markReload(); }),
+        sw('Előzetesek hanggal', 'Kikapcsolva némítva indulnak (a hangszóró gombbal bármikor hangosíthatod).', get('nf-muted', true) === false, v => { set('nf-muted', !v); markReload(); })]);
+      panel.append(tmdb);
+      // Lejátszás (filmi.hu)
+      if (SITE === 'filmi') panel.append(h('section', {}, [h('h3', { text: 'Lejátszás' }),
+        sel('Bevezető átugrása', 'A <a href="https://theintrodb.org" target="_blank" rel="noopener">TheIntroDB</a> közösségi időpontjai alapján. A magyar változat néha eltér az eredetitől, ezért a gomb a biztosabb.', (() => { const m = get('nf-skipintro', 'button'); return /^(button|auto|off)$/.test(m) ? m : 'button'; })(),
+          [['button', 'Gomb a lejátszón'], ['auto', 'Automatikus'], ['off', 'Kikapcsolva']], v => set('nf-skipintro', v)),
+        sw('Következő rész automatikusan', 'A stáblistánál 10 másodperc visszaszámlálás után indul a következő rész.', get('nf-autonext', true) !== false, v => set('nf-autonext', v)),
+        sw('Lejátszó előtti reklám átugrása', 'A film lejátszója rögtön betölt. Ha támogatni szeretnéd az oldalt, kapcsold ki.', get('nf-skipad', true) !== false, v => { set('nf-skipad', v); markReload(); })]));
+      // Előzmények
+      const delB = h('button', { type: 'button', class: 'nf-sbtn nf-danger', text: 'Előzmények törlése' });
+      let armed = false;
+      delB.addEventListener('click', () => {
+        if (!armed) { armed = true; delB.textContent = 'Biztosan törlöd? Kattints újra'; setTimeout(() => { armed = false; delB.textContent = 'Előzmények törlése'; }, 4000); return; }
+        set('nf-watch', {}); set('nf-prog', {}); armed = false; delB.textContent = 'Törölve'; delB.disabled = true; markReload();
+      });
+      const cnt = Object.keys(get('nf-watch', {}) || {}).length;
+      panel.append(h('section', {}, [h('h3', { text: 'Előzmények' }),
+        h('div', { class: 'nf-set-row' }, [h('div', {}, [h('div', { class: 'nf-set-l', text: `${cnt} cím a „Folytasd” és a „Saját előzményeim” sorban` }),
+          h('div', { class: 'nf-set-d', text: `Csak a(z) ${site} előzményeit törli, a pozíciókkal együtt. Egy-egy címet a kártya × gombjával is eltávolíthatsz.` })]), delB])]));
+      panel.append(h('div', { class: 'nf-set-foot' }, [h('span', { class: 'nf-reload', hidden: needReload ? null : '', text: 'Néhány változás az oldal frissítése után lép életbe.' }),
+        h('div', { style: 'display:flex;gap:8px;margin-left:auto' }, [h('button', { type: 'button', class: 'nf-sbtn', text: 'Oldal frissítése', onclick: () => location.reload() }), h('button', { type: 'button', class: 'nf-sbtn nf-pri', text: 'Kész', onclick: close })])]));
+      box.replaceChildren(panel);
+      setTimeout(() => (focus === 'tmdb' ? inp : panel.querySelector('.nf-set-x')).focus(), 30);
+    }
+    function open(focus) {
+      if (!box) {
+        const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
+        box = h('div', { id: 'nf-settings', hidden: '' });
+        box.addEventListener('click', e => { if (e.target === box) close(); });
+        box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
+        document.body.append(box);
+      }
+      build(focus); box.hidden = false; document.documentElement.style.overflow = 'hidden';
+    }
+    function close() { if (!box || box.hidden) return; box.hidden = true; document.documentElement.style.overflow = ''; }
+    // fogaskerék a fejlécbe; piros pötty, ha még nincs TMDB-kulcs
+    function gear() {
+      const g = h('button', { type: 'button', class: 'nf-gear' + (get('tmdbKey', '') ? '' : ' nf-dot'), 'aria-label': 'Beállítások', title: 'Beállítások', html: ICO.gear, onclick: () => open() });
+      if (!document.getElementById('nf-gear-css')) { const st = document.createElement('style'); st.id = 'nf-gear-css'; st.textContent = CSS.split('#nf-settings,')[0]; (document.head || document.documentElement).append(st); }
+      return g;
+    }
+    if (typeof GM_registerMenuCommand === 'function') GM_registerMenuCommand('Beállítások', () => open());
+    return { open, gear };
+  })();
+  const NF = { openSettings: f => Settings.open(f), gear: () => Settings.gear() };
+
+  if (SITE === 'filmi') runFilmi(gmGet, gmSet, NF);
+  else runJobbMintATv(gmGet, gmSet, NF);
 
   /* ======================================================================================================
      filmi.hu
      ====================================================================================================== */
-  function runFilmi(GM_getValue, GM_setValue) {
+  function runFilmi(GM_getValue, GM_setValue, NF) {
 
 
     /* ================= Beállítások ================= */
@@ -620,7 +769,7 @@
       form.innerHTML = ICON.search + '<input id="nf-q" type="search" autocomplete="off" spellcheck="false" placeholder="Filmek, sorozatok" aria-label="Keresés címre"><button type="button" class="nf-clear" aria-label="Keresés törlése">' + ICON.close + '</button>';
       const accA = $$('#header a[href*="signin"], #header a[href*="profil"], #header a[href*="logout"]')[0];
       const acc = el('a', { class: 'nf-acc', href: accA ? accA.getAttribute('href') : '/signin/', 'aria-label': 'Fiók', title: 'Fiók', html: ICON.user });
-      const head = el('header', { id: 'nf-head' }, [logo, nav, form, acc]);
+      const head = el('header', { id: 'nf-head' }, [logo, nav, form, NF.gear(), acc]);
       document.body.prepend(head);
       const f = () => head.classList.toggle('nf-solid', scrollY > 30);
       addEventListener('scroll', f, { passive: true }); f();
@@ -1283,18 +1432,11 @@
           const ids = Object.keys(c2); if (ids.length > 900) ids.sort((a, b) => c2[a].t - c2[b].t).slice(0, ids.length - 900).forEach(x => delete c2[x]);
           GMset('nf-tr', c2);
           return c2[imdbId];
-        })().catch(e => { if (/HTTP 401/.test(e.message)) toast('<b>A TMDB-kulcs érvénytelen.</b> Állítsd be újra a Tampermonkey menüben („TMDB API-kulcs”).'); return null; })
+        })().catch(e => { if (/HTTP 401/.test(e.message)) toast('<b>A TMDB-kulcs érvénytelen.</b> Add meg újra a Beállításokban.', [['Később', null], ['Beállítások', () => NF.openSettings('tmdb'), true]]); return null; })
           .finally(() => this.pending.delete(imdbId));
         this.pending.set(imdbId, pr); return pr;
       },
-      async askKey() {
-        const k = prompt('Illeszd be a TMDB API-kulcsot (v3) vagy a Read Access Tokent (v4).\nCsak ebben a böngészőben, a Tampermonkey tárolójában marad.', this.key());
-        if (k == null) return;
-        GMset('tmdbKey', k.trim()); GMset('nf-tr', {}); GMset('tmdbAsked', true);
-        if (!k.trim()) { toast('A TMDB-kulcs törölve, az előzetesek kikapcsolva.'); return; }
-        try { await this.req('/configuration'); toast('<b>Kész!</b> A TMDB-kulcs működik – frissítsd az oldalt, és indulnak az előzetesek.'); }
-        catch (e) { toast('<b>Nem sikerült ellenőrizni a kulcsot</b> (' + e.message + '). Nézd meg, hogy pontosan másoltad-e.'); }
-      },
+      askKey() { NF.openSettings('tmdb'); },
     };
 
     const Player = {
@@ -1582,26 +1724,6 @@
       if (Trailer.ready()) ['https://www.youtube-nocookie.com', 'https://i.ytimg.com', 'https://image.tmdb.org'].forEach(h => {
         if (!document.querySelector(`link[rel=preconnect][href="${h}"]`)) document.head.append(el('link', { rel: 'preconnect', href: h, crossorigin: '' }));
       });
-      if (typeof GM_registerMenuCommand === 'function') {
-        GM_registerMenuCommand('TMDB API-kulcs beállítása', () => Trailer.askKey());
-        GM_registerMenuCommand('Lejátszó előtti reklám átugrása be/ki', () => {
-          const on = GMget('nf-skipad', true) === false; GMset('nf-skipad', on);
-          toast(on ? 'A lejátszó előtti reklám <b>átugrása bekapcsolva</b> – frissítsd az oldalt.' : 'A lejátszó előtti reklám <b>újra lefut</b> – frissítsd az oldalt.');
-        });
-        GM_registerMenuCommand('Bevezető átugrása: gomb / automatikus / ki', () => {
-          const order = ['button', 'auto', 'off'], next = order[(order.indexOf(Skip.mode()) + 1) % 3]; GMset('nf-skipintro', next);
-          toast('Bevezető és előzmények átugrása: <b>' + { button: 'gomb a lejátszón', auto: 'automatikus', off: 'kikapcsolva' }[next] + '</b>.');
-        });
-        GM_registerMenuCommand('Következő rész automatikusan be/ki', () => {
-          const on = !Skip.autoNext(); GMset('nf-autonext', on);
-          toast(on ? 'A stáblistánál <b>10 mp után indul a következő rész</b>.' : 'A következő rész <b>nem indul magától</b>, csak gombra.');
-        });
-        GM_registerMenuCommand('Előzetesek be/ki', () => {
-          const on = GMget('nf-trailers', true) === false; GMset('nf-trailers', on);
-          if (!on) Player.stop();
-          toast(on ? 'Előzetesek <b>bekapcsolva</b> – frissítsd az oldalt.' : 'Előzetesek <b>kikapcsolva</b>.');
-        });
-      }
       // TMDB forrásmegjelölés (kötelező)
       const f = $('#footer');
       if (f && ROUTE === 'video' && !$('.nf-tidb', f)) f.append(el('div', { class: 'nf-tmdb nf-tidb' }, ['Átugrási időpontok: ', el('a', { href: 'https://theintrodb.org', target: '_blank', rel: 'noopener', text: 'TheIntroDB' }), ' (közösségi adatbázis)']));
@@ -1609,10 +1731,6 @@
         el('img', { src: 'https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg', alt: 'TMDB' }),
         'This product uses the TMDB API but is not endorsed or certified by TMDB.',
       ]));
-      if (CFG.trailers && !Trailer.key() && !GMget('tmdbAsked', false) && typeof GM_xmlhttpRequest === 'function') {
-        setTimeout(() => toast('<b>Előzetesek és háttérképek</b><br>Add meg az ingyenes TMDB API-kulcsodat, és a plakátok helyén széles háttérképek és hivatalos előzetesek jelennek meg.', [
-          ['Most nem', () => GMset('tmdbAsked', true)], ['Beállítás', () => Trailer.askKey(), true]]), 1500);
-      }
     }
 
     /* ================= Böngésző: Sorozatok / Filmek / műfaj / évjárat ================= */
@@ -1937,7 +2055,7 @@
   /* ======================================================================================================
      JobbMintATv
      ====================================================================================================== */
-  function runJobbMintATv(GM_getValue, GM_setValue) {
+  function runJobbMintATv(GM_getValue, GM_setValue, NF) {
 
 
     /* ================= Beállítások ================= */
@@ -2481,6 +2599,7 @@
       const form = el('form', { id: 'nf-search-form', role: 'search', onsubmit: e => e.preventDefault() });
       form.innerHTML = ICON.search + '<input id="nf-q" type="search" autocomplete="off" spellcheck="false" placeholder="Címek, eredeti címek" aria-label="Keresés címre"><button type="button" class="nf-clear" aria-label="Keresés törlése">' + ICON.close + '</button>';
       nav.after(form);
+      form.after(NF.gear());
       const f = () => h.classList.toggle('nf-solid', scrollY > 30);
       addEventListener('scroll', f, { passive: true }); f();
       Search.init(form);
@@ -3158,18 +3277,11 @@
           const ids = Object.keys(c2); if (ids.length > 800) ids.sort((a, b) => c2[a].t - c2[b].t).slice(0, ids.length - 800).forEach(x => delete c2[x]);
           GMset('nf-tr', c2);
           return key;
-        })().catch(e => { if (/HTTP 401/.test(e.message)) toast('<b>A TMDB-kulcs érvénytelen.</b> Állítsd be újra a Tampermonkey menüben („TMDB API-kulcs”).'); return null; })
+        })().catch(e => { if (/HTTP 401/.test(e.message)) toast('<b>A TMDB-kulcs érvénytelen.</b> Add meg újra a Beállításokban.', [['Később', null], ['Beállítások', () => NF.openSettings('tmdb'), true]]); return null; })
           .finally(() => this.pending.delete(imdbId));
         this.pending.set(imdbId, pr); return pr;
       },
-      async askKey() {
-        const k = prompt('Illeszd be a TMDB API-kulcsot (v3) vagy a Read Access Tokent (v4).\nCsak ebben a böngészőben, a Tampermonkey tárolójában marad.', this.key());
-        if (k == null) return;
-        GMset('tmdbKey', k.trim()); GMset('nf-tr', {}); GMset('tmdbAsked', true);
-        if (!k.trim()) { toast('A TMDB-kulcs törölve, az előzetesek kikapcsolva.'); return; }
-        try { await this.req('/configuration'); toast('<b>Kész!</b> A TMDB-kulcs működik – frissítsd az oldalt, és indulnak az előzetesek.'); }
-        catch (e) { toast('<b>Nem sikerült ellenőrizni a kulcsot</b> (' + e.message + '). Nézd meg, hogy pontosan másoltad-e.'); }
-      },
+      askKey() { NF.openSettings('tmdb'); },
     };
 
     const Player = {
@@ -3410,24 +3522,12 @@
       if (Trailer.ready()) ['https://www.youtube-nocookie.com', 'https://i.ytimg.com', 'https://www.google.com'].forEach(h => {
         if (!document.querySelector(`link[rel=preconnect][href="${h}"]`)) document.head.append(el('link', { rel: 'preconnect', href: h, crossorigin: '' }));
       });
-      if (typeof GM_registerMenuCommand === 'function') {
-        GM_registerMenuCommand('TMDB API-kulcs beállítása', () => Trailer.askKey());
-        GM_registerMenuCommand('Előzetesek be/ki', () => {
-          const on = GMget('nf-trailers', true) === false; GMset('nf-trailers', on);
-          if (!on) Player.stop();
-          toast(on ? 'Előzetesek <b>bekapcsolva</b> – frissítsd az oldalt.' : 'Előzetesek <b>kikapcsolva</b>.');
-        });
-      }
       // TMDB forrásmegjelölés (kötelező)
       const f = $('#footer');
       if (f && Trailer.ready() && !$('.nf-tmdb', f)) f.append(el('div', { class: 'nf-tmdb' }, [
         el('img', { src: 'https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg', alt: 'TMDB' }),
         'This product uses the TMDB API but is not endorsed or certified by TMDB.',
       ]));
-      if (CFG.trailers && !Trailer.key() && !GMget('tmdbAsked', false) && typeof GM_xmlhttpRequest === 'function') {
-        setTimeout(() => toast('<b>Előzetesek bekapcsolása</b><br>Add meg az ingyenes TMDB API-kulcsodat, és a képek helyén hivatalos előzetesek indulnak.', [
-          ['Most nem', () => GMset('tmdbAsked', true)], ['Beállítás', () => Trailer.askKey(), true]]), 1500);
-      }
     }
 
     /* ================= Sorozatok / Filmek böngésző ================= */
