@@ -6,7 +6,7 @@ A szkriptek csak a te böngésződben változtatják meg az oldal kinézetét é
 
 ### **[Telepítés egy kattintással](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.user.js)**
 
-[`netflix-style.user.js`](netflix-style.user.js) · verzió 3.4.1 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
+[`netflix-style.user.js`](netflix-style.user.js) · verzió 3.5.0 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
 
 > **Korábban a két külön szkriptet használtad?** Lásd: [Átállás a külön szkriptekről](#átállás-a-külön-szkriptekről).
 
@@ -48,6 +48,7 @@ Mindkét oldalon megvan:
 - **Lejátszó**: letisztult címsor, előző / következő rész gomb, **mozi mód**, billentyűparancsok.
 - **Folytatás pontos pozícióval**: a szkript megjegyzi, hányadik percnél jártál, és legközelebb felajánlja: „Folytatás 23:41-től”.
 - **Bevezető átugrása és automatikus következő rész**: a [TheIntroDB](https://theintrodb.org) közösségi adatbázisa alapján „Bevezető átugrása” gomb a lejátszón, a stáblistánál pedig Netflix-szerű „Következő rész” doboz 10 másodperces visszaszámlálással.
+- **„Csak a videa.hu-n nézhető” videók kis ablakban**: ha a feltöltő letiltotta a beágyazást, a lejátszó fölött egy gomb a videót a videa.hu saját oldalán, egy kis ablakban nyitja meg, te pedig az eredeti lapon maradsz. A szkript ott is folytat onnan, ahol abbahagytad, menti az előzményt, és átugorja a bevezetőt. A rész végén az eredeti lap lép a következő részre. Ha az is csak a videa.hu-n megy, a kis ablak magától átvált rá, ha beágyazva is megy, bezárul.
 - **Reklámok**: a banner-reklámhelyeket elrejti.
 
 Oldalankénti részletek: [filmi.hu](filmi/README.md) · [JobbMintATv](jobbmintatv/README.md)
@@ -212,6 +213,14 @@ Haladóknak: a szkriptben oldalanként van egy `CFG` blokk (pl. hány elem forog
 - Az időpontokat a [TheIntroDB](https://theintrodb.org) közösségi adatbázisa adja. Nem minden sorozathoz és részhez van benne adat, ilyenkor nincs gomb.
 - Az időpontok az eredeti kiadáshoz tartoznak. A filmi.hu-n lévő magyar változat néha rövidebb vagy hosszabb, ezért alapból gomb van, nem automatikus ugrás. Ha egy sorozatnál rendszeresen rossz helyre ugrik, az adatbázisban magad is javíthatod.
 - A „Következő rész” doboz akkor is megjelenik a rész utolsó 20 másodpercében, ha az adatbázisban nincs stáblista-időpont.
+</details>
+
+<details>
+<summary><b>„Ezt a videót csak a videa.hu-n lehet lejátszani”</b></summary>
+
+- A feltöltő a videa.hu-n letiltotta, hogy a videója más oldalba ágyazva fusson, ezért a videó csak a videa.hu saját oldalán indul. A szkript ezt nem kerüli meg: a „Lejátszás kis ablakban” gombbal a videa.hu oldalát nyitja meg egy külön ablakban.
+- Ha a böngésző letiltja a felugró ablakot, engedélyezd a filmi.hu-nál, illetve a JobbMintATv-nél (a címsor jobb szélén megjelenő ikonnal), vagy válaszd az „Új lapon” gombot.
+- A kis ablak és az eredeti lap a szkript közös tárolóján keresztül jelez egymásnak. Ehhez a Tampermonkeynak a videa.hu-n is futnia kell, a szkript ott csak akkor csinál bármit, ha a filmi.hu vagy a JobbMintATv felől érkeztél.
 </details>
 
 <details>

@@ -2,6 +2,10 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 3.5.0 – 2026-12-06
+- **„Csak a videa.hu-n nézhető” videók**: a lejátszó-ügynök felismeri a Videa beágyazási tiltását, és a lejátszó fölött panel jelenik meg. A „Lejátszás kis ablakban” gomb a videót a videa.hu saját oldalán, egy kis ablakban nyitja meg (vagy új lapon). A szkript ott is folytat onnan, ahol abbahagytad, menti az előzményt a forrásoldal rendes kulcsa alá, átugorja a bevezetőt, és felkínálja a következő részt. A következő részre az eredeti lap lép. Ha az is tiltott, a kis ablak kattintás nélkül átvált rá, ha beágyazva is megy, a kis ablak bezárul. A beágyazási tiltást a szkript nem kerüli meg.
+- Új `@match`: `https://videa.hu/videok/*` (csak a filmi.hu / JobbMintATv felől érkezve csinál bármit).
+
 ### 3.4.1 – 2026-12-06
 - Javítás: a JobbMintATv lejátszó oldalán a „Hasonló sorozatok” kártyái egymás alá kerültek, mert az oldal balra úsztatja a dobozt, és így a rács egy kártya szélességűre zsugorodott. Most a teljes szélességet kitöltő rácsban, egymás mellett vannak.
 
