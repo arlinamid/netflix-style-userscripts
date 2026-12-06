@@ -2,6 +2,10 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 3.7.0 – 2026-12-06
+- **Ugyanez a rész a másik oldalon**: ha a videó csak a videa.hu-n nézhető, a szkript a másik oldal (filmi.hu ↔ JobbMintATv) keresőjében megkeresi ugyanazt a filmet vagy részt (cím, eredeti cím, évszám, évad/rész). Ha ott más feltöltés van, a panel első gombja oda visz („Lejátszás a JobbMintATv-n”), és mutatja, milyen lejátszóval megy ott. Ha a kis ablak már nyitva van, de a rész a másik oldalon is megvan, a szkript nem vált át magától, hanem felajánlja. Új `@connect`: `jobbmintatv.pro`, `filmi.hu`.
+- A panel háttere teljesen takarja a lejátszó hibaüzenetét.
+
 ### 3.6.0 – 2026-12-06
 - **Keresés szereplőre és rendezőre** mindkét oldalon (TMDB-kulccsal). A TMDB személykeresője alapján a kereső felső részén megjelennek a személyek, alattuk az adott oldalon ténylegesen elérhető munkáik. A szkript a TMDB-filmográfia címeit (magyar és eredeti cím, évszám) az oldal saját keresőjével keresi meg, a legismertebbel kezdve. Talk show, hírműsor, valóságshow és „önmaga” szerepek nélkül. A filmográfia 14 napig, az oldalon talált címek 7 napig tárolódnak.
 - Javítás: a filmi.hu-n a találat nélküli keresés „Hiba történt” üzenettel állt le, „Nincs találat” helyett.

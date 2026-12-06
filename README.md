@@ -6,7 +6,7 @@ A szkriptek csak a te böngésződben változtatják meg az oldal kinézetét é
 
 ### **[Telepítés egy kattintással](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.user.js)**
 
-[`netflix-style.user.js`](netflix-style.user.js) · verzió 3.6.0 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
+[`netflix-style.user.js`](netflix-style.user.js) · verzió 3.7.0 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
 
 > **Korábban a két külön szkriptet használtad?** Lásd: [Átállás a külön szkriptekről](#átállás-a-külön-szkriptekről).
 
@@ -49,6 +49,7 @@ Mindkét oldalon megvan:
 - **Lejátszó**: letisztult címsor, előző / következő rész gomb, **mozi mód**, billentyűparancsok.
 - **Folytatás pontos pozícióval**: a szkript megjegyzi, hányadik percnél jártál, és legközelebb felajánlja: „Folytatás 23:41-től”.
 - **Bevezető átugrása és automatikus következő rész**: a [TheIntroDB](https://theintrodb.org) közösségi adatbázisa alapján „Bevezető átugrása” gomb a lejátszón, a stáblistánál pedig Netflix-szerű „Következő rész” doboz 10 másodperces visszaszámlálással.
+- **Ugyanez a rész a másik oldalon**: ha a videó csak a videa.hu-n nézhető, a szkript megkeresi ugyanazt a filmet vagy részt a másik oldalon (filmi.hu ↔ JobbMintATv). Ha ott más feltöltés van (például a Tulsa királya a filmi.hu-n videa-tiltott, a JobbMintATv-n vkvideo-val megy), egy gombbal ott nézheted, beágyazva.
 - **„Csak a videa.hu-n nézhető” videók kis ablakban**: ha a feltöltő letiltotta a beágyazást, a lejátszó fölött egy gomb a videót a videa.hu saját oldalán, egy kis ablakban nyitja meg, te pedig az eredeti lapon maradsz. A szkript ott is folytat onnan, ahol abbahagytad, menti az előzményt, és átugorja a bevezetőt. A rész végén az eredeti lap lép a következő részre. Ha az is csak a videa.hu-n megy, a kis ablak magától átvált rá, ha beágyazva is megy, bezárul.
 - **Reklámok**: a banner-reklámhelyeket elrejti.
 
@@ -175,6 +176,7 @@ Haladóknak: a szkriptben oldalanként van egy `CFG` blokk (pl. hány elem forog
 - A nézési előzmények, a lejátszási pozíciók, a TMDB-kulcs és a beállítások **csak a te böngésződben**, a Tampermonkey tárolójában vannak. Semmit nem küldünk el sehová. Az előzmények és a beállítások oldalanként külön tárolódnak, csak a TMDB-kulcs, az előzetesek ki/bekapcsolása és a némítás közös.
 - A szkript a TMDB API-nak csak egy cím IMDb-azonosítóját küldi el, hogy megtalálja hozzá az előzetest, a háttérképet, a szereplőket és az egyéb adatokat. Az eredményt helyben tárolja, így ugyanazt a címet nem kérdezi le újra.
 - Ha van TMDB-kulcs, a keresőbe írt szöveget a szkript elküldi a TMDB személykeresőjének, a talált személy filmográfiáját pedig lekéri. A filmográfia címeit az adott oldal saját keresőjével keresi meg. A filmográfiát és az oldalon talált címeket helyben tárolja.
+- Ha egy videó csak a videa.hu-n nézhető, a szkript a másik oldal (filmi.hu, illetve JobbMintATv) saját keresőjében megkeresi a címet, és megnyitja a rész oldalát, hogy lássa, ott milyen lejátszó van. Ehhez csak a címet és az évad/rész számát használja.
 - A szereplőfotókhoz a Wikipédiának a szereplő nevét küldi el (csak akkor, ha a TMDB-ből nincs kép). A választ helyben tárolja.
 - A szkript a TheIntroDB-nek az IMDb-azonosítót, valamint az évad és a rész számát küldi el, hogy megkapja a bevezető és a stáblista időpontját. Ehhez nem kell kulcs, és ezt is helyben tárolja.
 - Az ajánló teljesen helyben, a böngésződben dolgozik: a megnézett címek műfajait és főszereplőit jegyzi meg, és ezek alapján az oldal saját listáiból válogat.
@@ -221,6 +223,7 @@ Haladóknak: a szkriptben oldalanként van egy `CFG` blokk (pl. hány elem forog
 <summary><b>„Ezt a videót csak a videa.hu-n lehet lejátszani”</b></summary>
 
 - A feltöltő a videa.hu-n letiltotta, hogy a videója más oldalba ágyazva fusson, ezért a videó csak a videa.hu saját oldalán indul. A szkript ezt nem kerüli meg: a „Lejátszás kis ablakban” gombbal a videa.hu oldalát nyitja meg egy külön ablakban.
+- Ha ugyanez a rész a másik oldalon (filmi.hu ↔ JobbMintATv) más feltöltésben fent van, a panel azt ajánlja először: „Lejátszás a JobbMintATv-n” / „Lejátszás a filmi.hu-n”.
 - Ha a böngésző letiltja a felugró ablakot, engedélyezd a filmi.hu-nál, illetve a JobbMintATv-nél (a címsor jobb szélén megjelenő ikonnal), vagy válaszd az „Új lapon” gombot.
 - A kis ablak és az eredeti lap a szkript közös tárolóján keresztül jelez egymásnak. Ehhez a Tampermonkeynak a videa.hu-n is futnia kell, a szkript ott csak akkor csinál bármit, ha a filmi.hu vagy a JobbMintATv felől érkeztél.
 </details>
