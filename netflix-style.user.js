@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Netflix-stílus – filmi.hu és JobbMintATv
 // @namespace    https://github.com/arlinamid
-// @version      4.0.0
+// @version      4.0.1
 // @description  Egy szkript két oldalra: a filmi.hu és a JobbMintATv Netflix-szerű felületet kap – forgó kiemelt sáv előzetesekkel, sorok és Top 10, élő kereső, részletek ablak évadválasztóval, mini-kártya, szűrhető böngésző, mozi módos lejátszó, folytatás pontos pozícióval, bevezető átugrása, automatikus következő rész, kép a képben részváltással, eredeti nyelvű lejátszás és felirat.
 // @author       Rózsavölgyi János
 // @homepageURL  https://github.com/arlinamid/netflix-style-userscripts
@@ -76,6 +76,25 @@
     const topOrigin = ANC_RE.test(last) ? (() => { try { return new URL(last).origin; } catch (e) { return null; } })() : null;
     if (!topOrigin && !anc.some(o => ANC_RE.test(o || ''))) return;
     const target = topOrigin || '*';
+    // 111movies / vidmario: a lejátszó reklámszkriptje (rt.js, felugró ablak minden kattintásra) nem fut le, és a lejátszó nem nyithat új ablakot.
+    // (Homokozóba zárni nem lehet, mert azt a lejátszó felismeri és leáll.) Csak akkor, ha a filmi.hu / JobbMintATv lejátszójaként fut.
+    if (/(^|\.)(vidmario\.net|111movies\.net)$/.test(location.hostname)) {
+      const BAD = /\/rt\.js|llvpn\.com|profiton|\/tag\.min\.js/i;
+      const kill = n => { if (n.tagName === 'SCRIPT' && BAD.test(n.getAttribute('src') || '')) { n.type = 'javascript/blocked'; n.remove(); } };
+      new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; kill(n); if (n.querySelectorAll) n.querySelectorAll('script[src]').forEach(kill); })))
+        .observe(document, { childList: true, subtree: true });
+      const guard = () => {
+        const r = document.documentElement; if (!r) return false;
+        const sc = document.createElement('script');
+        sc.textContent = `(function(){var no=function(){return null};try{Object.defineProperty(window,'open',{value:no,writable:false,configurable:false})}catch(e){try{window.open=no}catch(x){}}
+          var fix=function(f){try{if(f&&f.contentWindow)Object.defineProperty(f.contentWindow,'open',{value:no,writable:false,configurable:false})}catch(e){}};
+          ['appendChild','insertBefore','append','prepend'].forEach(function(k){var P=k==='append'||k==='prepend'?Element.prototype:Node.prototype,o=P[k];if(!o)return;
+            P[k]=function(){var r=o.apply(this,arguments);for(var i=0;i<arguments.length;i++){var n=arguments[i];if(n&&n.tagName==='IFRAME')fix(n);else if(n&&n.querySelectorAll)n.querySelectorAll('iframe').forEach(fix)}return r}});
+          document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[target]');if(a&&a.host&&a.host!==location.host&&/_blank|_top|_parent/.test(a.target)){e.preventDefault();e.stopImmediatePropagation()}},true);})();`;
+        r.appendChild(sc); sc.remove(); return true;
+      };
+      if (!guard()) { const mo = new MutationObserver(() => { if (guard()) mo.disconnect(); }); mo.observe(document, { childList: true }); }
+    }
     const deep = (root, acc) => { root.querySelectorAll('*').forEach(e => { if (e.tagName === 'VIDEO') acc.push(e); if (e.shadowRoot) deep(e.shadowRoot, acc); }); return acc; };
     const mainVideo = () => deep(document, []).filter(v => isFinite(v.duration) && v.duration > 60).sort((a, b) => b.duration - a.duration)[0] || null;
     let pending = null, tol = 15, tries = 0, lastSent = 0, guardT = null, guardUntil = 0;
