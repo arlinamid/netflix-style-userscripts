@@ -2,6 +2,9 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 3.9.0 – 2026-12-06
+- **JobbMintATv lejátszó oldal = filmi.hu lejátszó oldal**: filmeknél és részeknél a lejátszó alatt „A filmről / A sorozatról” blokk, a részek listája évadválasztóval (a jelenlegi rész kiemelve, előrehaladás-csíkkal), szereplők fotóval, „Hasonló sorozatok / filmek” Netflix-sorként (az oldal saját ajánlójából), „Hasonló kategóriában”, „További címek X szereplésével” és „Egyéb adatok”. Filmeknél címsor is van (cím, évjárat, IMDb). Az oldal saját évad/rész gombjai, film-adatlapja és hasonló-rácsa ilyenkor rejtve van, mert a blokk tartalmazza őket.
+
 ### 3.8.0 – 2026-12-06
 - **VK Videó (vkvideo.ru, vk.com) támogatása** mindkét oldalon: pozíciómentés, „Folytatás …-tól”, bevezető átugrása és automatikus következő rész a VK-s lejátszóban is. Új `@match`: `vkvideo.ru/video_ext.php*`, `vk.com/video_ext.php*`, `vk.ru/video_ext.php*`.
 

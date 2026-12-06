@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Netflix-stílus – filmi.hu és JobbMintATv
 // @namespace    https://github.com/arlinamid
-// @version      3.8.0
+// @version      3.9.0
 // @description  Egy szkript két oldalra: a filmi.hu és a JobbMintATv Netflix-szerű felületet kap – forgó kiemelt sáv előzetesekkel, sorok és Top 10, élő kereső, részletek ablak évadválasztóval, mini-kártya, szűrhető böngésző, mozi módos lejátszó, folytatás pontos pozícióval, bevezető átugrása és automatikus következő rész.
 // @author       Rózsavölgyi János
 // @homepageURL  https://github.com/arlinamid/netflix-style-userscripts
@@ -3233,7 +3233,17 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
   .vote_menu img{filter:brightness(0) invert(.8);width:14px!important;height:14px!important}
   html.nf-theater #main_video{width:100vw!important;margin:0 0 40px!important}
   html.nf-theater #video{border-radius:0;height:calc(100vh - var(--nf-head))!important;aspect-ratio:auto;box-shadow:none}
-  html.nf-theater #nf-titlebar,html.nf-theater #navigacio,html.nf-theater #navigacio3,html.nf-theater #main_video>.box{width:min(1280px,94vw);margin-left:auto!important;margin-right:auto!important}
+  html.nf-theater #nf-titlebar,html.nf-theater #navigacio,html.nf-theater #navigacio3,html.nf-theater #main_video>.box,html.nf-theater #nf-vdetail{width:min(1280px,94vw);margin-left:auto!important;margin-right:auto!important}
+  /* lejátszó oldal: a filmi.hu-éval azonos adatblokk (a sorozatról / a filmről, részek, szereplők, ajánló, egyéb adatok) */
+  #nf-vdetail,#nf-vdetail *{float:none!important}
+  #nf-vdetail{clear:both;margin:18px 0 28px;text-align:left}
+  #nf-vdetail h2,#nf-vdetail h3,#nf-vdetail p,#nf-vdetail .nf-d-orig,#nf-vdetail .nf-epi>div{text-align:left!important}
+  #nf-vdetail .nf-detail{box-shadow:none}
+  #nf-vdetail .nf-d-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:28px 48px 10px}
+  #nf-vdetail .nf-d-sub{font:800 13px Inter!important;letter-spacing:.14em;text-transform:uppercase;color:var(--nf-mut)!important;margin:0!important;background:none!important;border:0!important;padding:0!important}
+  #nf-vdetail .nf-d-body{padding-top:4px}
+  html.nf-vdet #navigacio3,html.nf-vdet #sorozat_adatlap_film,html.nf-vdet #sorozat_borito,html.nf-vdet #sorozat_borito_film,html.nf-vdet .ajanlott{display:none!important}
+  @media (max-width:760px){#nf-vdetail .nf-d-head{padding:22px 20px 8px}}
 
   /* ---------- Sorozatok / Filmek böngésző ---------- */
   html.nf-browse #main_kat{display:none!important}
@@ -3867,8 +3877,9 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
     }
 
     /* ================= Adatlap: megjelenítés (Netflix-stílus) ================= */
-    function renderDetail(d, { page = false, currentHref = '' } = {}) {
+    function renderDetail(d, { page = false, currentHref = '', inPlayer = false } = {}) {
       const root = el('article', { class: 'nf-detail', 'aria-label': d.title });
+      if (inPlayer) root.append(el('div', { class: 'nf-d-head' }, [el('h2', { class: 'nf-d-sub', text: d.isFilm ? 'A filmről' : 'A sorozatról' })]));
       const hero = el('div', { class: 'nf-d-hero' });
       const bg = new Image(); bg.onload = () => { hero.style.backgroundImage = `url("${bg.src}")`; };
       bg.onerror = () => { if (d.fallback && bg.src.indexOf(d.fallback) < 0) bg.src = d.fallback; }; bg.src = d.img || d.fallback;
@@ -3881,8 +3892,8 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
           onclick: e => { fav.click(); e.currentTarget.innerHTML = ICON.check || '✓'; e.currentTarget.title = 'Hozzáadva'; } }));
       } else actions.append(el('a', { class: 'nf-iconbtn', href: d.url, title: 'Adatlap megnyitása', 'aria-label': 'Adatlap megnyitása', html: ICON.info }));
       hero.append(el('div', { class: 'nf-d-hero-in' }, [el(page ? 'h1' : 'h2', { class: 'nf-d-title', text: d.title }), actions]));
-      root.append(hero);
-      if (Trailer.ready() && d.imdbId) {
+      if (!inPlayer) root.append(hero);
+      if (!inPlayer && Trailer.ready() && d.imdbId) {
         const mute = Player.muteButton(); mute.hidden = true;
         const replay = el('button', { type: 'button', class: 'nf-mute nf-replay', hidden: '', 'aria-label': 'Előzetes újrajátszása', title: 'Előzetes', html: ICON.replay });
         hero.append(mute, replay);
@@ -3955,7 +3966,14 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
         loadSeason(start);
       }
       const X = NF.extras.forDetail(ADAPTER, d);
-      root.append(X.cast, X.after);
+      root.append(X.cast);
+      if (inPlayer) {
+        // az oldal saját „Hasonló sorozatok / filmek” listája, Netflix-sorként
+        const sim = $$('.ajanlott .ajanlottdiv a[href]').map(a => { const href = abs(a.getAttribute('href')); const im = a.querySelector('img');
+          return { href, title: ((a.querySelector('span') || {}).textContent || (im && im.alt) || '').trim(), img: im ? abs(im.getAttribute('src')) : slugImg(href) }; }).filter(x => x.title);
+        if (sim.length) root.append(el('div', { class: 'nf-x nf-x-rows' }, [row({ title: d.isFilm ? 'Hasonló filmek' : 'Hasonló sorozatok', items: sim })]));
+      }
+      root.append(X.after);
       return root;
     }
     // Az ajánlónak (közös modul) szükséges oldalspecifikus függvények
@@ -4630,6 +4648,7 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
         nc.append(th, el('div', { class: 'nf-keys', html: '<kbd>N</kbd> következő &nbsp; <kbd>P</kbd> előző &nbsp; <kbd>T</kbd> mozi mód &nbsp; <kbd>/</kbd> keresés' }));
       }
       if (store.get('nf-theater', false)) document.documentElement.classList.add('nf-theater');
+      buildPlayerDetail();
       const findNav = re => $$('#navcont a').find(a => re.test((a.getAttribute('info') || '') + ' ' + a.className + ' ' + a.textContent));
       addEventListener('keydown', e => {
         const t = e.target;
@@ -4640,6 +4659,26 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
         else if (k === 't') toggleTheater();
         else if (k === 'escape' && document.documentElement.classList.contains('nf-theater')) toggleTheater();
       });
+    }
+    // a lejátszó alatti adatblokk: filmnél az oldal saját adatlapjából, résznél a sorozat adatlapjából (gyorsítótárból)
+    function buildPlayerDetail() {
+      if ($('#nf-vdetail')) return;
+      const filmBox = $('#sorozat_adatlap_film');
+      const m = location.pathname.match(/^\/online\/([^/]+)\/\d+_evad\//);
+      const dp = filmBox ? Promise.resolve(parseDetails(document, location.href)) : m ? loadDetails(`/online/${m[1]}/`) : Promise.resolve(null);
+      dp.then(d => {
+        if (!d || $('#nf-vdetail')) return;
+        const anchor = $('#navigacio3') || $('#navigacio') || $('#video'); if (!anchor) return;
+        if (filmBox && !$('#nf-titlebar')) {
+          const left = el('div', {}, [el('h1', { text: d.title })]);
+          const meta = [d.year, d.imdb ? 'IMDb ' + d.imdb : ''].filter(Boolean);
+          if (meta.length) left.append(el('div', { class: 'nf-ep' }, meta.map(t => el('strong', { text: t }))));
+          ($('#navigacio') || anchor).before(el('div', { id: 'nf-titlebar' }, [left]));
+          document.title = d.title + ' · JobbMintATv';
+        }
+        anchor.after(el('div', { id: 'nf-vdetail' }, [renderDetail(d, { page: true, currentHref: location.href, inPlayer: true })]));
+        document.documentElement.classList.add('nf-vdet');
+      }).catch(() => {});
     }
     function toggleTheater() {
       const on = document.documentElement.classList.toggle('nf-theater');
