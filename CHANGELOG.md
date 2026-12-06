@@ -2,6 +2,9 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 4.1.0 – 2026-12-06
+- **Máshol a keresőben**: ha egy cím nincs az oldalon, a szkript a TMDB (kulccsal) és a magyar Wikipédia + Wikidata (kulcs nélkül is) alapján kikeresi. Magyar címből eredeti cím, évszám, IMDb- és TMDB-azonosító lesz. Megnézi a másik oldalon is: ha ott fent van, oda visz, ha egyik oldalon sincs, a 111movies-szal, eredeti nyelven játssza le. A saját lejátszó-nézet a `#nfx=…` cím alatt nyílik: évad- és részválasztó (TMDB-évadokkal évadváltás is), következő rész, bevezető átugrása, felirat, kép a képben, folytatás külön előzménytárolóban.
+
 ### 4.0.1 – 2026-12-06
 - 111movies: a lejátszóba ágyazott felugró reklám (rt.js), ami a Play vagy bármely gomb megnyomására új oldalt nyitott, nem fut le. A lejátszón belül a `window.open` (rejtett ablakon keresztül is) és a más oldalra mutató új lapos linkek le vannak tiltva. Homokozó (sandbox) helyett, mert azt a lejátszó felismeri és leáll. Csak akkor működik, ha a filmi.hu vagy a JobbMintATv lejátszójaként fut.
 
