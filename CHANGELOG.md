@@ -2,6 +2,9 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 4.1.2 – 2026-12-06
+- A Filmi lejátszójából közvetlenül elérhető az adatlap, sorozatoknál a véletlen rész, az automatikus továbblépés és az 1–3 részes alvó mód. A JobbMintATv epizódoldalán a Részek gomb az évad részlistájához visz.
+
 ### 4.1.1 – 2026-12-06
 - A másik oldal találatait az adatlap IMDb-azonosítója alapján ellenőrzi a kereső és a lejátszó.
 - Eredeti hangra váltáskor eltűnik a Videa beágyazási tiltását jelző panel.
