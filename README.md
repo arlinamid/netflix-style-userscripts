@@ -1,13 +1,14 @@
 # Netflix-stílusú userscriptek magyar streamingoldalakhoz
 
-Két [Tampermonkey](https://www.tampermonkey.net/)-szkript, amely a **filmi.hu** és a **JobbMintATv** oldalt Netflix-szerű felületté alakítja: forgó kiemelt sáv hivatalos előzetesekkel, teljes szélességű sorok, Top 10, élő kereső, részletek ablak évadválasztóval, ráhúzásra megnyíló mini-kártya, szűrhető böngésző, mozi módos lejátszó. A szkript azt is megjegyzi, melyik résznél és hányadik percnél tartasz.
+Egyetlen [Tampermonkey](https://www.tampermonkey.net/)-szkript, amely a **filmi.hu** és a **JobbMintATv** oldalt Netflix-szerű felületté alakítja: forgó kiemelt sáv hivatalos előzetesekkel, teljes szélességű sorok, Top 10, élő kereső, részletek ablak évadválasztóval, ráhúzásra megnyíló mini-kártya, szűrhető böngésző, mozi módos lejátszó. A szkript azt is megjegyzi, melyik résznél és hányadik percnél tartasz.
 
 A szkriptek csak a te böngésződben változtatják meg az oldal kinézetét és kezelését. Tartalmat nem tárolnak, nem töltenek le és nem tesznek közzé, a filmeket továbbra is az eredeti oldal és az ott beágyazott lejátszók adják.
 
-| Oldal | Szkript | Verzió | Telepítés |
-|---|---|---|---|
-| [filmi.hu](https://filmi.hu) | [`filmi/filmi-netflix.user.js`](filmi/filmi-netflix.user.js) | 1.2.0 | **[Telepítés egy kattintással](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/filmi/filmi-netflix.user.js)** |
-| [JobbMintATv](https://jobbmintatv.pro) | [`jobbmintatv/jobbmintatv-netflix.user.js`](jobbmintatv/jobbmintatv-netflix.user.js) | 2.7.3 | **[Telepítés egy kattintással](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/jobbmintatv/jobbmintatv-netflix.user.js)** |
+### **[Telepítés egy kattintással](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.user.js)**
+
+[`netflix-style.user.js`](netflix-style.user.js) · verzió 3.0.0 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
+
+> **Korábban a két külön szkriptet használtad?** Lásd: [Átállás a külön szkriptekről](#átállás-a-külön-szkriptekről).
 
 ![filmi.hu – főoldal Netflix-stílusban](docs/img/filmi-fooldal.jpg)
 
@@ -22,6 +23,7 @@ A szkriptek csak a te böngésződben változtatják meg az oldal kinézetét é
 - [Beállítások](#beállítások)
 - [Adatkezelés](#adatkezelés)
 - [Hibaelhárítás](#hibaelhárítás)
+- [Átállás a külön szkriptekről](#átállás-a-külön-szkriptekről)
 - [Frissítés, kikapcsolás, eltávolítás](#frissítés-kikapcsolás-eltávolítás)
 - [Képernyőképek](#képernyőképek)
 - [Felelősségkizárás és licenc](#felelősségkizárás-és-licenc)
@@ -75,17 +77,14 @@ Az újabb Chrome- és Edge-verziókban a Tampermonkey csak akkor futtat szkripte
 
 ### 3. Telepítsd a szkriptet
 
-Kattints a megfelelő linkre:
+Kattints erre a linkre: **[netflix-style.user.js telepítése](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.user.js)**
 
-- **filmi.hu:** [filmi-netflix.user.js telepítése](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/filmi/filmi-netflix.user.js)
-- **JobbMintATv:** [jobbmintatv-netflix.user.js telepítése](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/jobbmintatv/jobbmintatv-netflix.user.js)
-
-A Tampermonkey megnyitja a telepítő oldalt, ahol látod a szkript nevét, verzióját és azt, hogy mely oldalakon fut. Kattints a **Telepítés** gombra. Mindkettőt telepítheted, egymást nem zavarják.
+A Tampermonkey megnyitja a telepítő oldalt, ahol látod a szkript nevét, verzióját és azt, hogy mely oldalakon fut (filmi.hu, jobbmintatv.pro és a beágyazott lejátszók). Kattints a **Telepítés** gombra. Ez az egy szkript mindkét oldalon működik.
 
 <details>
 <summary><b>Kézi telepítés (ha a link nem nyitja meg a Tampermonkeyt)</b></summary>
 
-1. Nyisd meg a szkriptfájlt itt a repóban (pl. [`filmi/filmi-netflix.user.js`](filmi/filmi-netflix.user.js)), és kattints a **Raw** gombra, vagy másold ki a teljes tartalmát.
+1. Nyisd meg a szkriptfájlt itt a repóban ([`netflix-style.user.js`](netflix-style.user.js)), és kattints a **Raw** gombra, vagy másold ki a teljes tartalmát.
 2. Kattints a böngésző eszköztárán a Tampermonkey ikonra → **Új szkript létrehozása…**
 3. Töröld ki az alapértelmezett tartalmat, illeszd be a szkriptet, majd mentsd: **Fájl → Mentés** vagy `Ctrl+S`.
 
@@ -112,7 +111,7 @@ Az előzeteseket és (a filmi.hu-n) a széles háttérképeket a [The Movie Data
 6. Az első előzetesnél a Tampermonkey megkérdezheti, hogy a szkript elérheti-e az `api.themoviedb.org` címet. Válaszd a **Mindig engedélyez** (Always allow) lehetőséget.
 7. Frissítsd az oldalt.
 
-A kulcs csak a te böngésződben, a Tampermonkey tárolójában marad. Mindkét szkriptnek külön kell megadni, mert a Tampermonkey szkriptenként tárolja az adatokat.
+A kulcs csak a te böngésződben, a Tampermonkey tárolójában marad. Elég egyszer megadni, mindkét oldalon működik.
 
 > Az előzeteseket a YouTube adatvédelmi módú lejátszója (`youtube-nocookie.com`) játssza le, mindig némítva indulnak. A hangszóró ikonnal hangosíthatod őket, a szkript ezt megjegyzi.
 
@@ -151,7 +150,7 @@ A Sorozatok / Filmek oldalon a jobb felső **Szűrők** gombbal váltasz rácsn�
 
 ## Beállítások
 
-A Tampermonkey ikonra kattintva, a szkript neve alatt:
+A Tampermonkey ikonra kattintva, a szkript neve alatt (mindig az adott oldalhoz tartozó menüpontok látszanak):
 
 | Menüpont | filmi.hu | JobbMintATv |
 |---|:---:|:---:|
@@ -161,13 +160,13 @@ A Tampermonkey ikonra kattintva, a szkript neve alatt:
 | Bevezető átugrása: gomb / automatikus / ki | ✓ | – |
 | Következő rész automatikusan be/ki | ✓ | – |
 
-Haladóknak: minden szkript elején van egy `CFG` blokk (pl. hány elem forogjon a kiemelt sávban, milyen gyorsan, milyen legyen a kiemelőszín). Ha ezt átírod, egy frissítés felülírhatja, ezért inkább kapcsold ki az automatikus frissítést annál a szkriptnél.
+Haladóknak: a szkriptben oldalanként van egy `CFG` blokk (pl. hány elem forogjon a kiemelt sávban, milyen gyorsan, milyen legyen a kiemelőszín). Ha ezt átírod, egy frissítés felülírhatja, ezért ilyenkor inkább kapcsold ki az automatikus frissítést.
 
 ---
 
 ## Adatkezelés
 
-- A nézési előzmények, a lejátszási pozíciók, a TMDB-kulcs és a beállítások **csak a te böngésződben**, a Tampermonkey tárolójában vannak. Semmit nem küldünk el sehová.
+- A nézési előzmények, a lejátszási pozíciók, a TMDB-kulcs és a beállítások **csak a te böngésződben**, a Tampermonkey tárolójában vannak. Semmit nem küldünk el sehová. Az előzmények és a beállítások oldalanként külön tárolódnak, csak a TMDB-kulcs, az előzetesek ki/bekapcsolása és a némítás közös.
 - A szkript a TMDB API-nak csak egy cím IMDb-azonosítóját küldi el, hogy megtalálja hozzá az előzetest és a háttérképet. Az eredményt helyben tárolja, így ugyanazt a címet nem kérdezi le újra.
 - A filmi.hu-szkript a TheIntroDB-nek az IMDb-azonosítót, valamint az évad és a rész számát küldi el, hogy megkapja a bevezető és a stáblista időpontját. Ehhez nem kell kulcs, és ezt is helyben tárolja.
 - Az előzményeket bármikor törölheted kártyánként (× gomb), vagy teljesen: Tampermonkey Vezérlőpult → a szkript → **Tárolás** fül.
@@ -217,6 +216,19 @@ Az oldalak időnként átalakítják a saját kódjukat, ilyenkor a szkriptet is
 
 ---
 
+## Átállás a külön szkriptekről
+
+A 3.0-s verzióig két külön szkript volt (*Filmi.hu – Netflix-stílus* és *JobbMintATv – Netflix-stílus*). Ezek most egyetlen szkriptbe olvadtak.
+
+1. Telepítsd az egyesített szkriptet: **[netflix-style.user.js](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.user.js)**
+2. Nyisd meg egyszer a filmi.hu-t és a jobbmintatv.pro-t. A régi szkriptek utolsó (automatikusan érkező) verziója átadja az előzményeidet és a beállításaidat az újnak, és egy kis dobozban jelzi, ha a régi még be van kapcsolva.
+3. Töröld a két régit a Tampermonkey Vezérlőpulton (kuka ikon).
+4. A TMDB-kulcsot egyszer add meg újra (Tampermonkey menü → **TMDB API-kulcs beállítása**). Ezt biztonsági okból a régi szkriptek nem adják át, mert az átadás az oldal saját tárolóján keresztül történik, amit az oldal szkriptjei is látnak.
+
+Ha a régi szkriptek még nem frissültek: Vezérlőpult → **Segédprogramok → Frissítések keresése**, vagy nyisd meg őket és frissíts kézzel.
+
+---
+
 ## Frissítés, kikapcsolás, eltávolítás
 
 - **Frissítés:** automatikus. A Tampermonkey naponta ellenőrzi, van-e új verzió. Azonnal is frissíthetsz: Vezérlőpult → a szkript sorában a dátumra kattintva, vagy **Segédprogramok → Frissítések keresése**. Ha újra rákattintasz a telepítési linkre, az is frissít. Az előzményeid megmaradnak.
@@ -258,5 +270,7 @@ Az oldalak időnként átalakítják a saját kódjukat, ilyenkor a szkriptet is
 - A filmi.hu-szkript a lejátszó előtti reklámot alapból átugorja. Ha támogatni szeretnéd az oldalt, ezt a Tampermonkey menüben kikapcsolhatod.
 - Az átugrási időpontokat a [TheIntroDB](https://theintrodb.org) közösségi adatbázisa szolgáltatja.
 - This product uses the TMDB API but is not endorsed or certified by TMDB. ![TMDB](https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg)
+
+Repó felépítése: [`netflix-style.user.js`](netflix-style.user.js) (az egyesített szkript) · [`filmi/`](filmi/README.md) és [`jobbmintatv/`](jobbmintatv/README.md) (oldalankénti leírás és a régi szkriptek átköltöztető verziója) · [`docs/img/`](docs/img) (képek)
 
 Licenc: [MIT](LICENSE) · Készítette: Rózsavölgyi János ([@arlinamid](https://github.com/arlinamid)) · Változások: [CHANGELOG.md](CHANGELOG.md)

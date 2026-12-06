@@ -1,8 +1,10 @@
 # filmi.hu – Netflix-stílus
 
-**[Telepítés egy kattintással](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/filmi/filmi-netflix.user.js)** · verzió 1.2.0 · a Tampermonkey beállításáról és a TMDB-kulcsról a [fő leírás](../README.md#telepítés-lépésről-lépésre) szól.
+**[Telepítés egy kattintással](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.user.js)** (az egyesített szkript, mindkét oldalon működik) · a Tampermonkey beállításáról és a TMDB-kulcsról a [fő leírás](../README.md#telepítés-lépésről-lépésre) szól.
 
 ![Főoldal](../docs/img/filmi-fooldal.jpg)
+
+> A korábbi külön szkript (`filmi/*.user.js`) már csak átköltöztet: átadja az előzményeidet az egyesített szkriptnek. Lásd: [Átállás](../README.md#átállás-a-külön-szkriptekről).
 
 ## Mit változtat meg?
 

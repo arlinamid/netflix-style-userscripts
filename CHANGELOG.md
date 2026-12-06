@@ -1,5 +1,13 @@
 # Változások
 
+## Egyesített szkript (`netflix-style.user.js`)
+
+### 3.0.0 – 2026-12-06
+- **A két szkript összevonva**: egy telepítés, egy Tampermonkey-bejegyzés a filmi.hu-ra és a JobbMintATv-re. A funkciók oldalanként változatlanok (filmi.hu 1.2.0, JobbMintATv 2.7.3 szerint).
+- Közös lejátszó-ügynök minden beágyazott lejátszóhoz (ok.ru, Videa, Indavideo, videopark, YouTube), másodpercenkénti pozíciójelentéssel.
+- Közös TMDB-kulcs, előzetes-kapcsoló és némítás. Az előzmények, a pozíciók és a többi beállítás oldalanként külön névtérben marad.
+- Átköltözés: a régi szkriptek utolsó verziója (filmi.hu 1.3.0, JobbMintATv 2.8.0) átadja az előzményeket és a beállításokat, az egyesített szkript első indításkor átveszi őket.
+
 ## filmi.hu
 
 ### 1.2.0 – 2026-12-06
