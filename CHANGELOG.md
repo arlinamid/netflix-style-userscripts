@@ -2,6 +2,10 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 4.1.1 – 2026-12-06
+- A másik oldal találatait az adatlap IMDb-azonosítója alapján ellenőrzi a kereső és a lejátszó.
+- Eredeti hangra váltáskor eltűnik a Videa beágyazási tiltását jelző panel.
+
 ### 4.1.0 – 2026-12-06
 - **Máshol a keresőben**: ha egy cím nincs az oldalon, a szkript a TMDB (kulccsal) és a magyar Wikipédia + Wikidata (kulcs nélkül is) alapján kikeresi. Magyar címből eredeti cím, évszám, IMDb- és TMDB-azonosító lesz. Megnézi a másik oldalon is: ha ott fent van, oda visz, ha egyik oldalon sincs, a 111movies-szal, eredeti nyelven játssza le. A saját lejátszó-nézet a `#nfx=…` cím alatt nyílik: évad- és részválasztó (TMDB-évadokkal évadváltás is), következő rész, bevezető átugrása, felirat, kép a képben, folytatás külön előzménytárolóban.
 
