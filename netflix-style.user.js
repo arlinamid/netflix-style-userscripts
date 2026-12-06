@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Netflix-stílus – filmi.hu és JobbMintATv
 // @namespace    https://github.com/arlinamid
-// @version      3.7.0
+// @version      3.8.0
 // @description  Egy szkript két oldalra: a filmi.hu és a JobbMintATv Netflix-szerű felületet kap – forgó kiemelt sáv előzetesekkel, sorok és Top 10, élő kereső, részletek ablak évadválasztóval, mini-kártya, szűrhető böngésző, mozi módos lejátszó, folytatás pontos pozícióval, bevezető átugrása és automatikus következő rész.
 // @author       Rózsavölgyi János
 // @homepageURL  https://github.com/arlinamid/netflix-style-userscripts
@@ -19,6 +19,9 @@
 // @match        https://embed.indavideo.hu/*
 // @match        https://videopark.top/*
 // @match        https://www.youtube.com/embed/*
+// @match        https://vkvideo.ru/video_ext.php*
+// @match        https://vk.com/video_ext.php*
+// @match        https://vk.ru/video_ext.php*
 // @run-at       document-start
 // @grant        GM_addStyle
 // @grant        GM_xmlhttpRequest
@@ -58,7 +61,7 @@
   })();
   if (HAND) SITE = HAND.site;
 
-  /* ================= Lejátszó-ügynök (beágyazott lejátszókban: ok.ru, Videa, Indavideo, videopark, YouTube) =================
+  /* ================= Lejátszó-ügynök (beágyazott lejátszókban: ok.ru, Videa, Indavideo, videopark, YouTube, VK Videó) =================
      Csak akkor fut, ha az ablak a filmi.hu-ba vagy a JobbMintATv-be van ágyazva. Megkeresi a fő <video> elemet (a rövid reklámokat kihagyja),
      2 másodpercenként elküldi a pozíciót a beágyazó oldalnak, és végrehajtja a tekerési parancsot. */
   if (!SITE) {

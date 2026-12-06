@@ -6,7 +6,7 @@ A szkriptek csak a te böngésződben változtatják meg az oldal kinézetét é
 
 ### **[Telepítés egy kattintással](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.user.js)**
 
-[`netflix-style.user.js`](netflix-style.user.js) · verzió 3.7.0 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
+[`netflix-style.user.js`](netflix-style.user.js) · verzió 3.8.0 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
 
 > **Korábban a két külön szkriptet használtad?** Lásd: [Átállás a külön szkriptekről](#átállás-a-külön-szkriptekről).
 
@@ -207,7 +207,7 @@ Haladóknak: a szkriptben oldalanként van egy `CFG` blokk (pl. hány elem forog
 <details>
 <summary><b>Nem jegyzi meg, hol tartok</b></summary>
 
-- A pozíciót a beágyazott lejátszóból olvassa ki (filmi.hu: ok.ru, Videa, Indavideo; JobbMintATv: ezeken felül videopark és YouTube is). Ehhez a Tampermonkeynak a lejátszó oldalán is futnia kell. Ha korábban letiltottad a szkriptet ezeken a címeken, engedélyezd újra.
+- A pozíciót a beágyazott lejátszóból olvassa ki (ok.ru, Videa, Indavideo, VK Videó, és a JobbMintATv-n videopark és YouTube is). Ehhez a Tampermonkeynak a lejátszó oldalán is futnia kell. Ha korábban letiltottad a szkriptet ezeken a címeken, engedélyezd újra.
 - A pozíciót néhány másodpercenként menti, és amikor bezárod a lapot. Ha csak pár másodpercig néztél bele, még nincs mit folytatni.
 </details>
 

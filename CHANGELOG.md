@@ -2,6 +2,9 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 3.8.0 – 2026-12-06
+- **VK Videó (vkvideo.ru, vk.com) támogatása** mindkét oldalon: pozíciómentés, „Folytatás …-tól”, bevezető átugrása és automatikus következő rész a VK-s lejátszóban is. Új `@match`: `vkvideo.ru/video_ext.php*`, `vk.com/video_ext.php*`, `vk.ru/video_ext.php*`.
+
 ### 3.7.0 – 2026-12-06
 - **Ugyanez a rész a másik oldalon**: ha a videó csak a videa.hu-n nézhető, a szkript a másik oldal (filmi.hu ↔ JobbMintATv) keresőjében megkeresi ugyanazt a filmet vagy részt (cím, eredeti cím, évszám, évad/rész). Ha ott más feltöltés van, a panel első gombja oda visz („Lejátszás a JobbMintATv-n”), és mutatja, milyen lejátszóval megy ott. Ha a kis ablak már nyitva van, de a rész a másik oldalon is megvan, a szkript nem vált át magától, hanem felajánlja. Új `@connect`: `jobbmintatv.pro`, `filmi.hu`.
 - A panel háttere teljesen takarja a lejátszó hibaüzenetét.
