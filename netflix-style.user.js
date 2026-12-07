@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Netflix-stílus – filmi.hu és JobbMintATv
 // @namespace    https://github.com/arlinamid
-// @version      4.5.0
+// @version      4.5.1
 // @description  Egy szkript két oldalra: a filmi.hu és a JobbMintATv Netflix-szerű felületet kap – forgó kiemelt sáv előzetesekkel, sorok és Top 10, élő kereső, részletek ablak évadválasztóval, mini-kártya, szűrhető böngésző, mozi módos lejátszó, folytatás pontos pozícióval, bevezető átugrása, automatikus következő rész, kép a képben részváltással, eredeti nyelvű lejátszás és felirat.
 // @author       Rózsavölgyi János
 // @homepageURL  https://github.com/arlinamid/netflix-style-userscripts
@@ -2596,6 +2596,8 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
       refSeasons(d).then(ref => {
         if (!ref || !sel.isConnected) return;
         const have = new Set(d.seasons.map(x => x.n)); let n = 0;
+        // az oldal „évadai” közül azok, amik a sorozatban nincsenek (pl. a JobbMintATv X-akták 19. évada: a két film)
+        [...sel.options].forEach(o => { if (!o.dataset.gap && offRef(ref, +o.value)) o.textContent = `${o.value}. évad · egyéb feltöltés`; });
         ref.seasons.filter(x => !have.has(x.n)).forEach(x => {
           const o = new Option(`${x.n}. évad · máshol`, x.n); o.dataset.gap = '1';
           const after = [...sel.options].find(p => +p.value > x.n); sel.insertBefore(o, after || null); n++;
@@ -2603,6 +2605,8 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
         if (n && onAdd) onAdd(n);
       });
     }
+    // a sorozatban nincs ilyen évad (a Wikipédia-listánál csak az utolsó utáni számít, mert az évadok felismerése ott bizonytalanabb)
+    const offRef = (ref, n) => !!(ref && ref.seasons.length && !ref.seasons.some(x => x.n === n) && (ref.src === 'TMDB' || n > Math.max(...ref.seasons.map(x => x.n))));
     // n. évad: a hiányzó részek beillesztése a lista sorai közé (a sorok data-ep = a rész sorszáma)
     function addGaps(list, d, n, img) {
       if (!gapCss) { gapCss = true; const st = document.createElement('style'); st.textContent = GAP_CSS; (document.head || document.documentElement).append(st); }
@@ -2612,6 +2616,11 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
       return refSeasons(d).then(async ref => {
         if (!live()) return;
         const se = ref && ref.seasons.find(x => x.n === n);
+        if (offRef(ref, n) && list.querySelector('.nf-epi') && !list.querySelector('.nf-off')) {
+          const note = document.createElement('li'); note.className = 'nf-eps-empty nf-off';
+          note.textContent = `A ${ref.src} szerint a sorozatnak ${ref.seasons.length} évada van, ${n}. évada nincs. Ide az oldal feltöltője valószínűleg filmeket vagy más évadok részeit tette, más számozással.`;
+          list.prepend(note);
+        }
         const have = new Set([...list.querySelectorAll('[data-ep]')].map(x => +x.dataset.ep));
         const miss = se ? Array.from({ length: se.eps }, (_, i) => i + 1).filter(e => !have.has(e)) : [];
         if (!miss.length) return empty();

@@ -2,6 +2,9 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 4.5.1 – 2026-12-07
+- Az oldal azon „évadai”, amik a sorozatban nincsenek (pl. a JobbMintATv X-akták 19. évada a két mozifilmmel, a 20. a 8. évad néhány részével), az évadválasztóban „egyéb feltöltés” jelölést kapnak, a részlistájuk fölött pedig rövid magyarázat áll. A hiányzó évadok keresését ezek nem zavarják.
+
 ### 4.5.0 – 2026-12-07
 - A részek címe, tartalma és képe magyarul, a TMDB-ből (TMDB-kulccsal), az adatlap részlistájában és a lejátszó alatti részlistában, a máshonnan elérhető részeknél is. Ahol a TMDB-ben nincs magyar tartalom, az angolt a Google Fordító fordítja le, ezt a sor végén a „gépi fordítás” jelzi. Ahol a magyar cím csak „1. epizód”, az eredeti cím látszik. Kulcs nélkül a részek magyar címe a Wikipédia epizódlistájából jön, tartalom nélkül.
 - A 111movies-lejátszónézetben (`#nfx=tv:…`) a lejátszó alatt az aktuális rész címe és tartalma látszik, nem csak a sorozat leírása.
