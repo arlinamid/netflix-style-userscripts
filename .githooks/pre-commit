@@ -1,0 +1,3 @@
+#!/bin/sh
+# a két telepíthető szkript újraépítése az src/-ből (tools/precommit.js)
+exec node tools/precommit.js

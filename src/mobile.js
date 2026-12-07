@@ -1,5 +1,5 @@
   /* ================= Mobil réteg (csak a netflix-style.mobile.user.js-ben) =================
-     A tools/build-mobile.js teszi a fő szkript /* @mobile-layer *\/ sora helyére. Ugyanaz a felület, telefonra igazítva:
+     A tools/build.js teszi a fő szkript /* @mobile-layer *\/ sora helyére. Ugyanaz a felület, telefonra igazítva:
      alsó menüsor, kisebb fejléc és kiemelt sáv, húzható sorok, teljes képernyős adatlap és beállítások, alulról nyíló
      menük, a lejátszó ritkábban kellő gombjai egy „Továbbiak” lapon. Kevesebb szöveg: a leírások rövidebbek, a
      billentyű-tippek és a nézettség eltűnnek. */

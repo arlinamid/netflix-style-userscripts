@@ -29,6 +29,7 @@ A szkriptek csak a te böngésződben változtatják meg az oldal kinézetét é
 - [Átállás a külön szkriptekről](#átállás-a-külön-szkriptekről)
 - [Frissítés, kikapcsolás, eltávolítás](#frissítés-kikapcsolás-eltávolítás)
 - [Képernyőképek](#képernyőképek)
+- [Fejlesztés](#fejlesztés)
 - [Felelősségkizárás és licenc](#felelősségkizárás-és-licenc)
 
 ---
@@ -321,6 +322,32 @@ Ha a régi szkriptek még nem frissültek: Vezérlőpult → **Segédprogramok �
 
 ## Fejlesztés
 
+A két telepíthető fájlt (`netflix-style.user.js` és `netflix-style.mobile.user.js`) nem kézzel szerkesztjük: az `src/` mappából állnak össze. A forrás felépítése:
+
+| Hely | Tartalom |
+|------|----------|
+| `src/meta.js` | a Tampermonkey-fejléc: név, verzió, `@match`, `@grant`, `@connect` |
+| `src/core/` | a közös rész: lejátszó-ügynök a beágyazott lejátszókban, tárolás, beállítások, TMDB (`extras.js`), lejátszás, online források (`providers.js`), Netflix-stílusú vezérlők (`nfui.js`), kép a képben és felirat (`media.js`), ok.ru, Médiaklikk, lejátszónézet (`ext.js`), indítás (`start.js`) |
+| `src/filmi/` | a filmi.hu felülete: stílus, fejléc és kereső, főoldal, adatlap, előzetesek, folytatás, böngésző, videóoldal |
+| `src/jmtv/` | a JobbMintATv felülete, ugyanígy felosztva |
+| `src/mobile.js` | a mobil réteg (csak a mobil változatba kerül) |
+
+A darabok nem önálló modulok: a `tools/build.js` a benne felsorolt sorrendben egymás után fűzi őket, és ugyanabban a hatókörben futnak. Egy darab ezért látja a korábbiak változóit, és a sorrend számít. Új fájlnál a listába is fel kell venni (ha kimarad, a teszt jelzi).
+
+```
+npm install          # egyszer: a teszteszközök (jsdom) és a commit előtti hook bekapcsolása
+npm run build        # a két szkript összeállítása az src/-ből
+npm test             # tesztek
+```
+
+- **Commit előtt** a `.githooks/pre-commit` (`tools/precommit.js`) magától újraépíti a két szkriptet, ha a commitban `src/`-fájl változott, és hozzáadja őket a commithoz. A git indexéből épít, vagyis pontosan abból, ami a commitba kerül. Ha valaki a generált fájlt szerkesztette kézzel, megállítja a commitot, mert a következő összeállítás felülírná. A hookot az `npm install` kapcsolja be (`git config core.hooksPath .githooks`).
+- **Tesztek** (`test/`, Node beépített tesztfuttatójával):
+  - az összeállítás: a gitben lévő szkriptek naprakészek, érvényes JavaScriptek, a mobil változat csak a várt pontokon tér el, és a verzió egyezik a CHANGELOG-gal;
+  - a szereplőkeresés: elgépelés, fordított névsorrend, régi magyar színészek (kitalált TMDB-válaszokkal, a valódi kóddal);
+  - az online források: a címek formája, és hogy minden forrás szerepel a `@match` sorok között;
+  - füstteszt: a teljes szkript (asztali és mobil) lefut egy szimulált böngészőben (jsdom) a két oldal címén, hiba nélkül.
+- **CI:** a GitHub Actions minden pushnál és pull requestnél lefuttatja az ellenőrzést (`npm run check`) és a teszteket, Node 22-vel és 24-gyel.
+
 A `dev/` mappában egy helyi tesztoldal van, ami a szkript valódi moduljait (TMDB, Wikipédia, másik oldal, ok.ru, lejátszónézet) egy sima weboldalon futtatja, Tampermonkey nélkül:
 
 ```
@@ -328,14 +355,6 @@ python dev/serve.py
 ```
 
 Ezután: http://127.0.0.1:8766/ (hiányzó részek, lejátszónézet), http://127.0.0.1:8766/orig.html (földgömb és forrásválasztó), http://127.0.0.1:8766/ui.html (legördülők, gombok, csúszkák), illetve http://127.0.0.1:8766/mobile.html (a mobil réteg, telefonméretben nézd; `?site=jmtv` a JobbMintATv-s változat). A TMDB-kulcsot a `TMDB_API_KEY` környezeti változóból vagy a repó gyökerében lévő `.env` fájlból olvassa (minta: `.env.example`). A kulcsot a szerver teszi a kérésekhez, a böngészőbe nem kerül ki, a `.env` pedig nincs a gitben.
-
-A mobil változatot (`netflix-style.mobile.user.js`) nem kézzel szerkesztjük: a `netflix-style.user.js`-ből és a `mobile/mobile.js` rétegből készül. Minden változtatás után futtasd:
-
-```
-node tools/build-mobile.js
-```
-
-A `node tools/build-mobile.js --check` csak ellenőrzi, hogy a mobil fájl naprakész-e.
 
 ## Felelősségkizárás és licenc
 
@@ -345,6 +364,6 @@ A `node tools/build-mobile.js --check` csak ellenőrzi, hogy a mobil fájl napra
 - Az átugrási időpontokat a [TheIntroDB](https://theintrodb.org) közösségi adatbázisa szolgáltatja.
 - This product uses the TMDB API but is not endorsed or certified by TMDB. ![TMDB](https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg)
 
-Repó felépítése: [`netflix-style.user.js`](netflix-style.user.js) (az egyesített szkript) · [`filmi/`](filmi/README.md) és [`jobbmintatv/`](jobbmintatv/README.md) (oldalankénti leírás és a régi szkriptek átköltöztető verziója) · [`docs/img/`](docs/img) (képek)
+Repó felépítése: [`netflix-style.user.js`](netflix-style.user.js) és [`netflix-style.mobile.user.js`](netflix-style.mobile.user.js) (a telepíthető szkriptek, az [`src/`](src) mappából összeállítva) · [`test/`](test) (tesztek) · [`filmi/`](filmi/README.md) és [`jobbmintatv/`](jobbmintatv/README.md) (oldalankénti leírás és a régi szkriptek átköltöztető verziója) · [`docs/img/`](docs/img) (képek)
 
 Licenc: [PolyForm Noncommercial 1.0.0](LICENSE) (nem kereskedelmi célra szabadon használható) · Készítette: Rózsavölgyi János ([@arlinamid](https://github.com/arlinamid)) · Változások: [CHANGELOG.md](CHANGELOG.md)

@@ -1,0 +1,59 @@
+// ==UserScript==
+// @name         Netflix-stílus – filmi.hu és JobbMintATv
+// @namespace    https://github.com/arlinamid
+// @version      4.10.0
+// @description  Egy szkript két oldalra: a filmi.hu és a JobbMintATv Netflix-szerű felületet kap – forgó kiemelt sáv előzetesekkel, sorok és Top 10, élő kereső, részletek ablak évadválasztóval, mini-kártya, szűrhető böngésző, mozi módos lejátszó, folytatás pontos pozícióval, bevezető átugrása, automatikus következő rész, kép a képben részváltással, eredeti nyelvű lejátszás és felirat.
+// @author       Rózsavölgyi János
+// @homepageURL  https://github.com/arlinamid/netflix-style-userscripts
+// @supportURL   https://github.com/arlinamid/netflix-style-userscripts/issues
+// @updateURL    https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.user.js
+// @downloadURL  https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.user.js
+// @license      PolyForm-Noncommercial-1.0.0
+// @match        https://filmi.hu/*
+// @match        https://www.filmi.hu/*
+// @match        https://jobbmintatv.pro/*
+// @match        https://www.jobbmintatv.pro/*
+// @match        https://videa.hu/player*
+// @match        https://videa.hu/videok/*
+// @match        https://ok.ru/videoembed/*
+// @match        https://embed.indavideo.hu/*
+// @match        https://videopark.top/*
+// @match        https://www.youtube.com/embed/*
+// @match        https://vkvideo.ru/video_ext.php*
+// @match        https://vk.com/video_ext.php*
+// @match        https://vk.ru/video_ext.php*
+// @match        https://111movies.net/*
+// @match        https://player.vidmario.net/*
+// @match        https://vidlink.pro/*
+// @match        https://vidsrc.sh/*
+// @match        https://vidfast.pro/*
+// @match        https://vidfast.vc/*
+// @match        https://player.videasy.net/*
+// @match        https://player.videasy.to/*
+// @match        https://vidrock.net/*
+// @match        https://player.vidzee.wtf/*
+// @match        https://vidnest.fun/*
+// @match        https://vidsrc.fyi/*
+// @match        https://vidsrc.wtf/*
+// @match        https://www.viduki.net/*
+// @match        https://multiembed.mov/*
+// @match        https://streamingnow.mov/*
+// @match        https://megaplay.lol/*
+// @match        https://mediaklikk.hu/*/video/*
+// @match        https://player.mediaklikk.hu/playernew/*
+// @run-at       document-start
+// @grant        GM_addStyle
+// @grant        GM_xmlhttpRequest
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @grant        GM_registerMenuCommand
+// @connect      api.themoviedb.org
+// @connect      api.theintrodb.org
+// @connect      jobbmintatv.pro
+// @connect      mediaklikk.hu
+// @connect      ok.ru
+// @connect      filmi.hu
+// @connect      www.subtitlecat.com
+// @connect      subtitlecat.com
+// @connect      translate.googleapis.com
+// ==/UserScript==

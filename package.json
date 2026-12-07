@@ -1,0 +1,18 @@
+{
+  "name": "netflix-style-userscripts",
+  "private": true,
+  "description": "Netflix-stílusú felület a filmi.hu és a JobbMintATv oldalakhoz (Tampermonkey-szkript). A telepíthető fájlok az src/ mappából készülnek.",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "scripts": {
+    "build": "node tools/build.js",
+    "check": "node tools/build.js --check",
+    "test": "node --test \"test/*.test.js\"",
+    "prepare": "git config core.hooksPath .githooks || true"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "jsdom": "^31.0.1"
+  }
+}

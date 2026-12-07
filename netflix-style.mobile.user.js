@@ -57,11 +57,11 @@
 // @connect      subtitlecat.com
 // @connect      translate.googleapis.com
 // ==/UserScript==
-// GENERÁLT FÁJL – ne szerkeszd. Forrás: netflix-style.user.js + mobile/mobile.js (node tools/build-mobile.js)
+// GENERÁLT FÁJL – ne szerkeszd, a forrás az src/ mappában van (node tools/build.js).
 
 (function () {
   'use strict';
-  const MOBILE = true; // a mobil változatban (netflix-style.mobile.user.js, tools/build-mobile.js állítja elő) true
+  const MOBILE = true; // a mobil változatban (netflix-style.mobile.user.js, a tools/build.js állítja elő) true
   // ha az asztali és a mobil változat is telepítve van, csak az elsőként induló fut (különben minden kétszer épülne fel)
   if (document.documentElement.hasAttribute('data-nf-run')) return;
   document.documentElement.setAttribute('data-nf-run', MOBILE ? 'mobil' : 'asztali');
@@ -3153,7 +3153,7 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
 
   NfUI.start();
   /* ================= Mobil réteg (csak a netflix-style.mobile.user.js-ben) =================
-     A tools/build-mobile.js teszi a fő szkript /* @mobile-layer *\/ sora helyére. Ugyanaz a felület, telefonra igazítva:
+     A tools/build.js teszi a fő szkript /* @mobile-layer *\/ sora helyére. Ugyanaz a felület, telefonra igazítva:
      alsó menüsor, kisebb fejléc és kiemelt sáv, húzható sorok, teljes képernyős adatlap és beállítások, alulról nyíló
      menük, a lejátszó ritkábban kellő gombjai egy „Továbbiak” lapon. Kevesebb szöveg: a leírások rövidebbek, a
      billentyű-tippek és a nézettség eltűnnek. */

@@ -57,10 +57,11 @@
 // @connect      subtitlecat.com
 // @connect      translate.googleapis.com
 // ==/UserScript==
+// GENERÁLT FÁJL – ne szerkeszd, a forrás az src/ mappában van (node tools/build.js).
 
 (function () {
   'use strict';
-  const MOBILE = false; // a mobil változatban (netflix-style.mobile.user.js, tools/build-mobile.js állítja elő) true
+  const MOBILE = false; // a mobil változatban (netflix-style.mobile.user.js, a tools/build.js állítja elő) true
   // ha az asztali és a mobil változat is telepítve van, csak az elsőként induló fut (különben minden kétszer épülne fel)
   if (document.documentElement.hasAttribute('data-nf-run')) return;
   document.documentElement.setAttribute('data-nf-run', MOBILE ? 'mobil' : 'asztali');

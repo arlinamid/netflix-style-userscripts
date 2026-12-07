@@ -29,6 +29,6 @@ if (c0 > 0 && c1 > c0) {
   const css = new Function('CFG', 'SKIP_AD', 'return `' + src.slice(c0 + 1, c1).join('\n') + '`;')({ accent: '#e50914', hideAds: false }, false);
   fs.writeFileSync(path.join(__dirname, 'site.css'), '/* GENERÁLT FÁJL (dev/build.js), ne szerkeszd */\n' + css);
 }
-// a mobil réteg (mobile/mobile.js) a telefonos tesztoldalhoz (dev/mobile.html); ?site=jmtv a JobbMintATv-s változat
-const layer = fs.readFileSync(path.join(__dirname, '..', 'mobile', 'mobile.js'), 'utf8');
+// a mobil réteg (src/mobile.js) a telefonos tesztoldalhoz (dev/mobile.html); ?site=jmtv a JobbMintATv-s változat
+const layer = fs.readFileSync(path.join(__dirname, '..', 'src', 'mobile.js'), 'utf8');
 fs.writeFileSync(path.join(__dirname, 'mobile.js'), '// GENERÁLT FÁJL (dev/build.js), ne szerkeszd\n(function () {\nconst SITE = new URLSearchParams(location.search).get(\'site\') || \'filmi\', HAND = null;\n' + layer + '\nwindow.NfMobile = NfMobile;\n})();\n');
