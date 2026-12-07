@@ -2,6 +2,9 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 4.8.1 – 2026-12-07
+- Nem jelenik meg kétszer a felirat. Ha a CC gombbal feliratot választasz, és a lejátszónak is van saját felirata (például az online forrásoknál, eredeti nyelven), a lejátszóé elrejtődik, amíg a miénk látszik. A szkript kikapcsolja a videó többi feliratsávját, elrejti az ismert lejátszók feliratrétegét, és ami ezek után is marad, azt a szövege alapján. A CC kikapcsolásakor a lejátszó felirata visszajön.
+
 ### 4.8.0 – 2026-12-07
 - Netflix-stílusú legördülő menük mindenhol, ahol a szkriptnek választólistája van: az adatlap évadválasztója, a lejátszónézet évad-, rész- és forrásválasztója, a Médiaklikk évadválasztója és a Beállítások listái. A böngésző saját listája helyett a Netflix évadválasztójának mintájára sötét doboz nyílik háromszöggel, kiemeléssel és pipával a kiválasztott elemnél; a „· máshol”, „· eredeti nyelven” és hasonló kiegészítések halványabban látszanak. Billentyűzettel is kezelhető (nyilak, Home/End, Enter, Esc, gépelés), és felfelé nyílik, ha lent nincs hely.
 - Egységes, Netflix-szerű gombok: fehér elsődleges és áttetsző szürke másodlagos gombok, a kiemelt sávban lekerekítve, kerek ikongombok, a Netflix áttűnéseivel. Ugyanígy a lejátszó eszköztára, a Beállítások, az értesítések gombjai, a böngésző műfajszűrője (fekete doboz, fehér keret) és a földgömb melletti forrásválasztó menü.

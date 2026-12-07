@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Netflix-stílus – filmi.hu és JobbMintATv
 // @namespace    https://github.com/arlinamid
-// @version      4.8.0
+// @version      4.8.1
 // @description  Egy szkript két oldalra: a filmi.hu és a JobbMintATv Netflix-szerű felületet kap – forgó kiemelt sáv előzetesekkel, sorok és Top 10, élő kereső, részletek ablak évadválasztóval, mini-kártya, szűrhető böngésző, mozi módos lejátszó, folytatás pontos pozícióval, bevezető átugrása, automatikus következő rész, kép a képben részváltással, eredeti nyelvű lejátszás és felirat.
 // @author       Rózsavölgyi János
 // @homepageURL  https://github.com/arlinamid/netflix-style-userscripts
@@ -179,6 +179,30 @@ body *{visibility:hidden!important}
         } catch (x) { subTrack = null; }
       }
     }
+    // a lejátszó saját felirata, amíg a miénk látszik: különben két felirat lenne egymás alatt (pl. az online forrásoknál)
+    // 1) a videó többi szövegsávja kikapcsolva (ebből rajzol a natív felirat és sok lejátszó is), 2) az ismert lejátszók feliratrétege
+    // elrejtve, 3) ami még marad: a videó fölötti elem, aminek a szövege épp a mi feliratunk
+    const OWN_SUBS = '.jw-captions,.jw-text-track-container,.plyr__captions,.vjs-text-track-display,.art-subtitle,.shaka-text-container,.vds-captions,media-captions,[data-media-captions],.dplayer-subtitle,.xgplayer-subtitles,.fp-captions,.fluid_subtitles_container,.clappr-subtitle,.op-player__captions';
+    const ownOff = new Map(), ownHid = new Set(); let ownCss = null;
+    const norm = t => String(t || '').replace(/<[^>]+>/g, '').replace(/\s+/g, '').toLowerCase(); // szóközök nélkül: a sortörés (<br>) a szövegből kimarad
+    function ownSubs(v) {
+      const on = !!subs, root = document.documentElement; if (!root) return;
+      if (on && !ownCss) { ownCss = document.createElement('style'); ownCss.textContent = `html.nf-subs-on :is(${OWN_SUBS}){display:none!important}`; (document.head || root).append(ownCss); }
+      root.classList.toggle('nf-subs-on', on);
+      if (!on) { ownOff.forEach((m, t) => { try { t.mode = m; } catch (e) {} }); ownOff.clear(); ownHid.forEach(e => e.style.removeProperty('visibility')); ownHid.clear(); return; }
+      if (!v) return;
+      for (const t of v.textTracks || []) if (t !== subTrack && t.mode !== 'disabled') { if (!ownOff.has(t)) ownOff.set(t, t.mode); try { t.mode = 'disabled'; } catch (e) {} }
+      if (!v.__nfOwn && v.textTracks) { v.__nfOwn = 1; const re = () => { if (subs) ownSubs(v); }; v.textTracks.addEventListener('change', re); v.textTracks.addEventListener('addtrack', re); }
+      const cur = norm(cueAt(v.currentTime || 0)); if (cur.length < 5 || !document.body) return;
+      const r = v.getBoundingClientRect(), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n = w.nextNode(), k = 0; n && k < 4000; n = w.nextNode(), k++) {
+        const s = norm(n.nodeValue); if (s.length < 3 || !cur.includes(s)) continue;
+        let e = n.parentElement; if (!e || e === subBox || subBox && subBox.contains(e) || /^(SCRIPT|STYLE|TITLE)$/.test(e.tagName)) continue;
+        while (e.parentElement && e.parentElement !== document.body && !e.parentElement.contains(v) && cur.includes(norm(e.parentElement.textContent))) e = e.parentElement;
+        const b = e.getBoundingClientRect(); if (!b.width || b.bottom < r.top || b.top > r.bottom || b.right < r.left || b.left > r.right) continue;
+        e.style.setProperty('visibility', 'hidden', 'important'); ownHid.add(e);
+      }
+    }
     (function subLoop() {
       requestAnimationFrame(subLoop);
       if (!subs) return;
@@ -193,7 +217,7 @@ body *{visibility:hidden!important}
     })();
     setInterval(() => {
       checkNoembed();
-      if (subs) subTick();
+      if (subs) { subTick(); ownSubs(subVideo || mainVideo()); }
       const v = mainVideo(); if (!v) return;
       if (pending != null && v.readyState >= 1) {
         if (Math.abs(v.currentTime - pending) > tol) { try { v.currentTime = pending; } catch (e) {} tries++; }
@@ -208,7 +232,7 @@ body *{visibility:hidden!important}
       if (!(FILMI_RE.test(h) || JMTV_RE.test(h))) return; // csak a két oldal küldhet parancsot (a kép a képben ablak is a lap saját ablakából küld)
       const d = e.data; if (!d || d.nfCmd !== 1) return;
       if (d.cmd === 'seek' && typeof d.t === 'number') { pending = Math.max(0, d.t); tol = d.exact ? 1.5 : 15; tries = 0; if (d.exact) guardT = null; }
-      else if (d.cmd === 'subs') { if (subTrack) { try { subTrack.mode = 'disabled'; } catch (x) {} } subTrack = null; subs = Array.isArray(d.cues) && d.cues.length ? { cues: d.cues, off: +d.off || 0, label: String(d.label || 'Felirat') } : null; subVideo = null; subTick(); }
+      else if (d.cmd === 'subs') { if (subTrack) { try { subTrack.mode = 'disabled'; } catch (x) {} } subTrack = null; subs = Array.isArray(d.cues) && d.cues.length ? { cues: d.cues, off: +d.off || 0, label: String(d.label || 'Felirat') } : null; subVideo = null; subTick(); ownSubs(mainVideo()); }
     });
     return;
   }
