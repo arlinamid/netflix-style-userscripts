@@ -68,7 +68,7 @@ Mindkét oldalon megvan:
 - **„Csak a videa.hu-n nézhető” videók kis ablakban**: ha a feltöltő letiltotta a beágyazást, a lejátszó fölött egy gomb a videót a videa.hu saját oldalán, egy kis ablakban nyitja meg, te pedig az eredeti lapon maradsz. A szkript ott is folytat onnan, ahol abbahagytad, menti az előzményt, és átugorja a bevezetőt. A rész végén az eredeti lap lép a következő részre. Ha az is csak a videa.hu-n megy, a kis ablak magától átvált rá, ha beágyazva is megy, bezárul.
 - **Reklámok**: a banner-reklámhelyeket elrejti.
 
-Oldalankénti részletek: [filmi.hu](filmi/README.md) · [JobbMintATv](jobbmintatv/README.md)
+Oldalankénti részletek: [filmi.hu](docs/filmi.md) · [JobbMintATv](docs/jobbmintatv.md)
 
 ---
 
@@ -278,11 +278,10 @@ Az oldalak időnként átalakítják a saját kódjukat, ilyenkor a szkriptet is
 A 3.0-s verzióig két külön szkript volt (*Filmi.hu – Netflix-stílus* és *JobbMintATv – Netflix-stílus*). Ezek most egyetlen szkriptbe olvadtak.
 
 1. Telepítsd az egyesített szkriptet: **[netflix-style.user.js](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.user.js)**
-2. Nyisd meg egyszer a filmi.hu-t és a jobbmintatv.pro-t. A régi szkriptek utolsó (automatikusan érkező) verziója átadja az előzményeidet és a beállításaidat az újnak, és egy kis dobozban jelzi, ha a régi még be van kapcsolva.
-3. Töröld a két régit a Tampermonkey Vezérlőpulton (kuka ikon).
-4. A TMDB-kulcsot egyszer add meg újra (fogaskerék ikon → **Beállítások** → TMDB API-kulcs). Ezt biztonsági okból a régi szkriptek nem adják át, mert az átadás az oldal saját tárolóján keresztül történik, amit az oldal szkriptjei is látnak.
+2. Töröld a két régit a Tampermonkey Vezérlőpulton (kuka ikon).
+3. A TMDB-kulcsot add meg újra (fogaskerék ikon → **Beállítások** → TMDB API-kulcs).
 
-Ha a régi szkriptek még nem frissültek: Vezérlőpult → **Segédprogramok → Frissítések keresése**, vagy nyisd meg őket és frissíts kézzel.
+A régi szkriptek már nincsenek a repóban, és nem is frissülnek. Ha a régi szkripted korábban megkapta az utolsó, átköltöztető verziót, az előzményeidet az egyesített szkript az első indításkor magától átveszi. Ha nem, az előzmények a régi szkripttel együtt elvesznek.
 
 ---
 
@@ -365,6 +364,6 @@ Ezután: http://127.0.0.1:8766/ (hiányzó részek, lejátszónézet), http://12
 - Az átugrási időpontokat a [TheIntroDB](https://theintrodb.org) közösségi adatbázisa szolgáltatja.
 - This product uses the TMDB API but is not endorsed or certified by TMDB. ![TMDB](https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg)
 
-Repó felépítése: [`netflix-style.user.js`](netflix-style.user.js) és [`netflix-style.mobile.user.js`](netflix-style.mobile.user.js) (a telepíthető szkriptek, az [`src/`](src) mappából összeállítva) · [`test/`](test) (tesztek) · [`filmi/`](filmi/README.md) és [`jobbmintatv/`](jobbmintatv/README.md) (oldalankénti leírás és a régi szkriptek átköltöztető verziója) · [`docs/img/`](docs/img) (képek)
+Repó felépítése: [`netflix-style.user.js`](netflix-style.user.js) és [`netflix-style.mobile.user.js`](netflix-style.mobile.user.js) (a telepíthető szkriptek, az [`src/`](src) mappából összeállítva) · [`test/`](test) (tesztek) · [`docs/`](docs) (oldalankénti leírás: [filmi.hu](docs/filmi.md), [JobbMintATv](docs/jobbmintatv.md); képek: [`docs/img/`](docs/img))
 
 Licenc: [PolyForm Noncommercial 1.0.0](LICENSE) (nem kereskedelmi célra szabadon használható) · Készítette: Rózsavölgyi János ([@arlinamid](https://github.com/arlinamid)) · Változások: [CHANGELOG.md](CHANGELOG.md)

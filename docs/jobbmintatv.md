@@ -2,9 +2,8 @@
 
 **[Telepítés egy kattintással](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.user.js)** (az egyesített szkript, mindkét oldalon működik) · a Tampermonkey beállításáról és a TMDB-kulcsról a [fő leírás](../README.md#telepítés-lépésről-lépésre) szól.
 
-![Főoldal](../docs/img/jobbmintatv-fooldal.jpg)
+![Főoldal](img/jobbmintatv-fooldal.jpg)
 
-> A korábbi külön szkript (`jobbmintatv/*.user.js`) már csak átköltöztet: átadja az előzményeidet az egyesített szkriptnek. Lásd: [Átállás](../README.md#átállás-a-külön-szkriptekről).
 
 ## Mit változtat meg?
 
@@ -47,8 +46,8 @@
 
 | | |
 |---|---|
-| ![Sorok](../docs/img/jobbmintatv-sorok.jpg) | ![Részletek](../docs/img/jobbmintatv-reszletek.jpg) |
-| ![Szűrők](../docs/img/jobbmintatv-szurok.jpg) | |
+| ![Sorok](img/jobbmintatv-sorok.jpg) | ![Részletek](img/jobbmintatv-reszletek.jpg) |
+| ![Szűrők](img/jobbmintatv-szurok.jpg) | |
 
 ## Műszaki részletek (fejlesztőknek)
 

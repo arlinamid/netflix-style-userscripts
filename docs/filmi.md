@@ -2,9 +2,8 @@
 
 **[Telepítés egy kattintással](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.user.js)** (az egyesített szkript, mindkét oldalon működik) · a Tampermonkey beállításáról és a TMDB-kulcsról a [fő leírás](../README.md#telepítés-lépésről-lépésre) szól.
 
-![Főoldal](../docs/img/filmi-fooldal.jpg)
+![Főoldal](img/filmi-fooldal.jpg)
 
-> A korábbi külön szkript (`filmi/*.user.js`) már csak átköltöztet: átadja az előzményeidet az egyesített szkriptnek. Lásd: [Átállás](../README.md#átállás-a-külön-szkriptekről).
 
 ## Mit változtat meg?
 
@@ -57,9 +56,9 @@
 
 | | |
 |---|---|
-| ![Sorok](../docs/img/filmi-sorok.jpg) | ![Mini-kártya](../docs/img/filmi-minikartya.jpg) |
-| ![Részletek](../docs/img/filmi-reszletek.jpg) | ![Szűrők](../docs/img/filmi-szurok.jpg) |
-| ![Kereső](../docs/img/filmi-kereso.jpg) | ![Lejátszó](../docs/img/filmi-lejatszo.jpg) |
+| ![Sorok](img/filmi-sorok.jpg) | ![Mini-kártya](img/filmi-minikartya.jpg) |
+| ![Részletek](img/filmi-reszletek.jpg) | ![Szűrők](img/filmi-szurok.jpg) |
+| ![Kereső](img/filmi-kereso.jpg) | ![Lejátszó](img/filmi-lejatszo.jpg) |
 
 ## Műszaki részletek (fejlesztőknek)
 
