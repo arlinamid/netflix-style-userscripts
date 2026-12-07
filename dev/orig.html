@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><title>netflix-style · eredeti nyelv teszt</title>
+<style>
+body{margin:0;background:#141414;color:#fff;font-family:Inter,system-ui,sans-serif;padding:20px 40px}
+form{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:16px}label{display:grid;gap:4px;font-size:12px;color:#aaa}
+input,button.f{font:14px Inter,system-ui,sans-serif;padding:6px 8px;background:#222;color:#fff;border:1px solid #444;border-radius:4px}
+#box{position:relative;width:min(960px,100%);aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden}#box iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#src{font:13px monospace;color:#aaa;margin:8px 0}
+/* az oldalak lejátszó-eszköztára (a szkript CSS-éből) */
+#nf-player-tools{display:flex;flex-flow:row wrap;align-items:center;gap:6px;max-width:100%;margin:12px 0}
+#nf-player-tools>button,#nf-player-tools>a{box-sizing:border-box;position:relative;display:inline-flex;align-items:center;justify-content:center;float:none;margin:0;padding:0;width:42px;height:42px;min-width:0;border:0;border-radius:6px;background:#282828;color:#fff;cursor:pointer}
+#nf-player-tools>button:hover{background:#444}#nf-player-tools svg{width:20px;height:20px;pointer-events:none}
+#nf-player-tools>:focus-visible{outline:2px solid white;outline-offset:2px}
+#nf-toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);max-width:560px;padding:14px 18px;border-radius:8px;background:#222;color:#e5e5e5;font:14px/1.45 Inter,sans-serif}
+</style></head>
+<body>
+<!-- Az oldal lejátszója egy üres kerettel; a földgömb és a mellette lévő nyíl (forrásválasztó) a Media.controller valódi kódja -->
+<form id="f">
+  <label>IMDb <input name="imdb" value="tt6751668" size="10"></label>
+  <label>Évad (0 = film) <input name="s" value="0" size="3"></label>
+  <label>Rész <input name="e" value="0" size="3"></label>
+  <button class="f">Betöltés</button>
+</form>
+<div id="box"><iframe src="about:blank#az-oldal-lejatszoja"></iframe></div>
+<div id="nf-player-tools" role="group" aria-label="Lejátszóvezérlők"><button type="button" title="Előző rész" aria-label="Előző rész">‹</button><button type="button" title="Következő rész" aria-label="Következő rész">›</button></div>
+<div id="src"></div>
+<script>
+(async () => {
+  const p = new URLSearchParams(location.search), f = document.getElementById('f');
+  [...f.elements].forEach(x => { if (x.name && p.has(x.name)) x.value = p.get(x.name); });
+  window.NF_TMDB = (await fetch('/env').then(r => r.json()).catch(() => ({}))).tmdb;
+  await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'app.js'; s.onload = res; s.onerror = rej; document.body.append(s); });
+  NfUI.start();
+  const ifr = document.querySelector('#box iframe'), tools = document.getElementById('nf-player-tools'), out = document.getElementById('src');
+  const s = +f.s.value, e = +f.e.value, imdb = f.imdb.value.trim();
+  new MutationObserver(() => { out.textContent = 'Lejátszó: ' + ifr.src; }).observe(ifr, { attributes: true, attributeFilter: ['src'] }); out.textContent = 'Lejátszó: ' + ifr.src;
+  window.toast = html => { document.getElementById('nf-toast')?.remove(); const t = document.createElement('div'); t.id = 'nf-toast'; t.innerHTML = html; document.body.append(t); };
+  Media.controller({
+    ctx: { href: location.href.split('#')[0], slug: 'teszt-' + imdb, title: 'Teszt', orig: '', s, e, isFilm: !s, next: '', nextEp: null, imdb, img: '', src: 'about:blank#az-oldal-lejatszoja' },
+    sourceChanged() {}, frame: () => ifr, host: () => document.getElementById('box'), resolve: async () => null,
+    save() {}, prog: () => null, seek() {}, toast: window.toast,
+    btn: (icon, label, action) => { const b = document.createElement('button'); b.type = 'button'; b.title = label; b.setAttribute('aria-label', label); b.innerHTML = icon; if (action) b.addEventListener('click', action); return b; },
+    mount: list => tools.prepend(...list),
+  });
+})();
+</script>
+</body></html>

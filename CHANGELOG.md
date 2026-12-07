@@ -2,6 +2,17 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 4.8.0 – 2026-12-07
+- Netflix-stílusú legördülő menük mindenhol, ahol a szkriptnek választólistája van: az adatlap évadválasztója, a lejátszónézet évad-, rész- és forrásválasztója, a Médiaklikk évadválasztója és a Beállítások listái. A böngésző saját listája helyett a Netflix évadválasztójának mintájára sötét doboz nyílik háromszöggel, kiemeléssel és pipával a kiválasztott elemnél; a „· máshol”, „· eredeti nyelven” és hasonló kiegészítések halványabban látszanak. Billentyűzettel is kezelhető (nyilak, Home/End, Enter, Esc, gépelés), és felfelé nyílik, ha lent nincs hely.
+- Egységes, Netflix-szerű gombok: fehér elsődleges és áttetsző szürke másodlagos gombok, a kiemelt sávban lekerekítve, kerek ikongombok, a Netflix áttűnéseivel. Ugyanígy a lejátszó eszköztára, a Beállítások, az értesítések gombjai, a böngésző műfajszűrője (fekete doboz, fehér keret) és a földgömb melletti forrásválasztó menü.
+- A böngésző csúszkái pirosak, a gombjuk fölé víve megnő.
+- Fejlesztői tesztoldal: `dev/ui.html` a legördülőkhöz, gombokhoz és csúszkákhoz, a filmi.hu valódi stíluslapjával.
+
+### 4.7.0 – 2026-12-07
+- A lejátszó földgömb gombja („Eredeti nyelv”) mellett egy nyíl nyitja a forrásválasztót mindkét oldalon: az oldal saját lejátszója (magyar), vagy a 12 online forrás valamelyike eredeti nyelven (111movies, VidLink, Vidsrc, Vidfast, Videasy, Vidrock, Vidzee, Vidnest, Vidfyi, Vidwtf, MultiEmbed, MegaPlay). A földgömb továbbra is ki-be kapcsol, a legutóbb választott forrással. A választás címenként megmarad, a sorozat többi részénél is.
+- A TMDB-azonosítós forrásokhoz a szkript az IMDb-azonosítóból keresi meg a TMDB-azonosítót: kulccsal a TMDB-ben, kulcs nélkül a Wikidatában, és megjegyzi. Ha nincs meg, a 111movies indul.
+- Fejlesztői tesztoldal: `dev/orig.html` a földgömbhöz és a forrásválasztóhoz; a tesztoldal már a valódi Média-modult tölti be.
+
 ### 4.6.0 – 2026-12-07
 - Több online forrás a lejátszónézetben (`#nfx=…`), mert a 111movies-on sok külföldi cím nincs meg. A „Forrás” listában a 111movies mellett VidLink, Vidsrc, Vidfast, Videasy, Vidrock, Vidzee, Vidnest, Vidfyi, Vidwtf, MultiEmbed és MegaPlay választható (ugyanazok, mint a Cinewhale-en). A TMDB-azonosítóval mennek, a 111movies az IMDb-azonosítóval is. A választást címenként megjegyzi, és a legutóbb választott forrás lesz az alapértelmezett az új címeknél. Filmnél a lista az ok.ru-feltöltésekkel együtt jelenik meg, sorozatnál az évad- és részválasztó mellett.
 - Az új forrásoknál is működik a felugró reklámablakok tiltása, és ahol a lejátszó a saját lapjában van, a mentett pozíció és a folytatás.

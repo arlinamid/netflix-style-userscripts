@@ -6,7 +6,7 @@ A szkriptek csak a te böngésződben változtatják meg az oldal kinézetét é
 
 ### **[Telepítés egy kattintással](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.user.js)**
 
-[`netflix-style.user.js`](netflix-style.user.js) · verzió 4.6.0 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
+[`netflix-style.user.js`](netflix-style.user.js) · verzió 4.7.0 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
 
 > **Korábban a két külön szkriptet használtad?** Lásd: [Átállás a külön szkriptekről](#átállás-a-külön-szkriptekről).
 
@@ -52,11 +52,12 @@ Mindkét oldalon megvan:
 - **Régi magyar filmek (ok.ru)**: a kereső alján az „Az ok.ru-n” sáv a filmhosszú ok.ru-feltöltések közt keres címre vagy szereplőre (pl. „jávor pál”, „karády katalin”, „latabár”). TMDB-kulccsal a szereplők blokkja is mutatja az illető oldalon nem elérhető magyar filmjeit az ok.ru-n. A feltöltések minősége és nyelve változó.
 - **Keresés szereplőre és rendezőre** (TMDB-kulccsal): írd be például, hogy „tom hanks” vagy „nolan”. A szkript a TMDB-ből kikeresi, kire gondolsz, és megmutatja az adott oldalon ténylegesen elérhető filmjeit és sorozatait, a legismertebbel kezdve, a szereppel együtt. Több névrokonnál a személyek között válthatsz.
 - **Böngésző szűrőkkel**: Sorozatok és Filmek oldal Netflix-sorokkal, illetve **Szűrők** nézet rendezéssel, IMDb-minimum- és évjárat-csúszkával, több kategória kiválasztásával és végtelen görgetéssel.
+- **Netflix-stílusú menük és gombok**: az évad-, rész- és forrásválasztók, a Beállítások listái a Netflix évadválasztójának mintájára nyílnak (billentyűzettel is), a gombok és a csúszkák is a Netflixet követik.
 - **Lejátszó**: letisztult címsor, előző / következő rész gomb, **mozi mód**, billentyűparancsok.
 - **Folytatás pontos pozícióval**: a szkript megjegyzi, hányadik percnél jártál, és legközelebb felajánlja: „Folytatás 23:41-től”.
 - **Bevezető átugrása és automatikus következő rész**: a [TheIntroDB](https://theintrodb.org) közösségi adatbázisa alapján „Bevezető átugrása” gomb a lejátszón, a stáblistánál pedig Netflix-szerű „Következő rész” doboz 10 másodperces visszaszámlálással.
 - **Kép a képben, részváltással**: a lejátszó melletti gombbal (vagy az `I` billentyűvel) a videó lebegő, mindig felül lévő ablakba kerül (Chrome, Edge). A rész végén a kis ablakban indul a következő rész, az ablak nyitva marad, a bevezető átugrása és a visszaszámlálás ott is működik, és menti, hol tartasz. Bezáráskor a lap arra a részre ugrik, amelyiknél abbahagytad. Ehhez a lapot nyitva kell hagyni.
-- **Eredeti nyelven (111movies)**: a földgömb gombbal az oldal lejátszója helyett a 111movies lejátszója indul az eredeti hanggal (IMDb-azonosító alapján). A beállítás címenként megmarad, a sorozat többi részénél is így indul. A 111movies lejátszójának felugró reklámja (ami kattintásra új oldalt nyitna) ilyenkor nem fut le.
+- **Eredeti nyelven (online forrásból)**: a földgömb gombbal az oldal lejátszója helyett egy online forrás indul az eredeti hanggal, a mellette lévő nyíllal pedig kiválaszthatod, melyik: 111movies, VidLink, Vidsrc, Vidfast, Videasy, Vidrock, Vidzee, Vidnest, Vidfyi, Vidwtf, MultiEmbed vagy MegaPlay (vagy vissza az oldal saját lejátszójára). A földgömb a legutóbb választott forrással kapcsol be. A beállítás címenként megmarad, a sorozat többi részénél is. A 111movies az IMDb-azonosítóval megy, a többihez a szkript a TMDB-ből (kulcs nélkül a Wikidatából) keresi meg a TMDB-azonosítót.
 - **Felirat (SubtitleCat)**: a CC gombbal feliratot kereshetsz cím, évad és rész alapján. Ha van kész magyar felirat, azt tölti le, ha nincs, gépi fordítással magyarra fordítja a forrásfeliratot. Más kész nyelvek is választhatók. A felirat a videó fölött jelenik meg, teljes képernyőn és kép a képben módban is, fél másodperces lépésekben eltolható. Bekapcsolhatod, hogy a sorozat többi részéhez magától keressen.
 - **Ugyanez a rész a másik oldalon**: ha a videó csak a videa.hu-n nézhető, a szkript megkeresi ugyanazt a filmet vagy részt a másik oldalon (filmi.hu ↔ JobbMintATv). Ha ott más feltöltés van (például a Tulsa királya a filmi.hu-n videa-tiltott, a JobbMintATv-n vkvideo-val megy), egy gombbal ott nézheted, beágyazva.
 - **„Csak a videa.hu-n nézhető” videók kis ablakban**: ha a feltöltő letiltotta a beágyazást, a lejátszó fölött egy gomb a videót a videa.hu saját oldalán, egy kis ablakban nyitja meg, te pedig az eredeti lapon maradsz. A szkript ott is folytat onnan, ahol abbahagytad, menti az előzményt, és átugorja a bevezetőt. A rész végén az eredeti lap lép a következő részre. Ha az is csak a videa.hu-n megy, a kis ablak magától átvált rá, ha beágyazva is megy, bezárul.
@@ -191,7 +192,7 @@ Haladóknak: a szkriptben oldalanként van egy `CFG` blokk (pl. hány elem forog
 - A részek tartalmához (TMDB-kulccsal) a sorozat TMDB-azonosítóját a TMDB-nek küldi el; ahol nincs magyar tartalom, az angol szöveget a Google Fordítónak.
 - A hiányzó részekhez a sorozat IMDb-azonosítóját a TMDB-nek (kulcs nélkül a címét a magyar Wikipédiának) küldi el, és a címét a másik oldal keresőjében is megkeresi.
 - A „Máshol” részhez a keresett szöveget a magyar Wikipédiának és a Wikidatának küldi el (TMDB-kulccsal a TMDB-nek is), és a másik oldal keresőjében is megkeresi.
-- Eredeti nyelvű lejátszásnál a 111movies lejátszója az IMDb-azonosítót és az évad/rész számát kapja meg, a többi online forrás a TMDB-azonosítót.
+- Eredeti nyelvű lejátszásnál a 111movies lejátszója az IMDb-azonosítót és az évad/rész számát kapja meg, a többi online forrás a TMDB-azonosítót. Ehhez a szkript az IMDb-azonosítót a TMDB-nek (kulcs nélkül a Wikidatának) küldi el.
 - A szereplőfotókhoz a Wikipédiának a szereplő nevét küldi el (csak akkor, ha a TMDB-ből nincs kép). A választ helyben tárolja.
 - A szkript a TheIntroDB-nek az IMDb-azonosítót, valamint az évad és a rész számát küldi el, hogy megkapja a bevezető és a stáblista időpontját. Ehhez nem kell kulcs, és ezt is helyben tárolja.
 - Az ajánló teljesen helyben, a böngésződben dolgozik: a megnézett címek műfajait és főszereplőit jegyzi meg, és ezek alapján az oldal saját listáiból válogat.
@@ -306,7 +307,7 @@ A `dev/` mappában egy helyi tesztoldal van, ami a szkript valódi moduljait (TM
 python dev/serve.py
 ```
 
-Ezután: http://127.0.0.1:8766/. A TMDB-kulcsot a `TMDB_API_KEY` környezeti változóból vagy a repó gyökerében lévő `.env` fájlból olvassa (minta: `.env.example`). A kulcsot a szerver teszi a kérésekhez, a böngészőbe nem kerül ki, a `.env` pedig nincs a gitben.
+Ezután: http://127.0.0.1:8766/ (hiányzó részek, lejátszónézet), http://127.0.0.1:8766/orig.html (földgömb és forrásválasztó), illetve http://127.0.0.1:8766/ui.html (legördülők, gombok, csúszkák). A TMDB-kulcsot a `TMDB_API_KEY` környezeti változóból vagy a repó gyökerében lévő `.env` fájlból olvassa (minta: `.env.example`). A kulcsot a szerver teszi a kérésekhez, a böngészőbe nem kerül ki, a `.env` pedig nincs a gitben.
 
 ## Felelősségkizárás és licenc
 

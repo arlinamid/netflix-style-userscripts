@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Netflix-stílus – filmi.hu és JobbMintATv
 // @namespace    https://github.com/arlinamid
-// @version      4.6.0
+// @version      4.8.0
 // @description  Egy szkript két oldalra: a filmi.hu és a JobbMintATv Netflix-szerű felületet kap – forgó kiemelt sáv előzetesekkel, sorok és Top 10, élő kereső, részletek ablak évadválasztóval, mini-kártya, szűrhető böngésző, mozi módos lejátszó, folytatás pontos pozícióval, bevezető átugrása, automatikus következő rész, kép a képben részváltással, eredeti nyelvű lejátszás és felirat.
 // @author       Rózsavölgyi János
 // @homepageURL  https://github.com/arlinamid/netflix-style-userscripts
@@ -1224,10 +1224,236 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
      A lejátszó egy másik oldal ablakában fut; a pozíciót és a feliratot a benne futó ügynök kezeli, ez a modul vezérli.
      Kép a képben: Document Picture-in-Picture ablak (Chrome, Edge), benne a lejátszó. Az ablak ehhez a laphoz tartozik,
      ezért a következő résznél a benne lévő lejátszót cseréljük, és az ablak nyitva marad. Ahol ez nincs, külön kis ablak. */
+  /* ---- online források (mint a Cinewhale-en): a TMDB-azonosítóval, a 111movies az IMDb-azonosítóval is ----
+     { azonosító, név, cím (sorozat?, azonosító, évad, rész, kezdőidő), IMDb-vel is megy, kezdőidőt kap } */
+  const pth = (tv, id, s, e) => tv ? `tv/${id}/${s}/${e}` : `movie/${id}`;
+  const PROVS = [
+    ['111', '111movies', (tv, id, s, e, t0) => `https://111movies.net/${pth(tv, id, s, e)}` + (t0 > 5 ? `?startAt=${Math.floor(t0)}` : ''), 1, 1],
+    ['vidlink', 'VidLink', (tv, id, s, e) => `https://vidlink.pro/${pth(tv, id, s, e)}`],
+    ['vidsrc', 'Vidsrc', (tv, id, s, e) => `https://vidsrc.sh/embed/${pth(tv, id, s, e)}`],
+    ['vidfast', 'Vidfast', (tv, id, s, e) => `https://vidfast.pro/${pth(tv, id, s, e)}`],
+    ['videasy', 'Videasy', (tv, id, s, e) => `https://player.videasy.net/${pth(tv, id, s, e)}`],
+    ['vidrock', 'Vidrock', (tv, id, s, e) => `https://vidrock.net/${pth(tv, id, s, e)}`],
+    ['vidzee', 'Vidzee', (tv, id, s, e) => `https://player.vidzee.wtf/embed/${pth(tv, id, s, e)}`],
+    ['vidnest', 'Vidnest', (tv, id, s, e) => `https://vidnest.fun/${pth(tv, id, s, e)}`],
+    ['vidfyi', 'Vidfyi', (tv, id, s, e) => `https://vidsrc.fyi/embed/${pth(tv, id, s, e)}`],
+    ['vidwtf', 'Vidwtf', (tv, id, s, e) => `https://vidsrc.wtf/api/1/${tv ? 'tv' : 'movie'}/?id=${id}` + (tv ? `&s=${s}&e=${e}` : '')],
+    ['multi', 'MultiEmbed', (tv, id, s, e) => `https://multiembed.mov/?video_id=${id}&tmdb=1` + (tv ? `&s=${s}&e=${e}` : '')],
+    ['megaplay', 'MegaPlay', (tv, id, s, e) => `https://megaplay.lol/${pth(tv, id, s, e)}`],
+  ].map(([id, name, url, imdb, start]) => ({ id, name, url, imdb: !!imdb, start: !!start }));
+  // IMDb → TMDB-azonosító (a legtöbb online forrás ezzel megy): TMDB-kulccsal a TMDB-ből, kulcs nélkül a Wikidatából; a talált azonosító megmarad
+  const tmdbIdCached = imdb => ((gmGet && gmGet('nf-tmdbid', {})) || {})[imdb] || 0;
+  const TID = new Map();
+  function tmdbIdOf(imdb) {
+    if (!/^tt\d+$/.test(imdb || '')) return Promise.resolve(0);
+    const hit = tmdbIdCached(imdb); if (hit) return Promise.resolve(hit);
+    if (TID.has(imdb)) return TID.get(imdb);
+    const pr = (async () => {
+      let id = 0;
+      if (Extras.hasKey()) { const m = await Extras.tmdbMeta(imdb); if (m && m.id) id = m.id; }
+      if (!id) {
+        const j = u => fetch(u, { credentials: 'omit' }).then(r => r.ok ? r.json() : null).catch(() => null);
+        // a találatok közül az első, aminek tényleg ez az IMDb-azonosítója és van TMDB-azonosítója (egy IMDb-azonosító több elemen is lehet)
+        const q = await j(`https://www.wikidata.org/w/api.php?action=query&list=search&srsearch=haswbstatement:P345=${imdb}&srlimit=3&format=json&origin=*`);
+        const qids = ((q && q.query && q.query.search) || []).map(x => x.title);
+        if (qids.length) { const w = await j(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${qids.join('|')}&props=claims&format=json&origin=*`);
+          for (const qid of qids) {
+            const cl = (w && w.entities && w.entities[qid] && w.entities[qid].claims) || {}, v = pid => +((((cl[pid] || [])[0] || {}).mainsnak || {}).datavalue || {}).value || 0;
+            if ((cl.P345 || []).some(c => (((c || {}).mainsnak || {}).datavalue || {}).value === imdb) && (id = v('P4983') || v('P4947'))) break;
+          } }
+      }
+      if (id && gmSet) { const c = (gmGet && gmGet('nf-tmdbid', {})) || {}; c[imdb] = id; const ks = Object.keys(c); if (ks.length > 800) ks.slice(0, ks.length - 800).forEach(k => delete c[k]); gmSet('nf-tmdbid', c); }
+      return id;
+    })().catch(() => 0);
+    TID.set(imdb, pr); pr.then(id => { if (!id) TID.delete(imdb); }); return pr;
+  }
+
+  /* ---- Netflix-stílusú felület: legördülő menük, gombok, csúszkák ----
+     A szkript saját <select> elemei mellé egy Netflix-féle gomb és lista kerül; a natív select rejtve marad, az az igazi érték
+     (a meglévő onchange-kezelők, a később hozzáadott vagy átnevezett opciók és a programból állított érték is működik).
+     A gombok és csúszkák egységes kinézete egy közös stíluslapból jön, ami mindig a többi után töltődik be. */
+  const NfUI = (() => {
+    const SEL = 'select.nf-d-select,select.nfx-sel,select.nf-mk-sel,select.nf-sel,.nf-set select';
+    const CSS = `
+.nfs-native{position:absolute!important;width:1px!important;height:1px!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;opacity:0!important;pointer-events:none!important;clip-path:inset(50%)!important}
+.nfs-btn{box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;flex:0 0 auto;float:none!important;height:42px!important;min-width:0!important;max-width:100%!important;margin:0!important;padding:0 14px 0 16px!important;border:1px solid #4d4d4d!important;border-radius:4px!important;background:#242424!important;color:#fff!important;font:500 15px/1 Inter,system-ui,sans-serif!important;letter-spacing:normal!important;text-transform:none!important;text-align:left!important;white-space:nowrap!important;cursor:pointer!important;box-shadow:none!important;transition:border-color .2s,background-color .2s!important}
+.nfs-btn:hover{border-color:#8c8c8c!important;background:#2c2c2c!important}
+.nfs-btn[aria-expanded="true"]{border-color:#fff!important}
+.nfs-btn:focus-visible{outline:2px solid #fff!important;outline-offset:2px!important}
+.nfs-btn:disabled{opacity:.45!important;cursor:default!important}
+.nfs-btn[hidden]{display:none!important}
+.nfs-btn>span{overflow:hidden;text-overflow:ellipsis}
+.nfs-btn>i{flex:none;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid currentColor;transition:transform .2s}
+.nfs-btn[aria-expanded="true"]>i{transform:rotate(180deg)}
+.nfs-btn.nfs-lg{height:44px!important;gap:32px!important;padding:0 16px 0 18px!important;font-size:18px!important}
+.nfs-menu{position:fixed;z-index:2147483646;box-sizing:border-box;min-width:140px;max-width:min(520px,calc(100vw - 24px));overflow-y:auto;margin:0;padding:10px 0;border:1px solid #4d4d4d;border-radius:4px;background:#242424;color:#fff;box-shadow:0 14px 36px rgba(0,0,0,.65);font:500 15px/1.25 Inter,system-ui,sans-serif;text-align:left;outline:0;scrollbar-width:thin;scrollbar-color:#5c5c5c transparent;animation:nfsIn .14s ease-out}
+.nfs-menu.nfs-lg{font-size:18px}
+.nfs-menu[data-up]{animation-name:nfsUp}
+.nfs-menu *{box-sizing:border-box}
+.nfs-menu::-webkit-scrollbar{width:8px}.nfs-menu::-webkit-scrollbar-thumb{background:#5c5c5c;border-radius:4px}.nfs-menu::-webkit-scrollbar-track{background:transparent}
+.nfs-opt{display:flex;align-items:baseline;gap:10px;padding:9px 18px 9px 14px;white-space:nowrap;cursor:pointer;color:#fff}
+.nfs-opt>b{flex:none;width:14px;font-weight:700}
+.nfs-opt>span{overflow:hidden;text-overflow:ellipsis}
+.nfs-opt small{font-size:.78em;font-weight:400;color:#bcbcbc}
+.nfs-opt.nfs-on{background:#424242}
+.nfs-opt[aria-selected="true"]{font-weight:700}
+.nfs-opt[aria-disabled="true"]{opacity:.4;cursor:default}
+.nfs-grp{padding:12px 18px 4px;font:700 11px Inter,system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#8c8c8c}
+.nfs-grp:first-child{padding-top:2px}
+@keyframes nfsIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes nfsUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* gombok: elsődleges fehér, másodlagos áttetsző szürke, kerek ikongombok (a Netflix mintájára) */
+.nf-btn{transition:background-color .25s,transform .15s!important}
+.nf-btn-play:hover{background:rgba(255,255,255,.75)!important}
+.nf-btn-ghost{background:rgba(128,128,128,.4)!important}
+.nf-btn-ghost:hover{background:rgba(128,128,128,.6)!important}
+.nf-hero-actions .nf-btn{border-radius:9999px!important;padding:0 24px 0 20px!important}
+.nf-iconbtn{transition:border-color .2s,background-color .2s!important}
+.nf-iconbtn:hover{border-color:#fff!important;background:rgba(42,42,42,.6)!important}
+.nf-iconbtn.nf-solid-w:hover{background:rgba(255,255,255,.75)!important;border-color:transparent!important}
+.nfx-btn,.nf-mk-btn,.nf-pbtn{border-radius:4px!important;background:rgba(128,128,128,.4)!important;transition:background-color .2s,transform .1s!important}
+.nfx-btn:hover,.nf-mk-btn:hover,.nf-pbtn:hover{background:rgba(128,128,128,.6)!important}
+.nfx-btn.nfx-pri,.nf-mk-btn.nf-mk-pri,.nf-pbtn.nf-pri{background:#fff!important;color:#000!important}
+.nfx-btn.nfx-pri:hover,.nf-mk-btn.nf-mk-pri:hover,.nf-pbtn.nf-pri:hover{background:rgba(255,255,255,.75)!important}
+.nfx-btn:active,.nf-mk-btn:active,.nf-pbtn:active,.nf-sbtn:active{transform:scale(.97)}
+#nf-player-tools>button,#nf-player-tools>a{border-radius:4px;background:rgba(128,128,128,.32);transition:background-color .2s}
+#nf-player-tools>button:hover,#nf-player-tools>a:hover{background:rgba(128,128,128,.55)}
+#nf-player-tools>button.nfm-globe{border-radius:4px 0 0 4px}#nf-player-tools>button.nfm-chev{border-radius:0 4px 4px 0}
+.nf-sbtn{border-radius:4px!important;transition:background-color .2s,transform .1s}
+.nf-sbtn:not(.nf-pri):not(.nf-danger){background:rgba(128,128,128,.4)!important}.nf-sbtn:not(.nf-pri):not(.nf-danger):hover{background:rgba(128,128,128,.6)!important}
+.nf-sbtn.nf-pri:hover{background:rgba(255,255,255,.75)!important}
+.nf-more-btn{border-radius:4px!important;border-color:rgba(255,255,255,.5)!important}.nf-more-btn:hover{border-color:#fff!important}
+#nf-toast button{border-radius:4px!important;background:rgba(128,128,128,.4)!important}#nf-toast button:hover{background:rgba(128,128,128,.6)!important}
+#nf-toast button.nf-pri{background:#fff!important;color:#000!important}#nf-toast button.nf-pri:hover{background:rgba(255,255,255,.75)!important}
+/* a böngészés szűrőgombja és menüje: fekete doboz, fehér keret, háromszög (mint a Netflix műfajválasztója) */
+.nf-dd>button{border-radius:2px!important;background:#000!important;border:1px solid rgba(255,255,255,.9)!important}
+.nf-dd>button:hover{background:rgba(255,255,255,.1)!important}
+.nf-dd-menu{background:rgba(0,0,0,.92)!important;border:1px solid rgba(255,255,255,.15)!important;border-radius:2px!important}
+.nf-dd-menu a:hover{background:transparent!important;text-decoration:underline!important}
+/* a forrásválasztó menü (földgömb melletti nyíl) ugyanilyen */
+.nfm-menu{padding:10px 0!important;border:1px solid #4d4d4d;border-radius:4px!important;background:#242424!important}
+.nfm-mi{border-radius:0!important;padding:9px 18px 9px 14px!important;color:#fff!important}
+.nfm-mi:hover,.nfm-mi:focus-visible{background:#424242!important}
+.nfm-menu h4{margin:10px 18px 4px!important;font-family:Inter,system-ui,sans-serif!important}.nfm-mi small{font-family:Inter,system-ui,sans-serif!important}.nfm-sep{margin:8px 0!important;background:#4d4d4d!important}
+/* csúszkák: piros kitöltés, fehér gomb, ami fölé víve megnő */
+.nf-b-imdb input[type=range]{height:4px!important;background:linear-gradient(90deg,#e50914 var(--v,0%),rgba(255,255,255,.25) var(--v,0%))!important;cursor:pointer}
+.nf-b-imdb input[type=range]::-webkit-slider-thumb{width:14px!important;height:14px!important;background:#e50914!important;box-shadow:none!important;transition:transform .15s}
+.nf-b-imdb input[type=range]:hover::-webkit-slider-thumb,.nf-b-imdb input[type=range]:focus-visible::-webkit-slider-thumb{transform:scale(1.35)}
+.nf-b-imdb input[type=range]::-moz-range-thumb{width:14px!important;height:14px!important;background:#e50914!important;transition:transform .15s}
+.nf-b-imdb input[type=range]:hover::-moz-range-thumb{transform:scale(1.35)}
+.nf-b-imdb input[type=range]:focus-visible{outline:2px solid #fff;outline-offset:6px}
+.nf-b-imdb output{color:#fff!important}
+`;
+    const P = HTMLSelectElement.prototype, dV = Object.getOwnPropertyDescriptor(P, 'value'), dI = Object.getOwnPropertyDescriptor(P, 'selectedIndex');
+    let open = null, uid = 0;
+    // a választható elem szövege: a „ · ” utáni rész (pl. „· máshol”, „· eredeti nyelven”) halványabban, mint a Netflixen az „(8 rész)”
+    const label = (o, into) => { const t = o.label || o.text || '', i = t.indexOf(' · ');
+      into.replaceChildren(i > 0 ? t.slice(0, i) : t); if (i > 0) { const s = document.createElement('small'); s.textContent = t.slice(i + 3); into.append(' ', s); } };
+    function close(focus) {
+      if (!open) return; const { menu, btn, off } = open; open = null; off(); menu.remove(); btn.setAttribute('aria-expanded', 'false'); if (focus) btn.focus();
+    }
+    function choose(sel, i) {
+      if (i < 0 || sel.options[i].disabled) return;
+      const ch = sel.selectedIndex !== i; dI.set.call(sel, i); sel.__nfs.sync();
+      if (ch) { sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); }
+    }
+    function openMenu(sel) {
+      const btn = sel.__nfs.btn; close();
+      const menu = document.createElement('div'), id = 'nfs-' + (++uid);
+      menu.className = 'nfs-menu' + (btn.classList.contains('nfs-lg') ? ' nfs-lg' : ''); menu.id = id; menu.setAttribute('role', 'listbox'); menu.tabIndex = -1;
+      menu.setAttribute('aria-label', sel.getAttribute('aria-label') || sel.title || '');
+      const rows = [];
+      [...sel.children].forEach(n => {
+        const add = o => { const r = document.createElement('div'), i = o.index; r.className = 'nfs-opt'; r.id = id + '-' + i; r.setAttribute('role', 'option');
+          r.setAttribute('aria-selected', String(i === sel.selectedIndex)); if (o.disabled) r.setAttribute('aria-disabled', 'true'); if (o.hidden) return;
+          const b = document.createElement('b'), s = document.createElement('span'); b.textContent = i === sel.selectedIndex ? '✓' : ''; label(o, s); r.append(b, s); r.__i = i; rows.push(r); menu.append(r); };
+        if (n.tagName === 'OPTGROUP') { const g = document.createElement('div'); g.className = 'nfs-grp'; g.textContent = n.label; g.setAttribute('role', 'presentation'); menu.append(g); [...n.children].forEach(add); }
+        else if (n.tagName === 'OPTION') add(n);
+      });
+      (document.fullscreenElement || document.body).append(menu);
+      let act = -1;
+      const go = k => { if (!rows.length) return; k = Math.max(0, Math.min(rows.length - 1, k)); if (rows[act]) rows[act].classList.remove('nfs-on');
+        act = k; rows[k].classList.add('nfs-on'); menu.setAttribute('aria-activedescendant', rows[k].id); rows[k].scrollIntoView({ block: 'nearest' }); };
+      // hely: a gomb alá, ha nem fér, fölé; a lista legalább a gomb széles
+      const r = btn.getBoundingClientRect(), below = innerHeight - r.bottom - 12, above = r.top - 12;
+      menu.style.minWidth = Math.ceil(r.width) + 'px';
+      const h = menu.scrollHeight + 2, up = h > below && above > below;
+      menu.style.maxHeight = Math.max(120, Math.min(440, up ? above - 6 : below - 6)) + 'px';
+      if (up) { menu.dataset.up = ''; menu.style.bottom = (innerHeight - r.top + 6) + 'px'; } else menu.style.top = (r.bottom + 6) + 'px';
+      const left = Math.min(r.left, innerWidth - menu.offsetWidth - 12); menu.style.left = Math.max(12, left) + 'px';
+      go(Math.max(0, rows.findIndex(x => x.__i === sel.selectedIndex)));
+      let typed = '', tt = 0;
+      menu.addEventListener('pointermove', e => { const t = e.target.closest('.nfs-opt'); if (t && rows.indexOf(t) !== act) go(rows.indexOf(t)); });
+      menu.addEventListener('click', e => { const t = e.target.closest('.nfs-opt'); if (!t || t.getAttribute('aria-disabled')) return; close(true); choose(sel, t.__i); });
+      menu.addEventListener('keydown', e => {
+        const k = e.key, page = Math.max(1, Math.floor(menu.clientHeight / 40));
+        if (k === 'ArrowDown') go(act + 1); else if (k === 'ArrowUp') go(act - 1); else if (k === 'Home') go(0); else if (k === 'End') go(rows.length - 1);
+        else if (k === 'PageDown') go(act + page); else if (k === 'PageUp') go(act - page);
+        else if (k === 'Enter' || k === ' ') { const i = rows[act] && rows[act].__i; close(true); if (i != null) choose(sel, i); }
+        else if (k === 'Escape') close(true); else if (k === 'Tab') { close(true); return; }
+        else if (k.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { clearTimeout(tt); typed += k.toLowerCase(); tt = setTimeout(() => { typed = ''; }, 700);
+          const n = rows.length, from = typed.length === 1 ? act + 1 : act; for (let j = 0; j < n; j++) { const x = rows[(from + j) % n]; if (x.textContent.replace('✓', '').trim().toLowerCase().startsWith(typed)) { go((from + j) % n); break; } } }
+        else return;
+        e.preventDefault(); e.stopPropagation();
+      });
+      const outside = e => { if (!menu.contains(e.target) && !btn.contains(e.target)) close(); };
+      const away = e => { if (!menu.contains(e.target)) close(); };
+      const shut = () => close();
+      document.addEventListener('pointerdown', outside, true); addEventListener('scroll', away, true); addEventListener('resize', shut); addEventListener('blur', shut);
+      open = { sel, menu, btn, off: () => { document.removeEventListener('pointerdown', outside, true); removeEventListener('scroll', away, true); removeEventListener('resize', shut); removeEventListener('blur', shut); } };
+      btn.setAttribute('aria-expanded', 'true'); btn.setAttribute('aria-controls', id); menu.focus({ preventScroll: true });
+    }
+    function enhance(sel) {
+      if (sel.__nfs) { if (sel.nextElementSibling !== sel.__nfs.btn) sel.after(sel.__nfs.btn); return; }
+      if (sel.multiple || sel.size > 1) return;
+      const btn = document.createElement('button'), lbl = document.createElement('span'), car = document.createElement('i');
+      btn.type = 'button'; btn.className = 'nfs-btn' + (sel.classList.contains('nf-d-select') ? ' nfs-lg' : ''); btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false');
+      btn.append(lbl, car);
+      const sync = () => {
+        const o = sel.options[sel.selectedIndex]; if (o) label(o, lbl); else lbl.textContent = '';
+        const a = sel.getAttribute('aria-label'); if (a) btn.setAttribute('aria-label', a + (o ? ': ' + o.text : '')); else btn.removeAttribute('aria-label');
+        if (sel.title) btn.title = sel.title; btn.hidden = sel.hidden || sel.style.display === 'none'; btn.disabled = sel.disabled;
+      };
+      sel.__nfs = { btn, sync };
+      Object.defineProperty(sel, 'value', { configurable: true, get() { return dV.get.call(this); }, set(v) { dV.set.call(this, v); sync(); } });
+      Object.defineProperty(sel, 'selectedIndex', { configurable: true, get() { return dI.get.call(this); }, set(v) { dI.set.call(this, v); sync(); } });
+      sel.classList.add('nfs-native'); sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
+      sel.addEventListener('change', sync);
+      new MutationObserver(() => { sync(); if (open && open.sel === sel) openMenu(sel); })
+        .observe(sel, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'style', 'disabled', 'title', 'aria-label', 'label', 'selected'] });
+      btn.addEventListener('click', () => { if (open && open.sel === sel) close(); else openMenu(sel); });
+      btn.addEventListener('keydown', e => {
+        if (open && open.sel === sel && e.key === 'Escape') { close(true); e.preventDefault(); e.stopPropagation(); return; }
+        if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key) || (e.altKey && e.key === 'ArrowDown')) { e.preventDefault(); e.stopPropagation(); openMenu(sel); }
+      });
+      sel.after(btn); sync();
+    }
+    const scan = root => { if (root.nodeType !== 1) return; if (root.matches(SEL)) enhance(root); else if (root.firstElementChild) root.querySelectorAll(SEL).forEach(enhance); };
+    let started = false;
+    function start() {
+      if (started) return; started = true;
+      const st = document.createElement('style'); st.id = 'nf-ui-css'; st.textContent = CSS;
+      // a stíluslap mindig a többi után jön, hogy a később betöltött modulstílusok se írják felül: a <html> utolsó gyereke,
+      // így a <head>-be tett stílusok után áll; ha a <html> végére kerül egy újabb, újra a végére tesszük
+      const last = () => { if (document.documentElement.lastElementChild !== st) document.documentElement.append(st); };
+      const boot = () => {
+        last(); scan(document.documentElement);
+        new MutationObserver(ms => { for (const m of ms) { if (m.target === document.head || m.target === document.documentElement) { if ([...m.addedNodes].some(n => n !== st && (n.tagName === 'STYLE' || n.tagName === 'LINK'))) last(); if (m.target === document.head) continue; }
+          m.addedNodes.forEach(scan);
+          m.removedNodes.forEach(n => { if (n.nodeType !== 1) return; (n.tagName === 'SELECT' ? [n] : n.firstElementChild ? [...n.querySelectorAll('select')] : []).forEach(s => {
+            if (s.__nfs && !s.isConnected) { if (open && open.sel === s) close(); s.__nfs.btn.remove(); } }); }); } })
+          .observe(document.documentElement, { childList: true, subtree: true });
+      };
+      if (document.documentElement) boot(); else { const mo = new MutationObserver(() => { if (document.documentElement) { mo.disconnect(); boot(); } }); mo.observe(document, { childList: true }); }
+    }
+    return { start, enhance, close };
+  })();
+
   const Media = (() => {
     const get = (k, d) => (gmGet ? gmGet(k, d) : d), set = (k, v) => { if (gmSet) gmSet(k, v); };
     const mk = (doc, tag, cls, html) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
     const ICO = {
+      chev: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
       pip: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><rect x="12" y="11.5" width="7.5" height="6" rx="1" fill="currentColor"/></svg>',
       cc: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M10.5 10.2a2.4 2.4 0 1 0 0 3.6M17.5 10.2a2.4 2.4 0 1 0 0 3.6"/></svg>',
       globe: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.8 3.9 6 3.9 9.5S14.6 18.7 12 21.5C9.4 18.7 8.1 15.5 8.1 12S9.4 5.3 12 2.5z"/></svg>',
@@ -1333,11 +1559,14 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
       return null;
     }
 
-    /* ---- eredeti nyelv: 111movies (IMDb-azonosítóval) ---- */
+    /* ---- eredeti nyelv: online forrás (alapból 111movies, IMDb-azonosítóval; a többi TMDB-azonosítóval) ----
+       nf-orig: címenként a forrás azonosítója (a régi 1-es érték = 111movies); nf-orig-def: a legutóbb választott forrás */
     const Orig = {
       on: slug => !!(slug && (get('nf-orig', {}) || {})[slug]),
-      set(slug, v) { const o = get('nf-orig', {}) || {}; if (v) o[slug] = 1; else delete o[slug]; set('nf-orig', o); },
-      url: (ctx, t) => ctx.imdb ? (ctx.isFilm ? `https://111movies.net/movie/${ctx.imdb}` : `https://111movies.net/tv/${ctx.imdb}/${ctx.s || 1}/${ctx.e || 1}`) + (t > 5 ? `?startAt=${Math.floor(t)}` : '') : '',
+      prov: slug => PROVS.find(x => x.id === (get('nf-orig', {}) || {})[slug]) || PROVS.find(x => x.id === get('nf-orig-def', '111')) || PROVS[0],
+      set(slug, v) { const o = get('nf-orig', {}) || {}; if (v) o[slug] = typeof v === 'string' ? v : Orig.prov(slug).id; else delete o[slug]; set('nf-orig', o); if (typeof v === 'string') set('nf-orig-def', v); },
+      url: (ctx, t) => { if (!ctx.imdb) return ''; let p = Orig.prov(ctx.slug), id = p.imdb ? ctx.imdb : tmdbIdCached(ctx.imdb);
+        if (!id) { p = PROVS[0]; id = ctx.imdb; } return p.url(!ctx.isFilm, id, ctx.s || 1, ctx.e || 1, t); },
     };
     const srcFor = (ctx, t) => (Orig.on(ctx.slug) && ctx.imdb ? Orig.url(ctx, t) : ctx.src) || '';
 
@@ -1361,6 +1590,13 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
 .nfm-ov{position:absolute;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;background:#000;color:#fff;font-family:Inter,system-ui,sans-serif;text-align:center;padding:20px}
 .nfm-ov h3{font:800 22px Inter!important;margin:0 0 8px!important;color:#fff!important;background:none!important;border:0!important;padding:0!important}.nfm-ov p{margin:0 0 18px;color:#aaa;font:400 14px/1.5 Inter}
 .nfm-on-btn{box-shadow:inset 0 0 0 2px #fff}
+#nf-player-tools>button.nfm-globe{border-radius:6px 0 0 6px}#nf-player-tools>button.nfm-chev{width:22px;margin-left:-5px;border-radius:0 6px 6px 0}#nf-player-tools>button.nfm-chev svg{width:14px;height:14px}
+.nfm-menu,.nfm-menu *{box-sizing:border-box;float:none!important}
+.nfm-menu{position:fixed;z-index:2147483000;min-width:230px;max-height:min(460px,calc(100vh - 24px));overflow:auto;padding:6px;border-radius:8px;background:#181818;box-shadow:0 14px 44px rgba(0,0,0,.75);font:500 14px Inter,system-ui,sans-serif;text-align:left}
+.nfm-menu h4{margin:6px 10px 6px!important;font:700 11px Inter!important;letter-spacing:.06em;text-transform:uppercase;color:#8c8c8c!important;padding:0!important;background:none!important;border:0!important}
+.nfm-mi{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:5px;background:transparent;color:#e5e5e5;cursor:pointer;font:500 14px Inter,system-ui,sans-serif;text-align:left}
+.nfm-mi:hover,.nfm-mi:focus-visible{background:#2e2e2e;color:#fff;outline:0}.nfm-mi i{width:16px;font-style:normal;color:#fff;flex:none}.nfm-mi small{margin-left:auto;color:#8c8c8c;font:500 12px Inter}
+.nfm-sep{height:1px;margin:6px 4px;background:#2e2e2e}
 `;
     const PIP_CSS = `
 html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Inter,"Segoe UI",system-ui,sans-serif}
@@ -1471,17 +1707,39 @@ body:hover #nfp-bar,#nfp-bar:focus-within{opacity:1;pointer-events:auto}
         if (subs) st.textContent = `Most: ${subs.sel.name} · ${LANG[subs.sel.lang] || subs.sel.lang}`; else search();
       }
       /* ---- eredeti nyelv ---- */
-      function setOrig(v) {
+      async function setOrig(v, pid) {
         if (!ctx.imdb) { S.toast('<b>Eredeti nyelv</b><br>Ehhez a címhez nem találtam IMDb-azonosítót, ezért nem tudom megkeresni.'); return; }
-        Orig.set(ctx.slug, v); paint();
+        if (v) { // a TMDB-azonosítós forráshoz előbb az azonosító kell
+          const p = pid ? PROVS.find(x => x.id === pid) : Orig.prov(ctx.slug);
+          if (p && !p.imdb && !(await tmdbIdOf(ctx.imdb))) { S.toast(`<b>${p.name}</b><br>Ehhez a címhez nem találtam TMDB-azonosítót, ezért ez a forrás nem használható. Próbáld a 111movies-t.`); return; }
+        }
+        Orig.set(ctx.slug, v ? (pid || true) : false); paint();
         const f = S.frame(); if (!f) return;
         S.sourceChanged(v);
         const t = last.t > 5 ? last.t : ((S.prog(ctx.href) || {}).t || 0);
         const url = v ? Orig.url(ctx, 0) : ctx.src;
         if (f.hasAttribute('data-src')) f.setAttribute('data-src', url);
         if (f.getAttribute('src') && f.getAttribute('src') !== 'about:blank') { f.src = url; if (t > 5) pendingSeek = t; }
-        S.toast(v ? '<b>Eredeti nyelv</b><br>A 111movies lejátszója az eredeti hanggal. A sorozat többi részénél is így marad.' : '<b>Magyar változat</b><br>Visszaváltottam az oldal saját lejátszójára.');
+        S.toast(v ? `<b>Eredeti nyelv</b><br>A ${Orig.prov(ctx.slug).name} lejátszója az eredeti hanggal. A sorozat többi részénél is így marad. Ha nem indul el, a földgömb melletti nyíllal másik forrást választhatsz.` : '<b>Magyar változat</b><br>Visszaváltottam az oldal saját lejátszójára.');
         setTimeout(() => { const x = document.getElementById('nf-toast'); if (x) x.remove(); }, 6000);
+      }
+      // a földgömb melletti nyíl: forrásválasztó menü
+      function origMenu() {
+        const old = document.querySelector('.nfm-menu'); if (old) { old.remove(); return; }
+        const m = mk(document, 'div', 'nfm-menu'); m.setAttribute('role', 'menu'); m.setAttribute('aria-label', 'Forrás');
+        const on = Orig.on(ctx.slug), cur = on ? Orig.prov(ctx.slug).id : '';
+        const item = (label, sel, fn, note) => { const b = mk(document, 'button', 'nfm-mi'); b.type = 'button'; b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', String(sel));
+          b.append(mk(document, 'i', '', sel ? '✓' : ''), label); if (note) b.append(mk(document, 'small', '', note)); b.onclick = () => { close(); fn(); }; return b; };
+        m.append(item('Az oldal lejátszója', !on, () => { if (on) setOrig(false); }, 'magyar'), mk(document, 'div', 'nfm-sep'), mk(document, 'h4', '', 'Eredeti nyelven'));
+        PROVS.forEach(p => m.append(item(p.name, cur === p.id, () => setOrig(true, p.id))));
+        const r = btns.chev.getBoundingClientRect(); document.body.append(m);
+        const h = m.offsetHeight, below = innerHeight - r.bottom - 18; // lent, ha elfér; különben a gomb fölött
+        m.style.top = (h <= below || r.top - 18 < h ? Math.max(12, Math.min(r.bottom + 6, innerHeight - h - 12)) : r.top - 6 - h) + 'px'; m.style.left = Math.max(12, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 12)) + 'px';
+        const close = () => { m.remove(); removeEventListener('pointerdown', out, true); removeEventListener('keydown', esc, true); };
+        const out = e => { if (!m.contains(e.target) && e.target !== btns.chev && !btns.chev.contains(e.target)) close(); };
+        const esc = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); btns.chev.focus(); } };
+        addEventListener('pointerdown', out, true); addEventListener('keydown', esc, true);
+        (m.querySelector('[aria-checked="true"]') || m.querySelector('.nfm-mi')).focus();
       }
       /* ---- kép a képben ---- */
       let pip = null;
@@ -1491,9 +1749,10 @@ body:hover #nfp-bar,#nfp-bar:focus-within{opacity:1;pointer-events:auto}
       }
       /* ---- gombok ---- */
       btns.cc = S.btn(ICO.cc, 'Felirat', subPanel);
-      if (!S.noOrig) btns.orig = S.btn(ICO.globe, 'Eredeti nyelv', () => setOrig(!Orig.on(ctx.slug)));
+      if (!S.noOrig) { btns.orig = S.btn(ICO.globe, 'Eredeti nyelv', () => setOrig(!Orig.on(ctx.slug))); btns.orig.classList.add('nfm-globe');
+        btns.chev = S.btn(ICO.chev, 'Forrás választása', origMenu); btns.chev.classList.add('nfm-chev'); btns.chev.setAttribute('aria-haspopup', 'menu'); }
       btns.pip = S.btn(ICO.pip, 'Kép a képben', openPip);
-      S.mount([btns.cc, btns.orig, btns.pip].filter(Boolean));
+      S.mount([btns.cc, btns.orig, btns.chev, btns.pip].filter(Boolean));
       paint();
       addEventListener('keydown', e => {
         const t = e.target; if (e.ctrlKey || e.metaKey || e.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
@@ -1501,7 +1760,10 @@ body:hover #nfp-bar,#nfp-bar:focus-within{opacity:1;pointer-events:auto}
         if (e.key.toLowerCase() === 'i') { e.preventDefault(); openPip(); }
       });
       // betöltéskor: eredeti nyelv, ha a címnél be van kapcsolva; mentett vagy automatikus felirat
-      if (!S.noOrig && Orig.on(ctx.slug) && ctx.imdb) { const f = S.frame(); const url = Orig.url(ctx, 0); if (f) { S.sourceChanged(true); if (f.hasAttribute('data-src')) f.setAttribute('data-src', url); if (f.getAttribute('src')) f.src = url; } }
+      if (!S.noOrig && Orig.on(ctx.slug) && ctx.imdb) (async () => {
+        if (!Orig.prov(ctx.slug).imdb) await tmdbIdOf(ctx.imdb); // a TMDB-azonosítós forráshoz (ha nincs meg, a 111movies indul)
+        const f = S.frame(); const url = Orig.url(ctx, 0); if (f) { S.sourceChanged(true); if (f.hasAttribute('data-src')) f.setAttribute('data-src', url); if (f.getAttribute('src')) f.src = url; }
+      })();
       (async () => {
         const sel = subSel() || await autoPick(ctx).catch(() => null);
         if (sel) { try { await applySel(sel); saveSel(sel); } catch (e) {} }
@@ -2377,23 +2639,6 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
       if (!c) return it;
       return { ...it, tmdb: c.tmdb || 0, imdb: c.imdb || '', title: c.title, orig: c.orig, year: c.year || it.year, img: c.img || it.img, overview: c.overview || it.overview, lang: c.lang || it.lang };
     }
-    /* ---- online források (mint a Cinewhale-en): a TMDB-azonosítóval, a 111movies az IMDb-azonosítóval is ----
-       { azonosító, név, cím (sorozat?, azonosító, évad, rész, kezdőidő), IMDb-vel is megy, kezdőidőt kap } */
-    const pth = (tv, id, s, e) => tv ? `tv/${id}/${s}/${e}` : `movie/${id}`;
-    const PROVS = [
-      ['111', '111movies', (tv, id, s, e, t0) => `https://111movies.net/${pth(tv, id, s, e)}` + (t0 > 5 ? `?startAt=${Math.floor(t0)}` : ''), 1, 1],
-      ['vidlink', 'VidLink', (tv, id, s, e) => `https://vidlink.pro/${pth(tv, id, s, e)}`],
-      ['vidsrc', 'Vidsrc', (tv, id, s, e) => `https://vidsrc.sh/embed/${pth(tv, id, s, e)}`],
-      ['vidfast', 'Vidfast', (tv, id, s, e) => `https://vidfast.pro/${pth(tv, id, s, e)}`],
-      ['videasy', 'Videasy', (tv, id, s, e) => `https://player.videasy.net/${pth(tv, id, s, e)}`],
-      ['vidrock', 'Vidrock', (tv, id, s, e) => `https://vidrock.net/${pth(tv, id, s, e)}`],
-      ['vidzee', 'Vidzee', (tv, id, s, e) => `https://player.vidzee.wtf/embed/${pth(tv, id, s, e)}`],
-      ['vidnest', 'Vidnest', (tv, id, s, e) => `https://vidnest.fun/${pth(tv, id, s, e)}`],
-      ['vidfyi', 'Vidfyi', (tv, id, s, e) => `https://vidsrc.fyi/embed/${pth(tv, id, s, e)}`],
-      ['vidwtf', 'Vidwtf', (tv, id, s, e) => `https://vidsrc.wtf/api/1/${tv ? 'tv' : 'movie'}/?id=${id}` + (tv ? `&s=${s}&e=${e}` : '')],
-      ['multi', 'MultiEmbed', (tv, id, s, e) => `https://multiembed.mov/?video_id=${id}&tmdb=1` + (tv ? `&s=${s}&e=${e}` : '')],
-      ['megaplay', 'MegaPlay', (tv, id, s, e) => `https://megaplay.lol/${pth(tv, id, s, e)}`],
-    ].map(([id, name, url, imdb, start]) => ({ id, name, url, imdb: !!imdb, start: !!start }));
     // a választott forrás címenként (ok: ok.ru-feltöltés, p:<id>: online forrás); _def: a legutóbb választott online forrás az új címekhez
     const srcPrefs = () => get('nf-extsrc', {}) || {};
     const setSrcPref = (it, v) => { const o = srcPrefs(); o[keyOf(it)] = v; if (v.startsWith('p:')) o._def = v; const ks = Object.keys(o).filter(k => k !== '_def');
@@ -2761,6 +3006,7 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
 
   const NF = { openSettings: f => Settings.open(f), gear: () => Settings.gear(), extras: Extras, playback: Playback, handoff: Handoff, media: Media, ext: Ext };
 
+  NfUI.start();
   if (HAND) Handoff.page(HAND);
   else if (SITE === 'filmi') runFilmi(gmGet, gmSet, NF);
   else runJobbMintATv(gmGet, gmSet, NF);

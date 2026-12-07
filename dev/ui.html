@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><title>netflix-style · felület teszt</title>
+<!-- a filmi.hu stíluslapja (a build teszi ide), fölötte a szkript NfUI rétege -->
+<link rel="stylesheet" href="site.css">
+<style>
+body{margin:0;background:#141414;color:#fff;font-family:Inter,system-ui,sans-serif;padding:24px 40px 80px}
+section{margin:0 0 34px}h3.t{font:700 12px Inter;letter-spacing:.08em;text-transform:uppercase;color:#8c8c8c;margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#log{font:12px monospace;color:#9a9a9a;white-space:pre;max-height:160px;overflow:auto;border-top:1px solid #333;padding-top:8px}
+/* a modulok saját alapstílusa (Ext / Médiaklikk / Beállítások), ami nincs a site.css-ben */
+.nfx-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:42px;min-width:42px;padding:0 14px;border-radius:6px;border:0;background:rgba(255,255,255,.12);color:#fff!important;font:700 14px Inter;cursor:pointer;text-decoration:none!important}
+.nfx-btn svg{width:20px;height:20px}
+.nf-sbtn{height:42px;padding:0 16px;border-radius:6px;border:0;font:700 14px Inter;cursor:pointer;background:#2f2f2f;color:#fff;white-space:nowrap}.nf-sbtn.nf-pri{background:#fff;color:#000}
+.nf-sbtn.nf-danger{background:transparent;border:1px solid #e50914;color:#ff6b6b}
+.nf-set{width:min(620px,100%);background:#181818;border-radius:12px;padding:20px 24px}.nf-set-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0}
+.nf-set-l{font-weight:700}.nf-set-d{font-size:13px;color:#999}
+</style></head>
+<body>
+<section>
+  <h3 class="t">Részlet: évadválasztó (nf-d-select)</h3>
+  <div class="nf-d-eps-head"><h2>Részek</h2><select id="season" class="nf-d-select" aria-label="Évad választása"></select></div>
+  <div class="row" style="margin-top:12px">
+    <button class="nfx-btn" id="add">+ évad máshonnan</button><button class="nfx-btn" id="rel">átnevezés</button>
+    <button class="nfx-btn" id="setv">érték = 3 (programból)</button><button class="nfx-btn" id="hide">elrejt / mutat</button>
+  </div>
+</section>
+<section>
+  <h3 class="t">Gombok</h3>
+  <div class="nf-hero-actions row"><a class="nf-btn nf-btn-play" href="#">▶ Lejátszás</a><button type="button" class="nf-btn nf-btn-ghost">ⓘ Részletek</button></div>
+  <div class="nf-d-actions row" style="margin-top:14px"><a class="nf-btn nf-btn-play" href="#">▶ Folytatás</a>
+    <button type="button" class="nf-iconbtn" aria-label="Listámhoz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button type="button" class="nf-iconbtn" aria-label="Tetszik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 22V11l5-9a3 3 0 0 1 3 3v4h5a2 2 0 0 1 2 2l-2 9a2 2 0 0 1-2 2z"/></svg></button></div>
+  <div class="row" style="margin-top:14px"><button class="nf-more-btn" style="margin:0">Továbbiak</button><button class="nf-pbtn">Stáblista</button><button class="nf-pbtn nf-pri">Következő</button></div>
+</section>
+<section>
+  <h3 class="t">Lejátszó eszköztár (nfx-sel, nfx-btn)</h3>
+  <div class="row" id="tools"><button class="nfx-btn" aria-label="Vissza">←</button></div>
+</section>
+<section>
+  <h3 class="t">Beállítások (.nf-set select, nf-sbtn)</h3>
+  <div class="nf-set"><div class="nf-set-row"><div><div class="nf-set-l">Felirat nyelve</div><div class="nf-set-d">Ha van, ezt választja</div></div>
+    <select aria-label="Felirat nyelve"><option value="hu">Magyar</option><option value="en" selected>Angol</option><option value="off">Kikapcsolva</option></select></div>
+    <div class="row"><button class="nf-sbtn nf-pri">Mentés</button><button class="nf-sbtn">Mégse</button><button class="nf-sbtn nf-danger">Törlés</button></div></div>
+</section>
+<section>
+  <h3 class="t">Böngészés: csúszka és szűrő</h3>
+  <div class="row" style="gap:28px"><label class="nf-b-imdb">IMDb <input type="range" id="rng" min="0" max="9" step="0.5" value="6" aria-label="IMDb legalább"><output id="out"></output></label>
+    <div class="nf-dd"><button type="button" id="ddb">Műfajok ▾</button><div class="nf-dd-menu" id="ddm" hidden><a href="#">Akció</a><a href="#" aria-current="page">Dráma</a><a href="#">Vígjáték</a><a href="#">Horror</a></div></div></div>
+</section>
+<div id="log"></div>
+<script>
+(async () => {
+  await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'app.js'; s.onload = res; s.onerror = rej; document.body.append(s); });
+  const log = t => { const l = document.getElementById('log'); l.textContent = t + '\n' + l.textContent; };
+  NfUI.start();
+  const season = document.getElementById('season');
+  for (let n = 1; n <= 9; n++) season.append(new Option(n + '. évad', n, false, n === 1));
+  season.addEventListener('change', () => log('évad change → ' + season.value));
+  let extra = 10;
+  document.getElementById('add').onclick = () => season.append(new Option(extra + '. évad · máshol', extra++));
+  document.getElementById('rel').onclick = () => { season.options[1].text = '2. évad · egyéb feltöltés'; };
+  document.getElementById('setv').onclick = () => { season.value = '3'; log('programból: value = 3'); };
+  document.getElementById('hide').onclick = () => { season.hidden = !season.hidden; };
+  // eszköztár: évad, rész, forrás (csoportokkal, mint a film forrásválasztója)
+  const tools = document.getElementById('tools');
+  const ss = document.createElement('select'), es = document.createElement('select'), src = document.createElement('select');
+  ss.className = es.className = src.className = 'nfx-sel'; ss.setAttribute('aria-label', 'Évad'); es.setAttribute('aria-label', 'Rész'); src.setAttribute('aria-label', 'Forrás'); src.title = 'Forrás';
+  for (let n = 1; n <= 11; n++) ss.append(new Option(n + '. évad', n, false, n === 9));
+  const fill = () => es.replaceChildren(...Array.from({ length: +ss.value === 9 ? 20 : 24 }, (_, i) => new Option((i + 1) + '. rész', i + 1)));
+  fill(); ss.onchange = () => { fill(); es.value = '1'; log('évad → ' + ss.value + ', rész → ' + es.value); }; es.onchange = () => log('rész → ' + es.value);
+  const g1 = document.createElement('optgroup'), g2 = document.createElement('optgroup'); g1.label = 'ok.ru feltöltések'; g2.label = 'Eredeti nyelven';
+  g1.append(new Option('ok.ru · Élősködők (2019) · 2:12:01', 'ok1'), new Option('ok.ru · Parasite HUN · 2:11:40', 'ok2'));
+  PROVS.forEach((p, i) => g2.append(new Option(p.name + ' · eredeti nyelven', 'p:' + p.id, false, i === 1)));
+  src.append(g1, g2); src.onchange = () => log('forrás → ' + src.value);
+  const nx = document.createElement('a'); nx.className = 'nfx-btn nfx-pri'; nx.href = '#'; nx.textContent = 'Következő rész ›';
+  tools.append(ss, es, src, nx);
+  document.querySelector('.nf-set select').addEventListener('change', e => log('felirat → ' + e.target.value));
+  const r = document.getElementById('rng'), o = document.getElementById('out');
+  const paint = () => { r.style.setProperty('--v', (r.value / 9) * 100 + '%'); o.textContent = (+r.value).toFixed(1) + '+'; }; r.oninput = paint; paint();
+  document.getElementById('ddb').onclick = () => { const m = document.getElementById('ddm'); m.hidden = !m.hidden; };
+})();
+</script>
+</body></html>

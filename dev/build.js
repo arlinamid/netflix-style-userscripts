@@ -1,12 +1,11 @@
 // A tesztoldal szkriptje (dev/app.js) a netflix-style.user.js valódi moduljaiból.
-// Csak a böngészőhöz kötött részek (Tampermonkey-tároló, GM_xmlhttpRequest, Média) helyett van csonk.
+// Csak a Tampermonkeyhoz kötött részek (tároló, GM_xmlhttpRequest) helyett van csonk.
 // A GM_xmlhttpRequest a dev/serve.py /proxy címén megy ki; a TMDB-kulcsot a szerver teszi hozzá.
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 const src = fs.readFileSync(path.join(ROOT, 'netflix-style.user.js'), 'utf8').split(/\r?\n/);
 const at = re => { const i = src.findIndex(l => re.test(l)); if (i < 0) throw new Error('Nem találom a szkriptben: ' + re); return i; };
-const e0 = at(/^  \/\* =+ Szereplők, egyéb adatok/), e1 = at(/^  \/\* =+ Média:/); // Extras, Playback, Handoff
-const m0 = at(/^  \/\* =+ Máshol:/), m1 = at(/^  const NF = \{/);           // Médiaklikk, ok.ru, Ext
+const e0 = at(/^  \/\* =+ Szereplők, egyéb adatok/), m1 = at(/^  const NF = \{/); // Extras, Playback, Handoff, online források, Média, Médiaklikk, ok.ru, Ext
 const stub = `
 const SITE = window.NF_SITE || 'jmtv';
 const FILMI_RE = /(^|\\.)filmi\\.hu$/, JMTV_RE = /(^|\\.)jobbmintatv\\.pro$/;
@@ -20,11 +19,13 @@ const GM_xmlhttpRequest = o => {
       o.onload({ status: r.status, finalUrl: r.headers.get('X-Final-Url'), response: o.responseType === 'arraybuffer' ? buf : o.responseType === 'json' ? json : txt, responseText: txt }); })
     .catch(e => o.onerror && o.onerror(e));
 };
-const Media = { walkPost() {}, inTree() { return true; }, controller() {},
-  // a szkript Google Fordító-hívása (Media.gtx) ugyanazzal a címmel
-  gtx: text => new Promise((res, rej) => GM_xmlhttpRequest({ method: 'GET', url: 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=hu&dt=t&q=' + encodeURIComponent(text),
-    onload: r => { try { const j = JSON.parse(r.responseText); if (!Array.isArray(j && j[0])) throw new Error('fordítás'); res(j[0].map(x => (x && x[0]) || '').join('')); } catch (e) { rej(e); } }, onerror: rej })) };
 `;
-const out = `// GENERÁLT FÁJL (dev/build.js), ne szerkeszd\n(function () {\n${stub}\n${src.slice(e0, e1).join('\n')}\n${src.slice(m0, m1).join('\n')}\nObject.assign(window, { Extras, Playback, Handoff, Mediaklikk, Okru, Ext });\n})();\n`;
+const out = `// GENERÁLT FÁJL (dev/build.js), ne szerkeszd\n(function () {\n${stub}\n${src.slice(e0, m1).join('\n')}\nObject.assign(window, { Extras, Playback, Handoff, NfUI, Media, Mediaklikk, Okru, Ext, PROVS, tmdbIdOf });\n})();\n`;
 fs.writeFileSync(path.join(__dirname, 'app.js'), out);
-console.log(`dev/app.js kész (${e1 - e0 + m1 - m0} sor a szkriptből)`);
+console.log(`dev/app.js kész (${m1 - e0} sor a szkriptből)`);
+// a filmi.hu stíluslapja (dev/site.css) a felület-tesztoldalhoz (dev/ui.html)
+const c0 = src.findIndex((l, i) => i > m1 && /^    const CSS = `/.test(l)), c1 = src.findIndex((l, i) => i > c0 && /^  `;/.test(l));
+if (c0 > 0 && c1 > c0) {
+  const css = new Function('CFG', 'SKIP_AD', 'return `' + src.slice(c0 + 1, c1).join('\n') + '`;')({ accent: '#e50914', hideAds: false }, false);
+  fs.writeFileSync(path.join(__dirname, 'site.css'), '/* GENERÁLT FÁJL (dev/build.js), ne szerkeszd */\n' + css);
+}
