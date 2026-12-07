@@ -327,8 +327,8 @@ A két telepíthető fájlt (`netflix-style.user.js` és `netflix-style.mobile.u
 | Hely | Tartalom |
 |------|----------|
 | `src/meta.js` | a Tampermonkey-fejléc: név, verzió, `@match`, `@grant`, `@connect` |
-| `src/core/` | a közös rész: lejátszó-ügynök a beágyazott lejátszókban, tárolás, beállítások, TMDB (`extras.js`), lejátszás, online források (`providers.js`), Netflix-stílusú vezérlők (`nfui.js`), kép a képben és felirat (`media.js`), ok.ru, Médiaklikk, lejátszónézet (`ext.js`), indítás (`start.js`) |
-| `src/filmi/` | a filmi.hu felülete: stílus, fejléc és kereső, főoldal, adatlap, előzetesek, folytatás, böngésző, videóoldal |
+| `src/core/` | a közös rész: lejátszó-ügynök a beágyazott lejátszókban, tárolás, beállítások, TMDB (`extras.js`), lejátszás, online források (`providers.js`), Netflix-stílusú vezérlők (`nfui.js`), a ráhúzásra nyíló mini-kártya (`mini.js`), előzetesek, háttérképek és a YouTube-lejátszó (`trailers.js`), kép a képben és felirat (`media.js`), ok.ru, Médiaklikk, lejátszónézet (`ext.js`), indítás (`start.js`) |
+| `src/filmi/` | a filmi.hu felülete: stílus, fejléc és kereső, főoldal, adatlap, folytatás, böngésző, videóoldal. A `mini.js` és a `trailers.js` itt már csak az oldal saját részeit adja át a közös résznek |
 | `src/jmtv/` | a JobbMintATv felülete, ugyanígy felosztva |
 | `src/mobile.js` | a mobil réteg (csak a mobil változatba kerül) |
 
@@ -345,7 +345,8 @@ npm test             # tesztek
   - az összeállítás: a gitben lévő szkriptek naprakészek, érvényes JavaScriptek, a mobil változat csak a várt pontokon tér el, és a verzió egyezik a CHANGELOG-gal;
   - a szereplőkeresés: elgépelés, fordított névsorrend, régi magyar színészek (kitalált TMDB-válaszokkal, a valódi kóddal);
   - az online források: a címek formája, és hogy minden forrás szerepel a `@match` sorok között;
-  - füstteszt: a teljes szkript (asztali és mobil) lefut egy szimulált böngészőben (jsdom) a két oldal címén, hiba nélkül.
+  - a mini-kártya és az előzetesek: a közös rész a két oldal valódi beállításaival (szimulált böngészőben, kitalált TMDB-válaszokkal);
+  - füstteszt: a teljes szkript (asztali és mobil) lefut egy szimulált böngészőben (jsdom) a két oldal címén, hiba nélkül; a JobbMintATv egy filmoldalán a lejátszó gombsora a címsorba kerül.
 - **CI:** a GitHub Actions minden pushnál és pull requestnél lefuttatja az ellenőrzést (`npm run check`) és a teszteket, Node 22-vel és 24-gyel.
 
 A `dev/` mappában egy helyi tesztoldal van, ami a szkript valódi moduljait (TMDB, Wikipédia, másik oldal, ok.ru, lejátszónézet) egy sima weboldalon futtatja, Tampermonkey nélkül:
