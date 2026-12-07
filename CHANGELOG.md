@@ -2,6 +2,11 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 4.6.0 – 2026-12-07
+- Több online forrás a lejátszónézetben (`#nfx=…`), mert a 111movies-on sok külföldi cím nincs meg. A „Forrás” listában a 111movies mellett VidLink, Vidsrc, Vidfast, Videasy, Vidrock, Vidzee, Vidnest, Vidfyi, Vidwtf, MultiEmbed és MegaPlay választható (ugyanazok, mint a Cinewhale-en). A TMDB-azonosítóval mennek, a 111movies az IMDb-azonosítóval is. A választást címenként megjegyzi, és a legutóbb választott forrás lesz az alapértelmezett az új címeknél. Filmnél a lista az ok.ru-feltöltésekkel együtt jelenik meg, sorozatnál az évad- és részválasztó mellett.
+- Az új forrásoknál is működik a felugró reklámablakok tiltása, és ahol a lejátszó a saját lapjában van, a mentett pozíció és a folytatás.
+- A hiányzó részek és a „Máshol” rész jelölése „eredeti nyelven” lett a „111movies” helyett.
+
 ### 4.5.1 – 2026-12-07
 - Az oldal azon „évadai”, amik a sorozatban nincsenek (pl. a JobbMintATv X-akták 19. évada a két mozifilmmel, a 20. a 8. évad néhány részével), az évadválasztóban „egyéb feltöltés” jelölést kapnak, a részlistájuk fölött pedig rövid magyarázat áll. A hiányzó évadok keresését ezek nem zavarják.
 

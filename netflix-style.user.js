@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Netflix-stílus – filmi.hu és JobbMintATv
 // @namespace    https://github.com/arlinamid
-// @version      4.5.1
+// @version      4.6.0
 // @description  Egy szkript két oldalra: a filmi.hu és a JobbMintATv Netflix-szerű felületet kap – forgó kiemelt sáv előzetesekkel, sorok és Top 10, élő kereső, részletek ablak évadválasztóval, mini-kártya, szűrhető böngésző, mozi módos lejátszó, folytatás pontos pozícióval, bevezető átugrása, automatikus következő rész, kép a képben részváltással, eredeti nyelvű lejátszás és felirat.
 // @author       Rózsavölgyi János
 // @homepageURL  https://github.com/arlinamid/netflix-style-userscripts
@@ -24,6 +24,21 @@
 // @match        https://vk.ru/video_ext.php*
 // @match        https://111movies.net/*
 // @match        https://player.vidmario.net/*
+// @match        https://vidlink.pro/*
+// @match        https://vidsrc.sh/*
+// @match        https://vidfast.pro/*
+// @match        https://vidfast.vc/*
+// @match        https://player.videasy.net/*
+// @match        https://player.videasy.to/*
+// @match        https://vidrock.net/*
+// @match        https://player.vidzee.wtf/*
+// @match        https://vidnest.fun/*
+// @match        https://vidsrc.fyi/*
+// @match        https://vidsrc.wtf/*
+// @match        https://www.viduki.net/*
+// @match        https://multiembed.mov/*
+// @match        https://streamingnow.mov/*
+// @match        https://megaplay.lol/*
 // @match        https://mediaklikk.hu/*/video/*
 // @match        https://player.mediaklikk.hu/playernew/*
 // @run-at       document-start
@@ -100,9 +115,9 @@ body *{visibility:hidden!important}
       }, 300);
       return;
     }
-    // 111movies / vidmario: a lejátszó reklámszkriptje (rt.js, felugró ablak minden kattintásra) nem fut le, és a lejátszó nem nyithat új ablakot.
+    // 111movies / vidmario és a többi online forrás: a lejátszó reklámszkriptje (rt.js, felugró ablak minden kattintásra) nem fut le, és a lejátszó nem nyithat új ablakot.
     // (Homokozóba zárni nem lehet, mert azt a lejátszó felismeri és leáll.) Csak akkor, ha a filmi.hu / JobbMintATv lejátszójaként fut.
-    if (/(^|\.)(vidmario\.net|111movies\.net)$/.test(location.hostname)) {
+    if (/(^|\.)(vidmario\.net|111movies\.net|vidlink\.pro|vidsrc\.(sh|fyi|wtf)|vidfast\.(pro|vc)|videasy\.(net|to)|vidrock\.net|vidzee\.wtf|vidnest\.fun|viduki\.net|multiembed\.mov|streamingnow\.mov|megaplay\.lol)$/.test(location.hostname)) {
       const BAD = /\/rt\.js|llvpn\.com|profiton|\/tag\.min\.js/i;
       const kill = n => { if (n.tagName === 'SCRIPT' && BAD.test(n.getAttribute('src') || '')) { n.type = 'javascript/blocked'; n.remove(); } };
       new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; kill(n); if (n.querySelectorAll) n.querySelectorAll('script[src]').forEach(kill); })))
@@ -2312,12 +2327,12 @@ html.nf-mk-open,html.nf-mk-open body{overflow:hidden!important}
             a.addEventListener('click', ev => { ev.preventDefault(); open(c, 1, 1); }); }
           const img = c.img || (o && o.img); if (img) { const im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.src = img; im.onerror = () => im.remove(); a.firstChild.prepend(im); }
           a.insertAdjacentHTML('beforeend', `<div class="nfx-t">${esc(c.title)}</div><div class="nfx-m">${esc(meta)}</div>`);
-          a.setAttribute('aria-label', `${c.title}${meta ? ', ' + meta : ''}, ${o ? OTHER : 'eredeti nyelven, 111movies'}`);
+          a.setAttribute('aria-label', `${c.title}${meta ? ', ' + meta : ''}, ${o ? OTHER : 'eredeti nyelven, online forrásból'}`);
           grid.append(a);
           if (grid.childElementCount >= 18) break;
         }
         if (!grid.childElementCount || !active()) return;
-        sec.innerHTML = `<h3 class="nfx-h">Máshol<small>${[nOther ? `${nOther} cím a ${esc(OTHER)}-n` : '', nOk ? `${nOk} magyar film az ok.ru-n` : '', n111 ? `${n111} cím eredeti nyelven (111movies)` : ''].filter(Boolean).join(' · ')}</small></h3>
+        sec.innerHTML = `<h3 class="nfx-h">Máshol<small>${[nOther ? `${nOther} cím a ${esc(OTHER)}-n` : '', nOk ? `${nOk} magyar film az ok.ru-n` : '', n111 ? `${n111} cím eredeti nyelven (online forrásból)` : ''].filter(Boolean).join(' · ')}</small></h3>
           <p class="nfx-sub">Ezeket ezen az oldalon nem találtam. ${Extras.hasKey() ? 'Címek: TMDB és Wikipédia' : 'Címek: Wikipédia / Wikidata'}.</p>`;
         sec.append(grid); sec.hidden = false; dedupe(); if (onFound) onFound(grid.childElementCount);
       }, 450);
@@ -2362,6 +2377,27 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
       if (!c) return it;
       return { ...it, tmdb: c.tmdb || 0, imdb: c.imdb || '', title: c.title, orig: c.orig, year: c.year || it.year, img: c.img || it.img, overview: c.overview || it.overview, lang: c.lang || it.lang };
     }
+    /* ---- online források (mint a Cinewhale-en): a TMDB-azonosítóval, a 111movies az IMDb-azonosítóval is ----
+       { azonosító, név, cím (sorozat?, azonosító, évad, rész, kezdőidő), IMDb-vel is megy, kezdőidőt kap } */
+    const pth = (tv, id, s, e) => tv ? `tv/${id}/${s}/${e}` : `movie/${id}`;
+    const PROVS = [
+      ['111', '111movies', (tv, id, s, e, t0) => `https://111movies.net/${pth(tv, id, s, e)}` + (t0 > 5 ? `?startAt=${Math.floor(t0)}` : ''), 1, 1],
+      ['vidlink', 'VidLink', (tv, id, s, e) => `https://vidlink.pro/${pth(tv, id, s, e)}`],
+      ['vidsrc', 'Vidsrc', (tv, id, s, e) => `https://vidsrc.sh/embed/${pth(tv, id, s, e)}`],
+      ['vidfast', 'Vidfast', (tv, id, s, e) => `https://vidfast.pro/${pth(tv, id, s, e)}`],
+      ['videasy', 'Videasy', (tv, id, s, e) => `https://player.videasy.net/${pth(tv, id, s, e)}`],
+      ['vidrock', 'Vidrock', (tv, id, s, e) => `https://vidrock.net/${pth(tv, id, s, e)}`],
+      ['vidzee', 'Vidzee', (tv, id, s, e) => `https://player.vidzee.wtf/embed/${pth(tv, id, s, e)}`],
+      ['vidnest', 'Vidnest', (tv, id, s, e) => `https://vidnest.fun/${pth(tv, id, s, e)}`],
+      ['vidfyi', 'Vidfyi', (tv, id, s, e) => `https://vidsrc.fyi/embed/${pth(tv, id, s, e)}`],
+      ['vidwtf', 'Vidwtf', (tv, id, s, e) => `https://vidsrc.wtf/api/1/${tv ? 'tv' : 'movie'}/?id=${id}` + (tv ? `&s=${s}&e=${e}` : '')],
+      ['multi', 'MultiEmbed', (tv, id, s, e) => `https://multiembed.mov/?video_id=${id}&tmdb=1` + (tv ? `&s=${s}&e=${e}` : '')],
+      ['megaplay', 'MegaPlay', (tv, id, s, e) => `https://megaplay.lol/${pth(tv, id, s, e)}`],
+    ].map(([id, name, url, imdb, start]) => ({ id, name, url, imdb: !!imdb, start: !!start }));
+    // a választott forrás címenként (ok: ok.ru-feltöltés, p:<id>: online forrás); _def: a legutóbb választott online forrás az új címekhez
+    const srcPrefs = () => get('nf-extsrc', {}) || {};
+    const setSrcPref = (it, v) => { const o = srcPrefs(); o[keyOf(it)] = v; if (v.startsWith('p:')) o._def = v; const ks = Object.keys(o).filter(k => k !== '_def');
+      if (ks.length > 400) ks.slice(0, ks.length - 400).forEach(k => delete o[k]); set('nf-extsrc', o); };
     // TMDB: évadok részszáma (a következő résznél évadváltáshoz) és IMDb-azonosító (bevezető-átugrás, felirat)
     async function tmdbMore(it) {
       if (!Extras.hasKey()) return it;
@@ -2391,14 +2427,16 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
       it = await tmdbMore(it);
       if (!it.title) it.title = it.orig || (it.okv && it.okv.name) || p.id;
       remember(it);
-      // forrás (filmnél): az ok.ru feltöltései vagy a 111movies. Magyar filmnél (és ha nincs más) az ok.ru az alap.
-      const has111 = !!idFor(it);
+      // forrás: filmnél az ok.ru feltöltései vagy egy online forrás (111movies, VidLink, …). Magyar filmnél (és ha nincs más) az ok.ru az alap.
+      const provs = PROVS.filter(x => x.imdb ? idFor(it) : it.tmdb), has111 = provs.length > 0;
+      const pref = srcPrefs()[keyOf(it)] || '', defP = srcPrefs()._def || '';
+      const prov = provs.find(x => 'p:' + x.id === pref) || (!pref && provs.find(x => 'p:' + x.id === defP)) || provs[0] || null;
       let okList = [];
       // ha a 111movies is szóba jön és nem magyar a film, az ok.ru-ra csak rövid ideig várunk
       if (!it.tv) okList = await Promise.race([Okru.matches(it).catch(() => []), new Promise(r => setTimeout(() => r([]), has111 && it.lang !== 'hu' ? 3500 : 13000))]);
       if (it.okv && it.okv.id && !okList.some(v => v.id === it.okv.id)) okList.unshift(it.okv);
       let okSel = p.ok || '';
-      if (!okSel && okList.length && (!has111 || it.lang === 'hu' || /\b(magyar|szinkron)/i.test(okList[0].raw || okList[0].title || ''))) okSel = okList[0].id;
+      if (!okSel && !pref.startsWith('p:') && okList.length && (!has111 || it.lang === 'hu' || /\b(magyar|szinkron)/i.test(okList[0].raw || okList[0].title || ''))) okSel = okList[0].id;
       const okCur = okList.find(v => v.id === okSel) || (okSel ? { id: okSel, title: '', dur: 0 } : null);
       const nextOf = (s, e) => { if (!it.tv) return null; const se = (it.seasons || []).find(x => x.n === s);
         if (se && se.eps && e >= se.eps) { const nx = (it.seasons || []).find(x => x.n === s + 1); return nx ? { s: s + 1, e: 1 } : null; } return { s, e: e + 1 }; };
@@ -2406,7 +2444,7 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
         const saved = progAll()[href]; const t0 = saved && saved.t > 30 && (!saved.dur || saved.t < saved.dur - 60) ? saved.t : 0;
         return { href, slug: 'x:' + keyOf(it), title: it.title, orig: it.orig, s: it.tv ? s : 0, e: it.tv ? e : 0, isFilm: !it.tv, next: n ? hrefFor(it, n.s, n.e) : '', nextEp: n,
           imdb: it.imdb, img: it.img, _t0: t0,
-          src: okCur && !it.tv ? Okru.embed(okCur.id) : `https://111movies.net/${it.tv ? `tv/${idFor(it)}/${s}/${e}` : `movie/${idFor(it)}`}` + (t0 > 5 ? `?startAt=${Math.floor(t0)}` : '') };
+          src: okCur && !it.tv ? Okru.embed(okCur.id) : prov ? prov.url(it.tv, prov.imdb ? idFor(it) : it.tmdb, s, e, t0) : 'about:blank' };
       };
       let ctx = ctxFor(p.s, p.e);
       // a lap: lejátszó, cím, évad / rész választó, gombok
@@ -2416,7 +2454,7 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
         <p class="nfx-ov"></p><p class="nfx-note"></p></div>`;
       pl.querySelector('.nfx-note').textContent = (okCur && !it.tv
         ? `Az ok.ru lejátszójával: felhasználói feltöltés${okCur.title ? ` („${okCur.title}”)` : ''}, a kép és a hang minősége változó lehet.`
-        : 'Eredeti nyelven, a 111movies lejátszójával.') + ' Ezt a címet sem a filmi.hu-n, sem a JobbMintATv-n nem találtam. '
+        : `Eredeti nyelven, a ${prov ? prov.name : '111movies'} lejátszójával. Ha nem indul el, vagy nincs meg, válassz másik forrást a listából.`) + ' Ezt a címet sem a filmi.hu-n, sem a JobbMintATv-n nem találtam. '
         + (idFor(it) ? (Extras.hasKey() ? 'Adatok: TMDB, Wikipédia.' : 'Adatok: Wikipédia / Wikidata.') : '');
       const ifr = pl.querySelector('iframe'), box = pl.querySelector('.nfx-box'), tools = pl.querySelector('.nfx-tools'), h1 = pl.querySelector('h1');
       const paintHead = () => { h1.innerHTML = `${esc(it.title)}<small>${esc([it.orig && nrm(it.orig) !== nrm(it.title) ? it.orig : '', it.year, it.tv ? `${ctx.s}. évad ${ctx.e}. rész` : 'film'].filter(Boolean).join(' · '))}</small>`;
@@ -2438,17 +2476,26 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
         fillEps(); ss.onchange = () => { fillEps(); es.value = '1'; go(); }; es.onchange = () => go();
         const go = () => { flush(); location.href = hrefFor(it, +ss.value, +es.value); };
         tools.append(ss, es);
+        if (provs.length > 1) {
+          const ps = document.createElement('select'); ps.className = 'nfx-sel'; ps.setAttribute('aria-label', 'Forrás'); ps.title = 'Forrás';
+          provs.forEach(x => ps.append(new Option(x.name, x.id, false, x === prov)));
+          ps.onchange = () => { flush(); setSrcPref(it, 'p:' + ps.value); location.reload(); };
+          tools.append(ps);
+        }
         if (ctx.next) { const nb = document.createElement('a'); nb.className = 'nfx-btn nfx-pri'; nb.href = ctx.next; nb.innerHTML = ICO.next + '<span>Következő rész</span>'; nb.onclick = () => flush(); tools.append(nb); }
-      } else if (okList.length) {
-        // forrásválasztó: az ok.ru feltöltései (legjobb elöl) és, ha van azonosító, a 111movies
+      } else if (okList.length || provs.length > 1) {
+        // forrásválasztó: az ok.ru feltöltései (legjobb elöl) és, ha van azonosító, az online források
         const src = document.createElement('select'); src.className = 'nfx-sel'; src.setAttribute('aria-label', 'Forrás'); src.title = 'Forrás';
         const short = t => (t = String(t || '')).length > 42 ? t.slice(0, 40) + '…' : t;
         okList.slice(0, 10).forEach(v => src.append(new Option(`ok.ru · ${short(v.title || v.name)}${v.dur ? ' · ' + Okru.fmtDur(v.dur) : ''}`, v.id, false, v.id === okSel)));
-        if (has111) src.append(new Option('111movies · eredeti nyelven', '', false, !okSel));
+        provs.forEach(x => src.append(new Option(`${x.name} · eredeti nyelven`, 'p:' + x.id, false, !okSel && x === prov)));
         src.onchange = () => { flush(); const v = okList.find(x => x.id === src.value);
+          const go = h => { if (h.slice(h.indexOf('#')) === location.hash) location.reload(); else location.replace(h); };
+          if (src.value.startsWith('p:')) { setSrcPref(it, src.value); return go(hrefFor(it, 1, 1, '')); }
+          if (has111) setSrcPref(it, 'ok');
           // azonosító nélküli filmnél a feltöltés maga a cím: az újat is megjegyezzük, ugyanazzal a névvel
-          if (!has111 && v) { const nx = { ...it, ok: v.id, okv: v }; remember(nx); location.replace(hrefFor(nx)); }
-          else location.replace(hrefFor(it, 1, 1, src.value || '')); };
+          if (!has111 && v) { const nx = { ...it, ok: v.id, okv: v }; remember(nx); go(hrefFor(nx)); }
+          else go(hrefFor(it, 1, 1, src.value)); };
         tools.append(src);
       }
       document.body.append(pl); document.documentElement.classList.add('nfx-open');
@@ -2468,7 +2515,7 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
         const m = ev.data; if (!m || m.nfAgent !== 1 || !Media.inTree(ifr.contentWindow, ev.source) || m.kind !== 'pos' || !(m.dur > 60)) return;
         last = { t: +m.t || 0, dur: +m.dur || 0 }; PB.onPos(last.t, last.dur, !!m.playing);
         // az ok.ru lejátszója nem kap kezdőidőt: az első jelzésnél tekerünk oda, ahol abbahagytad
-        if (okCur && !it.tv && !resumed && ctx._t0 > 30) { resumed = true; if (last.t < 10 && ctx._t0 < last.dur - 60) { seek(ctx._t0, true);
+        if (((okCur && !it.tv) || (prov && !prov.start)) && !resumed && ctx._t0 > 30) { resumed = true; if (last.t < 10 && ctx._t0 < last.dur - 60) { seek(ctx._t0, true);
           toast(`Folytatás innen: <b>${Math.floor(ctx._t0 / 60)}:${String(Math.floor(ctx._t0 % 60)).padStart(2, '0')}</b>`); } }
         if (m.playing && last.t > 0 && Date.now() - lastSave > 4000) { lastSave = Date.now(); save(ctx, last.t, last.dur); }
       });
@@ -2634,7 +2681,7 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
           const a = li.firstChild, badge = a.lastChild, sub = a.querySelector('.nf-ep-s');
           let done = null;
           const settle = o => { done = o || 0; if (o && o.url) { a.href = o.url; badge.textContent = other.toUpperCase(); badge.classList.add('nf-x'); sub.textContent = `${d.title} · ${n}. évad · a ${other}-n`; }
-            else { a.href = href; badge.textContent = '111MOVIES'; badge.classList.add('nf-o'); sub.textContent = `${d.title} · ${n}. évad · eredeti nyelven (111movies)`; } };
+            else { a.href = href; badge.textContent = 'EREDETI NYELVEN'; badge.classList.add('nf-o'); sub.textContent = `${d.title} · ${n}. évad · eredeti nyelven, online forrásból`; } };
           a.addEventListener('click', ev => {
             if (done && done.url) return; // a másik oldal része: sima hivatkozás
             ev.preventDefault();
