@@ -1,4 +1,4 @@
-// Előzetesek és háttérképek a TMDB-ből (src/core/trailers.js) a két oldal valódi beállításaival (src/filmi/trailers.js, src/jmtv/trailers.js).
+// Előzetesek és háttérképek a TMDB-ből (src/core/trailers.js), a két oldal valódi beállításaival (src/filmi/trailers.js, src/jmtv/trailers.js).
 // A TMDB válaszai kitaláltak; a YouTube-lejátszót itt nem indítjuk el.
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict');
@@ -42,8 +42,8 @@ function site(name, { key = 'x'.repeat(32), route = tmdb } = {}) {
   return { ...out, xhr, map: st.map, toasts };
 }
 
-test('filmi meta: film – előzetes és háttérkép, gyorsítótárból másodszor kérés nélkül', async () => {
-  const { Trailer, xhr, map } = site('filmi');
+for (const name of ['filmi', 'jmtv']) test(`${name} meta: film – előzetes és háttérkép, gyorsítótárból másodszor kérés nélkül`, async () => {
+  const { Trailer, xhr, map } = site(name);
   const m = await Trailer.meta('tt-film');
   assert.equal(m.k, 'filmtrailer'); assert.equal(m.bd, '/film.jpg');
   assert.equal(xhr.calls.length, 2);
@@ -53,34 +53,45 @@ test('filmi meta: film – előzetes és háttérkép, gyorsítótárból másod
   assert.equal(Trailer.cached('tt-film').bd, '/film.jpg');
 });
 
-test('filmi meta: epizód imdbId-ja – a sorozat háttérképe a /tv/{id}-ből; egyszerre csak egy lekérés', async () => {
-  const { Trailer, xhr } = site('filmi');
+for (const name of ['filmi', 'jmtv']) test(`${name} meta: epizód imdbId-ja – a sorozat háttérképe a /tv/{id}-ből; egyszerre csak egy lekérés`, async () => {
+  const { Trailer, xhr } = site(name);
   const [a, b] = await Promise.all([Trailer.meta('tt-resz'), Trailer.meta('tt-resz')]);
   assert.equal(a, b);
   assert.deepEqual({ k: a.k, bd: a.bd }, { k: null, bd: '/resz.jpg' });
   assert.deepEqual(xhr.calls.map(u => new URL(u).pathname), ['/3/find/tt-resz', '/3/tv/33/videos', '/3/tv/33']);
 });
 
-test('JobbMintATv find: a kulcsot adja, háttérképet nem kér; ismeretlen cím → null, de gyorsítótárazva', async () => {
+test('find: csak a kulcs, ugyanabból a gyorsítótárból; ismeretlen cím → null, de gyorsítótárazva (mindkét oldalon)', async () => {
+  for (const name of ['filmi', 'jmtv']) {
+    const { Trailer, xhr, map } = site(name);
+    assert.equal(await Trailer.find('tt-sor'), 'sorozattrlr');
+    assert.equal(await Trailer.find('tt-nincs'), null);
+    assert.equal(await Trailer.find('tt-nincs'), null);
+    assert.equal((await Trailer.meta('tt-sor')).k, 'sorozattrlr');
+    assert.deepEqual(xhr.calls.map(u => new URL(u).pathname), ['/3/find/tt-sor', '/3/tv/22/videos', '/3/find/tt-nincs'], name);
+    assert.deepEqual(Object.keys(map.get('nf-tr')['tt-sor']).sort(), ['bd', 'k', 't']);
+  }
+});
+
+test('a JobbMintATv régi, háttérkép nélküli gyorsítótár-bejegyzését egyszer újra lekéri', async () => {
   const { Trailer, xhr, map } = site('jmtv');
-  assert.equal(await Trailer.find('tt-sor'), 'sorozattrlr');
-  assert.equal(await Trailer.find('tt-nincs'), null);
-  assert.equal(await Trailer.find('tt-nincs'), null);
-  assert.deepEqual(xhr.calls.map(u => new URL(u).pathname), ['/3/find/tt-sor', '/3/tv/22/videos', '/3/find/tt-nincs']);
-  assert.deepEqual(Object.keys(map.get('nf-tr')['tt-sor']).sort(), ['k', 't']);
+  map.set('nf-tr', { 'tt-film': { k: 'regikulcs00', t: Date.now() } });
+  const m = await Trailer.meta('tt-film');
+  assert.deepEqual({ k: m.k, bd: m.bd }, { k: 'filmtrailer', bd: '/film.jpg' });
+  assert.equal(xhr.calls.length, 2);
 });
 
 test('érvénytelen TMDB-kulcs (401): üzenet és null mindkét oldalon; kulcs nélkül nincs kérés', async () => {
   for (const name of ['filmi', 'jmtv']) {
     const { Trailer, toasts } = site(name, { route: () => null }); // 404 → nem 401: nincs üzenet
-    assert.equal(await (name === 'filmi' ? Trailer.meta('tt-film') : Trailer.find('tt-film')), null);
+    assert.equal(await Trailer.meta('tt-film'), null);
     assert.equal(toasts.length, 0);
     const s401 = site(name, { route: () => null });
     s401.Trailer.req = () => Promise.reject(new Error('HTTP 401'));
-    assert.equal(await (name === 'filmi' ? s401.Trailer.meta('tt-film') : s401.Trailer.find('tt-film')), null);
+    assert.equal(await s401.Trailer.find('tt-film'), null);
     assert.equal(s401.toasts.length, 1, name);
     const nokey = site(name, { key: '' });
-    assert.equal(await (name === 'filmi' ? nokey.Trailer.meta('tt-film') : nokey.Trailer.find('tt-film')), null);
+    assert.equal(await nokey.Trailer.meta('tt-film'), null);
     assert.equal(nokey.xhr.calls.length, 0);
   }
 });

@@ -137,7 +137,6 @@
       document.title = typeName + (activeGs.length ? ' – ' + catNames : '') + ' · JobbMintATv';
     }
 
-    const cap = t => t ? t.charAt(0).toLocaleUpperCase('hu-HU') + t.slice(1) : t;
     function buildBrowseRows(root, st, genres) {
       const first = parseBrowseItems(document);
       if (CFG.hero && first.length) root.append(createHero(first.slice(0, CFG.heroCount).map(i => ({ ...i, row: 'Legfrissebb' })), { badge: () => 'ÚJ', inset: true }));

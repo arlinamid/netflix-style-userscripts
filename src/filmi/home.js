@@ -101,7 +101,6 @@
     }
 
     /* ================= Hero ================= */
-    const TMDB_IMG = (p, size = 'w1280') => p ? `https://image.tmdb.org/t/p/${size}${p}` : '';
     function createHero(items, { badge = i => `TOP ${i + 1}`, inset = false } = {}) {
       const hero = el('section', { id: 'nf-hero', class: inset ? 'nf-hero-inset' : null, 'aria-label': 'Kiemelt' });
       hero.innerHTML = `<div class="nf-hero-bg"></div><div class="nf-hero-bg"></div><div class="nf-hero-poster"></div>

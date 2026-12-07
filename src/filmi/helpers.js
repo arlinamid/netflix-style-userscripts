@@ -41,7 +41,6 @@
     const abs = h => { try { return new URL(h, location.origin).href; } catch (e) { return h; } };
     const vidId = h => +((String(h || '').match(/\/video\/(\d+)/) || [])[1] || 0);
     const isVideoHref = h => !!vidId(h);
-    const cap = t => t ? t.charAt(0).toLocaleUpperCase('hu-HU') + t.slice(1) : t;
     const decodeEnt = s => { if (!s || !/&[#\w]+;/.test(s)) return s || ''; const t = document.createElement('textarea'); t.innerHTML = s; return t.value; };
     const uniqBy = (arr, f) => { const seen = new Set(); return arr.filter(x => { const k = f(x); if (!k || seen.has(k)) return false; seen.add(k); return true; }); };
     const GMget = (k, d) => { try { return typeof GM_getValue === 'function' ? GM_getValue(k, d) : store.get(k, d); } catch (e) { return d; } };

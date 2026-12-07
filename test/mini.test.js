@@ -1,4 +1,5 @@
 // A mini-kártya (src/core/mini.js) a két oldal valódi beállításaival (src/filmi/mini.js, src/jmtv/mini.js), szimulált böngészőben.
+// A két oldalon ugyanúgy működik; csak a kártya alakjából adódó méret és hely, valamint a kártyaadatok (rész, közvetlen lejátszás) oldalfüggők.
 // Az oldal többi része (adatlap, előzetes, lejátszó, folytatás) itt csonk: csak azt nézzük, mit épít és mit hív a mini.
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict');
@@ -18,15 +19,13 @@ function load(site, details, { url = 'https://example.test/', trailer = {} } = {
   const stubs = {
     el, ICON: { play: '<svg></svg>', down: '<svg></svg>' },
     Modal: { open: h => log.push(['modal', h]) },
-    Trailer: { auto: () => true, ready: () => true, meta: async id => (log.push(['meta', id]), trailer.meta), find: async id => (log.push(['find', id]), trailer.find) },
+    Trailer: { auto: () => true, ready: () => true, meta: async id => (log.push(['meta', id]), trailer.meta) },
     Player: { cur: null, stop: () => log.push(['stop']), muteButton: () => w.document.createElement('button'), mount: (host, k) => log.push(['mount', k]) },
     Watch: { resume: () => ({ href: '/folytat', label: 'Folytatás: É1:R3' }) },
     loadDetails: async h => (log.push(['load', new URL(h).pathname]), details),
-    CARD_SEL: '#nf-rows .nf-card, #nf-search .nf-card, #nf-browse .nf-card, #nf-modal .nf-card, #nf-vdetail .nf-card',
     isVideoHref: h => /\/video\//.test(h), isDetailHref: h => /\/online\/[^/?#]+\/?$/.test(new URL(h, w.location.origin).pathname),
-    TMDB_IMG: (p, s) => `https://img.test/${s}${p}`, cap: t => t.charAt(0).toUpperCase() + t.slice(1),
   };
-  const Mini = w.eval('Function')(...Object.keys(stubs), `'use strict';\n${src('core/mini.js')}\n${src(`${site}/mini.js`)}\nreturn Mini;`)(...Object.values(stubs));
+  const Mini = w.eval('Function')(...Object.keys(stubs), `'use strict';\n${src('core/mini.js')}\n${src('core/trailers.js')}\n${src(`${site}/mini.js`)}\nreturn Mini;`)(...Object.values(stubs));
   return { w, d: w.document, Mini, log };
 }
 
@@ -62,7 +61,7 @@ test('filmi: méret, hely, meta, folytatás, háttérkép és előzetes', async 
   assert.equal(box.querySelector('.nf-mi-m').textContent, 'IMDb 7.516+2021HD');
   assert.equal(box.querySelector('.nf-mi-g').textContent, 'Dráma•Krimi•Vígjáték');
   assert.equal(box.querySelector('.nf-solid-w').getAttribute('href'), '/folytat');
-  assert.equal(img.style.backgroundImage, 'url("https://img.test/w780/bd.jpg")');
+  assert.equal(img.style.backgroundImage, 'url("https://image.tmdb.org/t/p/w780/bd.jpg")');
   assert.ok(!img.classList.contains('nf-poster-mode'));
   await wait(250);
   assert.deepEqual(log.filter(l => l[0] === 'mount'), [['mount', 'yt123']]);
@@ -76,6 +75,7 @@ test('filmi: közvetlen lejátszású kártya – kiemelt felirat, nincs folytat
   const c = card(d, { href: 'https://filmi.hu/video/2', label: 'Sorozat, 1. évad 3. rész', title: 'Sorozat', play: true });
   Mini.show(c);
   const box = d.getElementById('nf-mini');
+  assert.equal(box.querySelector('.nf-mi-m strong').textContent, '1. évad 3. rész'); // már a betöltés előtt
   await wait(0);
   assert.equal(box.querySelector('.nf-mi-m strong').textContent, '1. évad 3. rész');
   assert.equal(box.querySelector('.nf-mi-t').textContent, 'A sorozat teljes címe');
@@ -86,8 +86,8 @@ test('filmi: közvetlen lejátszású kártya – kiemelt felirat, nincs folytat
   assert.deepEqual(log.filter(l => l[0] === 'modal'), []);
 });
 
-test('filmi: keresés közben csak a találatok fölött nyílik, a megnyitott adatlapon egyáltalán nem', async () => {
-  const { d, Mini, log } = load('filmi', FILM);
+for (const site of ['filmi', 'jmtv']) test(`${site}: keresés közben csak a találatok fölött nyílik, a megnyitott adatlapon egyáltalán nem`, async () => {
+  const { d, Mini, log } = load(site, FILM);
   Mini.init();
   d.documentElement.classList.add('nf-searching');
   Mini.show(card(d, { href: 'https://filmi.hu/video/3', label: 'Sor', title: 'Sor' }));
@@ -119,29 +119,29 @@ test('filmi: rámutatásra előtölt, 450 ms múlva nyílik, egérkivitelre nem'
   assert.equal(d.getElementById('nf-mini').hidden, true);
 });
 
-test('JobbMintATv: rész-kártya – É:R felirat azonnal, nincs Részletek gomb, előzetes a find-dal', async () => {
-  const { d, Mini, log } = load('jmtv', SERIES, { url: 'https://jobbmintatv.pro/', trailer: { find: 'yt9' } });
+test('JobbMintATv: rész-kártya – É:R felirat, nincs Részletek gomb; háttérkép, előzetes, teljes cím és nagybetűs műfaj, mint a filmin', async () => {
+  const { d, Mini, log } = load('jmtv', SERIES, { url: 'https://jobbmintatv.pro/', trailer: { meta: { k: 'yt9', bd: '/sor.jpg' } } });
   Mini.init();
   const c = card(d, { href: 'https://jobbmintatv.pro/online/sorozat/2_evad/5_resz', label: 'Sorozat, valami', title: 'Sorozat' });
   Mini.show(c);
-  const box = d.getElementById('nf-mini');
-  assert.equal(box.style.width, '300px'); // 200·1,5
+  const box = d.getElementById('nf-mini'), img = box.querySelector('.nf-mi-img');
+  assert.equal(box.style.width, '300px'); // fekvő kép: 200·1,5
   assert.equal(box.querySelector('.nf-mi-m').textContent, 'É2:R5');
   assert.ok(!box.querySelector('.nf-mi-x'));
-  assert.ok(!box.querySelector('.nf-mi-img').classList.contains('nf-poster-mode'));
+  assert.ok(!img.classList.contains('nf-poster-mode'));
   await wait(0);
   assert.equal(box.querySelector('.nf-mi-m strong').textContent, 'É2:R5');
-  assert.equal(box.querySelector('.nf-mi-t').textContent, 'Sorozat'); // a címet nem cseréli
-  assert.equal(box.querySelector('.nf-mi-g').textContent, 'dráma•krimi•vígjáték'); // nagybetűsítés nélkül
+  assert.equal(box.querySelector('.nf-mi-t').textContent, 'A sorozat teljes címe');
+  assert.equal(box.querySelector('.nf-mi-g').textContent, 'Dráma•Krimi•Vígjáték');
+  assert.equal(img.style.backgroundImage, 'url("https://image.tmdb.org/t/p/w780/sor.jpg")');
   assert.equal(box.querySelector('.nf-solid-w').getAttribute('href'), 'https://jobbmintatv.pro/online/sorozat/2_evad/5_resz');
   await wait(250);
-  assert.deepEqual(log.filter(l => l[0] === 'find' || l[0] === 'mount'), [['find', 'tt1'], ['mount', 'yt9']]);
+  assert.deepEqual(log.filter(l => l[0] === 'meta' || l[0] === 'mount'), [['meta', 'tt1'], ['mount', 'yt9']]);
 });
 
 test('JobbMintATv: adatlap-kártya – Részletek gomb, folytatás, a képre kattintás az adatlapot nyitja; a teteje 16:9-ből', async () => {
   const { d, Mini, log } = load('jmtv', FILM, { url: 'https://jobbmintatv.pro/' });
   Mini.init();
-  d.documentElement.classList.add('nf-searching'); // a JobbMintATv-n ez nem tiltja
   const c = card(d, { href: 'https://jobbmintatv.pro/online/film', label: 'Film, 2021', title: 'Film' });
   Mini.show(c);
   const box = d.getElementById('nf-mini');

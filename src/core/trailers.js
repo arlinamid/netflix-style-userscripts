@@ -1,9 +1,11 @@
   /* ================= Előzetesek: TMDB → YouTube – közös váz =================
-     createTrailer(o)   a Trailer objektum alapja: kulcs, be/ki, TMDB-kérés, gyorsítótár, egy kérés imdbId-nként.
-                        Az oldal saját keresőjét (filmi: meta, JobbMintATv: find) az o.methods adja.
+     createTrailer(o)   a Trailer objektum: kulcs, be/ki, TMDB-kérés, gyorsítótár, egy kérés imdbId-nként;
+                        meta(imdbId) → { k: YouTube-kulcs, bd: háttérkép }, find(imdbId) → csak a kulcs.
        o.get / o.set    tárolás (GMget / GMset), o.cfg az oldal CFG-je, o.toast az oldal üzenetsávja, o.nf az NF
      bestTrailer(list)  a TMDB /videos találataiból a legjobb YouTube-előzetes kulcsa (magyar, Trailer, hivatalos, friss), vagy null
      createYtPlayer(o)  a hangtalan YouTube-előzetes lejátszója (egyszerre egy); o.anchor: ez elé kerül a videó a gazdaelemben */
+  const TMDB_IMG = (p, size = 'w1280') => p ? `https://image.tmdb.org/t/p/${size}${p}` : '';
+
   function bestTrailer(results) {
     const score = x => (x.iso_639_1 === 'hu' ? 100 : 0) + (x.type === 'Trailer' ? 40 : x.type === 'Teaser' ? 20 : 0) + (x.official ? 10 : 0) + (Date.parse(x.published_at) || 0) / 1e13;
     const best = (results || []).filter(x => x.site === 'YouTube' && /^[\w-]{11}$/.test(x.key) && /Trailer|Teaser/.test(x.type)).sort((a, b) => score(b) - score(a))[0];
@@ -31,10 +33,12 @@
       pending: new Map(),
       // a cím előzetesének kulcsa a /find után kapott ['tv'|'movie', id] alapján
       async videoKey(t) { return bestTrailer((await this.req(`/${t[0]}/${t[1]}/videos?include_video_language=hu,en,null`)).results); },
-      // a gyorsítótárból: a találat, ha még friss (van kulcs vagy háttérkép: 60 nap, különben 7)
-      hit(imdbId) {
+      // a gyorsítótárból: a találat, ha még friss (van kulcs vagy háttérkép: 60 nap, különben 7).
+      // A háttérkép nélküli régi bejegyzés (a JobbMintATv korábban csak a kulcsot mentette) elavultnak számít.
+      cached(imdbId) {
+        if (!imdbId || !this.ready()) return null;
         const hit = (get('nf-tr', {}) || {})[imdbId];
-        return hit && Date.now() - hit.t < ((hit.k || hit.bd) ? 60 : 7) * 864e5 ? hit : null;
+        return hit && 'bd' in hit && Date.now() - hit.t < ((hit.k || hit.bd) ? 60 : 7) * 864e5 ? hit : null;
       },
       // mentés a gyorsítótárba (a legrégebbiek törlésével legfeljebb max darab); a mentett bejegyzést adja vissza
       save(imdbId, entry, max) {
@@ -50,8 +54,25 @@
           .finally(() => this.pending.delete(imdbId));
         this.pending.set(imdbId, pr); return pr;
       },
+      // { k: YouTube-kulcs vagy null, bd: háttérkép útvonala vagy null }
+      meta(imdbId) {
+        if (!this.ready() || !imdbId) return Promise.resolve(null);
+        const hit = this.cached(imdbId); if (hit) return Promise.resolve(hit);
+        return this.once(imdbId, async () => {
+          const f = await this.req(`/find/${imdbId}?external_source=imdb_id`);
+          const tv = (f.tv_results || [])[0], mv = (f.movie_results || [])[0], ep = (f.tv_episode_results || [])[0];
+          const t = tv ? ['tv', tv.id] : mv ? ['movie', mv.id] : ep ? ['tv', ep.show_id] : null;
+          let key = null, bd = (tv || mv || {}).backdrop_path || null;
+          if (t) {
+            key = await this.videoKey(t);
+            if (!bd && ep) { try { const s = await this.req(`/tv/${ep.show_id}`); bd = s.backdrop_path || null; } catch (e) {} }
+          }
+          return this.save(imdbId, { k: key, bd }, 900);
+        });
+      },
+      // csak a YouTube-kulcs vagy null
+      find(imdbId) { return this.meta(imdbId).then(m => m ? m.k : null); },
       askKey() { o.nf.openSettings('tmdb'); },
-      ...o.methods,
     };
   }
 
