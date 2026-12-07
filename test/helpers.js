@@ -28,7 +28,7 @@ function gmXhr(route) {
   return fn;
 }
 
-// a Tampermonkey-fejléc mezői: { '@match': [...], '@version': ['4.10.1'], ... }
+// a Tampermonkey-fejléc mezői: { '@match': [...], '@version': ['4.10.2'], ... }
 function meta(code) {
   const block = code.slice(code.indexOf('// ==UserScript=='), code.indexOf('// ==/UserScript=='));
   const out = {};

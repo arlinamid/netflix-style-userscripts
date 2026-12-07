@@ -2,6 +2,10 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 4.10.2 – 2026-12-07
+- **Biztonság:** a beágyazott lejátszókban (Videa, ok.ru, online források) futó rész a pozíciót csak a filmi.hu-nak vagy a JobbMintATv-nek küldi el, pontosan az ő címükre. Eddig egy ritka beágyazásnál bármelyik oldal megkaphatta, mit és hol nézel. A hasonló nevű idegen oldalakat (pl. filmi.hu.valami.com) sem fogadja el a két oldal egyikeként.
+- **Gyorsabb lejátszás közben:** a lejátszóban a szkript sokkal ritkábban járja be az oldalt a videó után kutatva, saját felirat mellett pedig nem olvassa végig minden másodpercben az oldal szövegét. Gyengébb gépen ez kevesebb processzort és akkumulátort fogyaszt.
+
 ### 4.10.1 – 2026-12-07
 - **JobbMintATv, mini-kártya:** ugyanúgy működik, mint a filmi.hu-n. A kártyakép helyén a TMDB széles háttérképe jelenik meg (TMDB-kulccsal). Sorozatnál a teljes cím látszik, a műfajok nagybetűvel kezdődnek. Keresés közben csak a találatok fölött nyílik meg. A rész jelölése (pl. É7:R2) már a betöltés előtt látszik. A lejátszóoldal adatblokkjának kártyáin is megnyílik.
 - **JobbMintATv, filmoldal:** a lejátszó gombjai (felirat, forrás, kép a képben, adatlap, mozi mód) újra a cím mellett vannak a lejátszó alatt. Eddig az egész adatblokk alá csúsztak.

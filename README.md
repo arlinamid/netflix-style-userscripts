@@ -8,7 +8,7 @@ A szkriptek csak a te böngésződben változtatják meg az oldal kinézetét é
 
 **Telefonon:** **[mobil változat telepítése](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.mobile.user.js)**. Lásd: [Telefonon (mobil változat)](#telefonon-mobil-változat).
 
-[`netflix-style.user.js`](netflix-style.user.js) · verzió 4.10.1 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
+[`netflix-style.user.js`](netflix-style.user.js) · verzió 4.10.2 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
 
 > **Korábban a két külön szkriptet használtad?** Lásd: [Átállás a külön szkriptekről](#átállás-a-külön-szkriptekről).
 
@@ -345,6 +345,7 @@ npm test             # tesztek
   - a szereplőkeresés: elgépelés, fordított névsorrend, régi magyar színészek (kitalált TMDB-válaszokkal, a valódi kóddal);
   - az online források: a címek formája, és hogy minden forrás szerepel a `@match` sorok között;
   - a mini-kártya és az előzetesek: a közös rész a két oldal valódi beállításaival (szimulált böngészőben, kitalált TMDB-válaszokkal);
+  - a lejátszó-ügynök: a pozíciót csak a két oldal pontos originjére küldi (soha nem `'*'` címzéssel), és ritkán járja be a DOM-ot;
   - füstteszt: a teljes szkript (asztali és mobil) lefut egy szimulált böngészőben (jsdom) a két oldal címén, hiba nélkül; a JobbMintATv egy filmoldalán a lejátszó gombsora a címsorba kerül.
 - **CI:** a GitHub Actions minden pushnál és pull requestnél lefuttatja az ellenőrzést (`npm run check`) és a teszteket, Node 22-vel és 24-gyel.
 
