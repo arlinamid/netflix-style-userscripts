@@ -2,7 +2,7 @@
   // ha az asztali és a mobil változat is telepítve van, csak az elsőként induló fut (különben minden kétszer épülne fel)
   if (document.documentElement.hasAttribute('data-nf-run')) return;
   document.documentElement.setAttribute('data-nf-run', MOBILE ? 'mobil' : 'asztali');
-  const FILMI_RE = /(^|\.)filmi\.hu$/, JMTV_RE = /(^|\.)jobbmintatv\.pro$/, ANC_RE = /filmi\.hu|jobbmintatv\.pro/;
+  const FILMI_RE = /(^|\.)filmi\.hu$/, JMTV_RE = /(^|\.)jobbmintatv\.pro$/;
   let SITE = FILMI_RE.test(location.hostname) ? 'filmi' : JMTV_RE.test(location.hostname) ? 'jmtv' : null;
 
   /* ================= Átirányítás a videa.hu-ra (beágyazás letiltva) =================

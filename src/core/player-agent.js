@@ -3,11 +3,15 @@
      2 másodpercenként elküldi a pozíciót a beágyazó oldalnak, és végrehajtja a tekerési parancsot. */
   if (!SITE) {
     if (window.top === window) return;
+    // a két oldal originje, vagy null (a hostnévre pontosan illeszt: a filmi.hu.valami.com nem jó)
+    const siteOrigin = o => { try { const u = new URL(o); return FILMI_RE.test(u.hostname) || JMTV_RE.test(u.hostname) ? u.origin : null; } catch (e) { return null; } };
     const anc = location.ancestorOrigins ? [...location.ancestorOrigins] : [document.referrer];
-    const last = anc[anc.length - 1] || '';
-    const topOrigin = ANC_RE.test(last) ? (() => { try { return new URL(last).origin; } catch (e) { return null; } })() : null;
-    if (!topOrigin && !anc.some(o => ANC_RE.test(o || ''))) return;
-    const target = topOrigin || '*';
+    const topOrigin = siteOrigin(anc[anc.length - 1] || '');
+    if (!topOrigin && !anc.some(siteOrigin)) return;
+    // Az üzenetek a felső ablaknak mennek, és csak akkor, ha az a filmi.hu vagy a JobbMintATv: soha nem '*' címzéssel,
+    // mert akkor egy idegen felső ablak is megkapná, mit és hol nézel. (Ha csak egy közbülső keret a két oldal egyike,
+    // a reklámszűrés és a parancsok fogadása működik, küldeni nem küld.)
+    const target = topOrigin;
     // Médiaklikk: a filmoldal a filmi.hu / JobbMintATv lejátszónézetébe ágyazva (#nf-embed). A videó a player.mediaklikk.hu
     // lejátszójában fut, ami csak mediaklikk.hu-s hivatkozóval indul el, ezért a filmoldal kerül a keretbe, és ebből csak a lejátszó látszik.
     // (a player.mediaklikk.hu-ban a lejátszó-ügynök fut tovább: az küldi a pozíciót a folytatáshoz)
@@ -47,10 +51,20 @@ body *{visibility:hidden!important}
       };
       if (!guard()) { const mo = new MutationObserver(() => { if (guard()) mo.disconnect(); }); mo.observe(document, { childList: true }); }
     }
+    // A fő videó (a leghosszabb, legalább 1 perces; a rövid reklámok kimaradnak). Előbb a sima DOM <video> elemei,
+    // a shadow rootokba csak akkor néz be, ha ott nincs ilyen. Az eredményt megjegyzi: amíg a videó az oldalon van,
+    // 3 másodpercig nem keres újra (videó nélkül 1 másodpercig), így a képkockánként futó felirat sem járja be a DOM-ot.
     const deep = (root, acc) => { root.querySelectorAll('*').forEach(e => { if (e.tagName === 'VIDEO') acc.push(e); if (e.shadowRoot) deep(e.shadowRoot, acc); }); return acc; };
-    const mainVideo = () => deep(document, []).filter(v => isFinite(v.duration) && v.duration > 60).sort((a, b) => b.duration - a.duration)[0] || null;
+    const longest = list => list.filter(v => isFinite(v.duration) && v.duration > 60).sort((a, b) => b.duration - a.duration)[0] || null;
+    let vidCache = null, vidAt = -Infinity;
+    const mainVideo = () => {
+      const now = Date.now();
+      if (vidCache ? vidCache.isConnected && now - vidAt < 3000 : now - vidAt < 1000) return vidCache;
+      vidCache = longest([...document.querySelectorAll('video')]) || longest(deep(document, [])); vidAt = now;
+      return vidCache;
+    };
     let pending = null, tol = 15, tries = 0, lastSent = 0, guardT = null, guardUntil = 0;
-    const send = msg => { try { window.top.postMessage({ nfAgent: 1, host: location.host, ...msg }, target); } catch (e) {} };
+    const send = msg => { if (!target) return; try { window.top.postMessage({ nfAgent: 1, host: location.host, ...msg }, target); } catch (e) {} };
     // Videa: „csak a videa.hu-n nézhető” hiba. A hibapanel gombja a videó videa.hu-s oldalát nyitná meg; a címet egy rövid
     // oldal-kontextusú szkript olvassa ki (a gomb kattintásakor hívott window.open-t egy pillanatra elfogja), és a beágyazó oldal kapja meg.
     let noembed = 0;
@@ -79,8 +93,7 @@ body *{visibility:hidden!important}
       return subBox;
     };
     const cueAt = t => { const c = subs.cues; let lo = 0, hi = c.length - 1, f = -1; while (lo <= hi) { const mid = (lo + hi) >> 1; if (c[mid][0] + subs.off <= t) { f = mid; lo = mid + 1; } else hi = mid - 1; } return f >= 0 && t < c[f][1] + subs.off ? c[f][2] : ''; };
-    function subTick() {
-      const v = mainVideo();
+    function subTick(v) {
       if (!subs) { if (subBox) subBox.style.display = 'none'; if (subTrack) subTrack.mode = 'disabled'; return; }
       if (v && v !== subVideo) {
         subVideo = v;
@@ -96,17 +109,20 @@ body *{visibility:hidden!important}
     // 1) a videó többi szövegsávja kikapcsolva (ebből rajzol a natív felirat és sok lejátszó is), 2) az ismert lejátszók feliratrétege
     // elrejtve, 3) ami még marad: a videó fölötti elem, aminek a szövege épp a mi feliratunk
     const OWN_SUBS = '.jw-captions,.jw-text-track-container,.plyr__captions,.vjs-text-track-display,.art-subtitle,.shaka-text-container,.vds-captions,media-captions,[data-media-captions],.dplayer-subtitle,.xgplayer-subtitles,.fp-captions,.fluid_subtitles_container,.clappr-subtitle,.op-player__captions';
-    const ownOff = new Map(), ownHid = new Set(); let ownCss = null;
+    const ownOff = new Map(), ownHid = new Set(); let ownCss = null, ownCue = '', ownPass = 0;
     const norm = t => String(t || '').replace(/<[^>]+>/g, '').replace(/\s+/g, '').toLowerCase(); // szóközök nélkül: a sortörés (<br>) a szövegből kimarad
     function ownSubs(v) {
       const on = !!subs, root = document.documentElement; if (!root) return;
       if (on && !ownCss) { ownCss = document.createElement('style'); ownCss.textContent = `html.nf-subs-on :is(${OWN_SUBS}){display:none!important}`; (document.head || root).append(ownCss); }
       root.classList.toggle('nf-subs-on', on);
-      if (!on) { ownOff.forEach((m, t) => { try { t.mode = m; } catch (e) {} }); ownOff.clear(); ownHid.forEach(e => e.style.removeProperty('visibility')); ownHid.clear(); return; }
+      if (!on) { ownOff.forEach((m, t) => { try { t.mode = m; } catch (e) {} }); ownOff.clear(); ownHid.forEach(e => e.style.removeProperty('visibility')); ownHid.clear(); ownCue = ''; return; }
       if (!v) return;
       for (const t of v.textTracks || []) if (t !== subTrack && t.mode !== 'disabled') { if (!ownOff.has(t)) ownOff.set(t, t.mode); try { t.mode = 'disabled'; } catch (e) {} }
       if (!v.__nfOwn && v.textTracks) { v.__nfOwn = 1; const re = () => { if (subs) ownSubs(v); }; v.textTracks.addEventListener('change', re); v.textTracks.addEventListener('addtrack', re); }
       const cur = norm(cueAt(v.currentTime || 0)); if (cur.length < 5 || !document.body) return;
+      // az oldal szövegét feliratsoronként csak kétszer nézi át (most és a következő másodpercben, ha a lejátszó később rajzol), nem minden másodpercben
+      if (cur === ownCue && ++ownPass > 1) return;
+      if (cur !== ownCue) { ownCue = cur; ownPass = 0; }
       const r = v.getBoundingClientRect(), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let n = w.nextNode(), k = 0; n && k < 4000; n = w.nextNode(), k++) {
         const s = norm(n.nodeValue); if (s.length < 3 || !cur.includes(s)) continue;
@@ -130,8 +146,9 @@ body *{visibility:hidden!important}
     })();
     setInterval(() => {
       checkNoembed();
-      if (subs) { subTick(); ownSubs(subVideo || mainVideo()); }
-      const v = mainVideo(); if (!v) return;
+      const v = mainVideo();
+      if (subs) { subTick(v); ownSubs(subVideo || v); }
+      if (!v) return;
       if (pending != null && v.readyState >= 1) {
         if (Math.abs(v.currentTime - pending) > tol) { try { v.currentTime = pending; } catch (e) {} tries++; }
         if (Math.abs(v.currentTime - pending) <= tol || tries > 4) { send({ kind: 'seeked', t: v.currentTime }); guardT = pending; guardUntil = Date.now() + 30000; pending = null; tries = 0; }
@@ -145,7 +162,7 @@ body *{visibility:hidden!important}
       if (!(FILMI_RE.test(h) || JMTV_RE.test(h))) return; // csak a két oldal küldhet parancsot (a kép a képben ablak is a lap saját ablakából küld)
       const d = e.data; if (!d || d.nfCmd !== 1) return;
       if (d.cmd === 'seek' && typeof d.t === 'number') { pending = Math.max(0, d.t); tol = d.exact ? 1.5 : 15; tries = 0; if (d.exact) guardT = null; }
-      else if (d.cmd === 'subs') { if (subTrack) { try { subTrack.mode = 'disabled'; } catch (x) {} } subTrack = null; subs = Array.isArray(d.cues) && d.cues.length ? { cues: d.cues, off: +d.off || 0, label: String(d.label || 'Felirat') } : null; subVideo = null; subTick(); ownSubs(mainVideo()); }
+      else if (d.cmd === 'subs') { if (subTrack) { try { subTrack.mode = 'disabled'; } catch (x) {} } subTrack = null; subs = Array.isArray(d.cues) && d.cues.length ? { cues: d.cues, off: +d.off || 0, label: String(d.label || 'Felirat') } : null; subVideo = null; ownCue = ''; const v = mainVideo(); subTick(v); ownSubs(v); }
     });
     return;
   }
