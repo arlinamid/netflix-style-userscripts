@@ -2,6 +2,13 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 4.10.1 – 2026-12-07
+- **JobbMintATv, mini-kártya:** ugyanúgy működik, mint a filmi.hu-n. A kártyakép helyén a TMDB széles háttérképe jelenik meg (TMDB-kulccsal). Sorozatnál a teljes cím látszik, a műfajok nagybetűvel kezdődnek. Keresés közben csak a találatok fölött nyílik meg. A rész jelölése (pl. É7:R2) már a betöltés előtt látszik. A lejátszóoldal adatblokkjának kártyáin is megnyílik.
+- **JobbMintATv, filmoldal:** a lejátszó gombjai (felirat, forrás, kép a képben, adatlap, mozi mód) újra a cím mellett vannak a lejátszó alatt. Eddig az egész adatblokk alá csúsztak.
+- **JobbMintATv, előzetesek:** ha egy cím IMDb-azonosítója egy sorozat részéhez tartozik, a sorozat előzetesét és háttérképét keresi meg, mint a filmi.hu-n. A korábban tárolt, háttérkép nélküli előzetes-adatokat egyszer újra lekéri.
+- A régi, külön filmi.hu- és JobbMintATv-szkriptek kikerültek a repóból. Az oldalankénti leírás most a [`docs/filmi.md`](docs/filmi.md) és a [`docs/jobbmintatv.md`](docs/jobbmintatv.md) fájlban van.
+- Belül: a mini-kártya, az előzetesek és a YouTube-lejátszó kódja a két oldalon közös lett (`src/core/mini.js`, `src/core/trailers.js`), és teszteket kapott.
+
 ### 4.10.0 – 2026-12-07
 - **Mobil változat telefonra:** [`netflix-style.mobile.user.js`](netflix-style.mobile.user.js). Ugyanazok a funkciók, érintéses kezelésre igazítva:
   - **Alsó menüsor:** Kezdőlap, Sorozatok, Filmek, Keresés és Továbbiak. A Továbbiak alatt van a többi menüpont, a Beállítások és a fiók. Gépelés közben és a lejátszónézetben a menüsor eltűnik.
