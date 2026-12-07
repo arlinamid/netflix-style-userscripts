@@ -2,6 +2,11 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 4.9.0 – 2026-12-07
+- A lejátszónézetben (`#nfx=…`, az egyik oldalon sem elérhető címek) TMDB-kulccsal ugyanazok az adatok, mint az oldalak adatlapján. A cím alatt a hossz, a műfajok és a TMDB-pontszám, alatta a szereplősáv fotókkal és szerepekkel, végül az egyéb adatok: rendező, forgatókönyv, zene, bemutató, ország, nyelv.
+- Ajánlók a lejátszónézetben: „Hasonló filmek” (sorozatnál „Hasonló sorozatok és filmek”), és „További címek X szereplésével” a két főszereplőre. Egy szereplőre kattintva az ő címei kerülnek az ajánlók élére. Magyar filmnél a hasonló korú, azonos műfajú magyar filmek jönnek előre. Minden címnél a szkript megnézi, hol érhető el: ezen az oldalon, a másikon, magyar és régi filmnél az ok.ru-n, különben eredeti nyelven, online forrásból. A kártya jelvénye ezt mutatja. A helyeket 7 napig megjegyzi.
+- A TMDB-adatokba bekerült a műfaj és a szereplők azonosítója; a régebben tárolt adatokat a szkript egyszer újra lekéri. Az adatlapok „Egyéb adatok” részében is megjelenik a műfaj.
+
 ### 4.8.1 – 2026-12-07
 - Nem jelenik meg kétszer a felirat. Ha a CC gombbal feliratot választasz, és a lejátszónak is van saját felirata (például az online forrásoknál, eredeti nyelven), a lejátszóé elrejtődik, amíg a miénk látszik. A szkript kikapcsolja a videó többi feliratsávját, elrejti az ismert lejátszók feliratrétegét, és ami ezek után is marad, azt a szövege alapján. A CC kikapcsolásakor a lejátszó felirata visszajön.
 
