@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Netflix-stílus – filmi.hu és JobbMintATv
 // @namespace    https://github.com/arlinamid
-// @version      4.9.0
+// @version      4.9.1
 // @description  Egy szkript két oldalra: a filmi.hu és a JobbMintATv Netflix-szerű felületet kap – forgó kiemelt sáv előzetesekkel, sorok és Top 10, élő kereső, részletek ablak évadválasztóval, mini-kártya, szűrhető böngésző, mozi módos lejátszó, folytatás pontos pozícióval, bevezető átugrása, automatikus következő rész, kép a képben részváltással, eredeti nyelvű lejátszás és felirat.
 // @author       Rózsavölgyi János
 // @homepageURL  https://github.com/arlinamid/netflix-style-userscripts
@@ -706,14 +706,26 @@ a.nf-cm-p:hover .nf-av,button.nf-cm-p:hover .nf-av,button.nf-cm-p:focus-visible 
         const ks = Object.keys(c2); if (ks.length > 1500) ks.sort((a, b) => c2[a].t - c2[b].t).slice(0, ks.length - 1500).forEach(x => delete c2[x]);
         if (gmSet) gmSet(store, c2); return v; });
     };
-    // kire illik a keresés: minden beírt szó egy névrész eleje legyen
+    // kire illik a keresés: minden beírt szó egy névrész eleje legyen, vagy egy betű eltéréssel maga a névrész
+    // (bármilyen sorrendben: „karádi katalin” → Katalin Karády, „steven spilberg” → Steven Spielberg)
+    const near = (a, b) => { if (Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0, d = 0;
+      while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++d > 1) return false;
+        if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } }
+      return d + (a.length - i) + (b.length - j) <= 1; };
     const nameMatch = (q, name) => { const qt = norm(q).split(' ').filter(Boolean), nt = norm(name).split(' ').filter(Boolean);
-      return qt.length > 0 && qt.every(w => nt.some(n => n.startsWith(w))); };
+      return qt.length > 0 && qt.every(w => nt.some(n => n.startsWith(w) || (w.length >= 4 && near(w, n)))); };
     function findPeople(q) {
       if (!key() || norm(q).replace(/ /g, '').length < 3) return Promise.resolve([]);
       const k = norm(q); if (memP.has(k)) return memP.get(k);
       const pr = tmdbReq('/search/person?language=hu-HU&include_adult=false&query=' + encodeURIComponent(q))
-        .then(r => (r.results || []).filter(p => p.name && nameMatch(q, p.name) && (p.popularity || 0) >= 1.5 && /^(Acting|Directing|Writing|Creator|Production)$/.test(p.known_for_department || ''))
+        // egy szónál (ami lehet cím is) csak az ismertebbek, vagy akinek a teljes vezetékneve az; teljes névnél a kevésbé ismertek is (pl. régi magyar színészek)
+        .then(r => { const nq = norm(q), multi = nq.split(' ').length > 1, seen = new Set();
+          const all = (r.results || []).filter(p => p.name && nameMatch(q, p.name) && /^(Acting|Directing|Writing|Creator|Production)$/.test(p.known_for_department || ''));
+          // (a régi magyar színészek TMDB-népszerűsége 0,1 körüli, de több ismert munkájuk van: Kabos Gyula, Latabár Kálmán)
+          const pop = p => p.popularity || 0, works = p => (p.known_for || []).length, known = all.filter(p => pop(p) >= 1.5);
+          return (multi ? all.filter(p => pop(p) >= 0.1 || works(p) >= 2) : known.length || nq.length < 5 ? known : all.filter(p => (pop(p) >= 0.3 || works(p) >= 3) && norm(p.name).split(' ').includes(nq)))
+            .filter(p => { const k = norm(p.name).split(' ').sort().join(' '); if (seen.has(k)) return false; seen.add(k); return true; }); })
+        .then(list => list
           .slice(0, 5).map(p => ({ id: p.id, name: p.name, img: p.profile_path || '', dept: p.known_for_department,
             known: (p.known_for || []).map(x => x.title || x.name).filter(Boolean).slice(0, 2) })))
         .catch(() => []);

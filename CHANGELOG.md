@@ -2,6 +2,10 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 4.9.1 – 2026-12-07
+- A keresőben a szereplők és rendezők elgépelve és fordított névsorrendben is megtalálhatók: „katalin karádi” → Karády Katalin, „steven spilberg” → Steven Spielberg. Egy névrésznél egy betű eltérés is elég.
+- A régi magyar színészek is előjönnek (Karády Katalin, Jávor Pál, Kabos Gyula, Latabár Kálmán). A TMDB-ben kicsi a népszerűségük, ezért eddig kimaradtak. Teljes névnél most elég, ha van néhány ismert munkájuk, csak vezetéknévnél („latabár”, „kabos”) pedig akkor jönnek, ha ismertebb névrokon nincs.
+
 ### 4.9.0 – 2026-12-07
 - A lejátszónézetben (`#nfx=…`, az egyik oldalon sem elérhető címek) TMDB-kulccsal ugyanazok az adatok, mint az oldalak adatlapján. A cím alatt a hossz, a műfajok és a TMDB-pontszám, alatta a szereplősáv fotókkal és szerepekkel, végül az egyéb adatok: rendező, forgatókönyv, zene, bemutató, ország, nyelv.
 - Ajánlók a lejátszónézetben: „Hasonló filmek” (sorozatnál „Hasonló sorozatok és filmek”), és „További címek X szereplésével” a két főszereplőre. Egy szereplőre kattintva az ő címei kerülnek az ajánlók élére. Magyar filmnél a hasonló korú, azonos műfajú magyar filmek jönnek előre. Minden címnél a szkript megnézi, hol érhető el: ezen az oldalon, a másikon, magyar és régi filmnél az ok.ru-n, különben eredeti nyelven, online forrásból. A kártya jelvénye ezt mutatja. A helyeket 7 napig megjegyzi.
