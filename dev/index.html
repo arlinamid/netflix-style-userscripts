@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><title>netflix-style · fejlesztői teszt</title>
+<style>
+body{margin:0;background:#141414;color:#fff;font-family:Inter,system-ui,sans-serif;padding:20px 40px}
+form{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:20px}label{display:grid;gap:4px;font-size:12px;color:#aaa}
+input,select,button{font:14px Inter,system-ui,sans-serif;padding:6px 8px;background:#222;color:#fff;border:1px solid #444;border-radius:4px}
+#env{font-size:13px;color:#aaa;margin-bottom:14px}#env b{color:#fff}
+.nf-eplist{list-style:none;padding:0;margin:0}.nf-epi{display:grid;grid-template-columns:50px 150px 1fr auto;gap:16px;align-items:center;padding:10px;color:#fff;text-decoration:none;border-bottom:1px solid #333}
+.nf-ep-n{font-size:22px;color:#ccc;text-align:center}.nf-ep-th{position:relative;aspect-ratio:16/9;background:#2a2a2a;border-radius:4px;overflow:hidden}.nf-ep-th img{width:100%;height:100%;object-fit:cover}.nf-ep-th>span:last-child{display:none}
+.nf-ep-t{font-weight:700}.nf-ep-s{font-size:13px;color:#aaa;margin-top:3px}.nf-ep-badge{font:700 11px Inter,sans-serif;background:#e50914;padding:3px 7px;border-radius:3px}
+.nf-eps-empty{color:#999;padding:20px 0}
+</style></head>
+<body>
+<div id="env">TMDB: …</div>
+<!-- Hiányzó részek: az „oldal” itt csak a megadott évadokat és részeket ismeri, a többit az Ext.addGaps / addSeasons tölti ki -->
+<form id="f">
+  <label>Oldal <select name="site"><option value="jmtv">JobbMintATv (másik: filmi.hu)</option><option value="filmi">filmi.hu (másik: JobbMintATv)</option></select></label>
+  <label>IMDb <input name="imdb" value="tt0106179" size="10"></label>
+  <label>Cím <input name="title" value="X-akták"></label>
+  <label>Eredeti cím <input name="orig" value="The X Files"></label>
+  <label>Itt lévő évadok <input name="seasons" value="1-9" size="6"></label>
+  <label>Itt hiányzó részek (évad:részek) <input name="drop" value="1:3,5" size="10"></label>
+  <button>Betöltés</button>
+</form>
+<h2>Részek <select id="sel"></select></h2>
+<ol class="nf-eplist" id="list"></ol>
+<script>
+(async () => {
+  const p = new URLSearchParams(location.search), f = document.getElementById('f');
+  [...f.elements].forEach(x => { if (x.name && p.has(x.name)) x.value = p.get(x.name); });
+  window.NF_SITE = f.site.value;
+  window.NF_TMDB = (await fetch('/env').then(r => r.json()).catch(() => ({}))).tmdb;
+  document.getElementById('env').innerHTML = window.NF_TMDB ? 'TMDB: <b>kulccsal</b> (a szerver teszi a kérésekhez)' : 'TMDB: <b>nincs kulcs</b>, csak a Wikipédia-ág fut';
+  await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'app.js'; s.onload = res; s.onerror = rej; document.body.append(s); });
+  const range = t => t.split(',').flatMap(x => { const [a, b] = x.split('-').map(Number); return b ? Array.from({ length: b - a + 1 }, (_, i) => a + i) : a ? [a] : []; });
+  const drop = new Map(f.drop.value.split(/\s+/).filter(Boolean).map(x => { const [s, e] = x.split(':'); return [+s, new Set(range(e || ''))]; }));
+  const d = { imdbId: f.imdb.value.trim(), title: f.title.value.trim(), orig: f.orig.value.trim(), year: '', img: '', seasons: range(f.seasons.value).map(n => ({ n })) };
+  const sel = document.getElementById('sel'), list = document.getElementById('list');
+  d.seasons.forEach(x => sel.append(new Option(x.n + '. évad', x.n)));
+  // az „itt lévő” részek: az évad 1–24. része, a kihagyottak nélkül
+  const load = n => {
+    const here = d.seasons.some(x => x.n === n) ? Array.from({ length: 24 }, (_, i) => i + 1).filter(e => !(drop.get(n) || new Set()).has(e)) : [];
+    list.innerHTML = here.length ? here.map(e => `<li data-ep="${e}"><a class="nf-epi" href="#itt-${n}-${e}"><span class="nf-ep-n">${e}</span><div class="nf-ep-th"></div><div><div class="nf-ep-t">${e}. rész</div><div class="nf-ep-s">${d.title} · ${n}. évad · itt</div></div><span></span></a></li>`).join('')
+      : '<li class="nf-eps-empty">Részek keresése máshol…</li>';
+    Ext.addGaps(list, d, n, '');
+  };
+  sel.onchange = () => load(+sel.value);
+  Ext.addSeasons(sel, d, () => {});
+  load(d.seasons[0] ? d.seasons[0].n : 1);
+})();
+</script>
+</body></html>

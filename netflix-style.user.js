@@ -1,14 +1,14 @@
 // ==UserScript==
 // @name         Netflix-stílus – filmi.hu és JobbMintATv
 // @namespace    https://github.com/arlinamid
-// @version      4.3.1
+// @version      4.5.0
 // @description  Egy szkript két oldalra: a filmi.hu és a JobbMintATv Netflix-szerű felületet kap – forgó kiemelt sáv előzetesekkel, sorok és Top 10, élő kereső, részletek ablak évadválasztóval, mini-kártya, szűrhető böngésző, mozi módos lejátszó, folytatás pontos pozícióval, bevezető átugrása, automatikus következő rész, kép a képben részváltással, eredeti nyelvű lejátszás és felirat.
 // @author       Rózsavölgyi János
 // @homepageURL  https://github.com/arlinamid/netflix-style-userscripts
 // @supportURL   https://github.com/arlinamid/netflix-style-userscripts/issues
 // @updateURL    https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.user.js
 // @downloadURL  https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.user.js
-// @license      MIT
+// @license      PolyForm-Noncommercial-1.0.0
 // @match        https://filmi.hu/*
 // @match        https://www.filmi.hu/*
 // @match        https://jobbmintatv.pro/*
@@ -938,6 +938,10 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
     const PLAYER_RE = /videa\.hu|ok\.ru|indavideo|videopark|youtube|vkvideo|vk\.com|dailymotion|streamtape|voe\.sx|mixdrop|dood/i;
     const srcKey = src => { try { const u = new URL(src, location.href); const v = u.searchParams.get('v') || u.searchParams.get('f') || u.searchParams.get('id') || u.pathname; return u.hostname.replace(/^www\./, '') + '|' + v; } catch (e) { return String(src || ''); } };
     const hostOf = src => { try { return new URL(src, location.href).hostname.replace(/^(www|embed)\./, ''); } catch (e) { return ''; } };
+    // a sorozat adatlapja részenként ugyanaz (a hiányzó részek keresésénél sokszor kell): egyszer töltjük le (a legutóbbi 30 oldal marad meg)
+    const PMEM = new Map();
+    const pageOnce = (u, cp1250) => { if (!PMEM.has(u)) { const pr = gmFetch(u, cp1250); PMEM.set(u, pr); pr.then(x => { if (!x) PMEM.delete(u); });
+        if (PMEM.size > 30) PMEM.delete(PMEM.keys().next().value); } return PMEM.get(u); };
     // A kereső címmel ad jelölteket. Az azonosságot az adatlap IMDb-hivatkozása igazolja.
     const identities = new Map();
     function candidateId(item) {
@@ -951,7 +955,7 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
       }
       const key = url.href;
       if (!identities.has(key)) {
-        const request = gmFetch(key, jmtv).then(page => {
+        const request = pageOnce(key, jmtv).then(page => {
           const box = page && page.doc.querySelector(jmtv ? '#adatlap_menu' : '.movie-datas');
           const link = box && box.querySelector('a[href*="imdb.com/title/"]');
           return link ? (link.getAttribute('href').match(/imdb\.com\/title\/(tt\d+)\b/i) || [])[1] || '' : '';
@@ -1006,7 +1010,9 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
       }).filter(Boolean);
     }
     // a másik oldal keresője (a keresőhöz: ami itt nincs meg, megvan-e ott)
-    const otherList = q => (SITE === 'filmi' ? jmtvList(q) : filmiList(q)).catch(() => []);
+    const OLIST = new Map();
+    const otherList = q => { const k = String(q || '').toLowerCase().trim(), hit = OLIST.get(k); if (hit && Date.now() - hit.at < 5 * 6e4) return hit.pr;
+      const pr = (SITE === 'filmi' ? jmtvList(q) : filmiList(q)).catch(() => []); OLIST.set(k, { at: Date.now(), pr }); return pr; };
     async function onJmtv(i) {
       const m = await otherTitle(i); if (!m) return null;
       const slug = (m.href.match(/\/online\/([^/]+)/) || [])[1]; if (!slug) return null;
@@ -1017,7 +1023,7 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
     }
     async function onFilmi(i) {
       const m = await otherTitle(i); if (!m) return null;
-      let p = await gmFetch(m.href); if (!p) return null;
+      let p = await pageOnce(m.href); if (!p) return null;
       let url = m.href;
       if (!i.isFilm) {
         const a = p.doc.querySelector(`#reszekAdat a[data-e="${i.s}"][data-p="${i.e}"]`); if (!a) return null;
@@ -1196,7 +1202,7 @@ a.nf-cm-p:hover .nf-av{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 6px 18p
       addEventListener('pagehide', flush);
       document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
     }
-    return { attach, page, otherList, indexTitles };
+    return { attach, page, otherList, indexTitles, findOther };
   })();
 
   /* ================= Média: kép a képben részváltással, eredeti nyelv (111movies), felirat (SubtitleCat) =================
@@ -1583,7 +1589,7 @@ body:hover #nfp-bar,#nfp-bar:focus-within{opacity:1;pointer-events:auto}
       return { close, subs() { subs = H.getSubs(); sendSubs(); } };
     }
 
-    return { controller, Orig, srcFor, parseSrt, walkPost, inTree };
+    return { controller, Orig, srcFor, parseSrt, walkPost, inTree, gtx };
   })();
 
   /* ================= Máshol: ami egyik oldalon sincs meg → 111movies, eredeti nyelven =================
@@ -2033,7 +2039,7 @@ html.nf-mk-open,html.nf-mk-open body{overflow:hidden!important}
       }, 450);
       return sec;
     }
-    return { homeRow, search, titles };
+    return { homeRow, search, titles, wikiList };
   })();
 
   /* ================= ok.ru: felhasználói feltöltések (régi magyar filmek) =================
@@ -2364,6 +2370,7 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
         if (it.tmdb) {
           const d = await Extras.tmdb(`/${it.tv ? 'tv' : 'movie'}/${it.tmdb}?language=hu-HU&append_to_response=external_ids`);
           if (!it.imdb && d.external_ids && d.external_ids.imdb_id) it.imdb = d.external_ids.imdb_id;
+          if (!it.title) it.title = d.title || d.name || ''; if (!it.orig) it.orig = d.original_title || d.original_name || '';
           if (!it.overview) it.overview = d.overview || ''; if (!it.img && d.poster_path) it.img = 'https://image.tmdb.org/t/p/w342' + d.poster_path;
           if (!it.lang) it.lang = d.original_language || ''; if (!it.year) it.year = (d.release_date || d.first_air_date || '').slice(0, 4);
           if (it.tv) it.seasons = (d.seasons || []).filter(x => x.season_number > 0).map(x => ({ n: x.season_number, eps: x.episode_count || 0 }));
@@ -2380,6 +2387,7 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
       if (!it.imdb) it.imdb = p.imdb; if (!it.tmdb) it.tmdb = p.tmdb;
       if (p.okOnly) { it.ok = p.okOnly; if (!it.okv) it.okv = { id: p.okOnly, name: it.title, title: it.title, year: +it.year || 0, dur: 0 };
         if (!it.tmdb && !it.imdb) it = await okEnrich(it); }
+      if (/^(tt)?\d+$/.test(it.title || '')) it.title = ''; // korábban azonosítóként mentett cím: a TMDB adja meg
       it = await tmdbMore(it);
       if (!it.title) it.title = it.orig || (it.okv && it.okv.name) || p.id;
       remember(it);
@@ -2414,6 +2422,11 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
       const paintHead = () => { h1.innerHTML = `${esc(it.title)}<small>${esc([it.orig && nrm(it.orig) !== nrm(it.title) ? it.orig : '', it.year, it.tv ? `${ctx.s}. évad ${ctx.e}. rész` : 'film'].filter(Boolean).join(' · '))}</small>`;
         document.title = it.title + (it.tv ? ` · É${ctx.s} R${ctx.e}` : '') + (okCur && !it.tv ? ' · ok.ru' : ' · eredeti nyelven'); };
       paintHead(); pl.querySelector('.nfx-ov').textContent = it.overview || '';
+      if (it.tv && it.tmdb && Extras.hasKey()) seasonInfo(it.tmdb, ctx.s).then(info => {
+        const x = info[ctx.e]; if (!x || (!x.t && !x.o)) return;
+        const ov = pl.querySelector('.nfx-ov'), b = document.createElement('b'); b.textContent = `${ctx.e}. rész${x.t ? ': ' + x.t : ''}`; b.style.cssText = 'display:block;color:#fff;margin-bottom:4px';
+        ov.replaceChildren(b, x.o || it.overview || ''); if (x.mt) ov.append(Object.assign(document.createElement('i'), { textContent: x.mt === 1 ? ' · gépi fordítás' : ' · angolul', style: 'font-style:normal;color:#7d7d7d' }));
+      });
       const close = () => { flush(); if (history.length > 1 && document.referrer && new URL(document.referrer).origin === location.origin) history.back(); else location.href = location.origin + '/'; };
       pl.querySelector('.nfx-back').onclick = close;
       addEventListener('keydown', ev => { if (ev.key === 'Escape' && !document.querySelector('.nfm-pop') && !document.fullscreenElement) close(); });
@@ -2465,9 +2478,176 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
         btn: (icon, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'nfx-btn'; b.title = label + (label === 'Kép a képben' ? ' (I)' : ''); b.setAttribute('aria-label', label); b.innerHTML = icon; b.onclick = fn; return b; },
         mount: list => tools.append(...list) });
     }
+    /* ---- Adatlap: az itt hiányzó évadok és részek ----
+       A sorozat teljes évad- és részlistája a TMDB-ből (kulcs nélkül a magyar Wikipédia epizódlistájából) jön. Ami ezen az oldalon nincs fent,
+       az halványan bekerül a listába: a másik oldalon keressük (filmi.hu / JobbMintATv), ha ott sincs, a 111movies játssza le, eredeti nyelven. */
+    const SEAS = new Map();
+    function refSeasons(d) {
+      const k = d.imdbId || ''; if (!k) return Promise.resolve(null);
+      if (SEAS.has(k)) return SEAS.get(k);
+      const cache = get('nf-seasons', {}) || {}, hit = cache[k];
+      if (hit && Date.now() - hit.at < 3 * 864e5) { const p = Promise.resolve(hit); SEAS.set(k, p); return p; }
+      const pr = (async () => {
+        let tmdb = 0, list = [], src = '';
+        const titles = {}; // kulcs nélkül: a részek magyar címe a Wikipédiából („évad:rész”)
+        if (Extras.hasKey()) {
+          const m = await Extras.tmdbMeta(k);
+          if (m && m.type === 'tv') {
+            tmdb = m.id;
+            const t = await Extras.tmdb(`/tv/${m.id}`).catch(() => null), last = t && t.last_episode_to_air;
+            list = ((t && t.seasons) || []).filter(x => x.season_number > 0 && x.episode_count > 0 && (!last || x.season_number <= last.season_number))
+              .map(x => ({ n: x.season_number, eps: last && x.season_number === last.season_number ? Math.min(x.episode_count, last.episode_number) : x.episode_count }));
+            if (list.length) src = 'TMDB';
+          }
+        }
+        if (!list.length) {
+          const w = (await Mediaklikk.wikiList(d.title).catch(() => null)) || (d.orig ? await Mediaklikk.wikiList(d.orig).catch(() => null) : null);
+          const by = new Map(); ((w && w.eps) || []).forEach(x => { if (x.s > 0 && x.e > 0) { by.set(x.s, Math.max(by.get(x.s) || 0, x.e)); if (x.t) titles[x.s + ':' + x.e] = x.t; } });
+          list = [...by].sort((a, b) => a[0] - b[0]).map(([n, eps]) => ({ n, eps }));
+          if (list.length) src = 'Wikipédia';
+        }
+        return { at: Date.now(), tmdb, src, seasons: list, titles };
+      })().then(r => { if (r.seasons.length) { const c = get('nf-seasons', {}) || {}; c[k] = r; const ks = Object.keys(c);
+          if (ks.length > 200) ks.sort((a, b) => c[a].at - c[b].at).slice(0, ks.length - 200).forEach(x => delete c[x]); set('nf-seasons', c); }
+        return r; }).catch(() => null);
+      SEAS.set(k, pr); return pr;
+    }
+    const itemOf = (d, ref) => ({ tv: true, imdb: d.imdbId || '', tmdb: (ref && ref.tmdb) || 0, title: d.title, orig: d.orig || '', year: d.year || '',
+      img: d.img ? new URL(d.img, location.href).href : '' });
+    // hol van meg a rész: a másik oldalon (url) vagy csak a 111movies-on
+    const WHERE = new Map();
+    const whereIs = (d, s, e) => { const k = `${d.imdbId}:${s}:${e}`; if (!WHERE.has(k)) WHERE.set(k, Handoff.findOther({ title: d.title, orig: d.orig, imdb: d.imdbId, s, e, isFilm: false }).catch(() => null)); return WHERE.get(k); };
+    /* ---- A részek címe, tartalma és képe (TMDB, magyarul) ----
+       Az évad részei a TMDB-ből jönnek, magyarul. Ahol nincs magyar tartalom, az angolt a Google Fordító fordítja le (jelölve: gépi fordítás);
+       ahol a magyar cím csak „1. epizód”, az eredeti cím marad. Kulcs nélkül a részek magyar címe a Wikipédia epizódlistájából jön, tartalom nélkül. */
+    const EPI = new Map();
+    const PLACE = /^(?:\d+\.?\s*)?(?:epiz[oó]d|r[eé]sz|episode)(?:\s*\d+)?\.?$/i;
+    // több szöveg egy kérésben: a sorok közti üres sor a határ; ha a darabszám nem jön ki, egyenként
+    async function trAll(texts) {
+      const out = new Array(texts.length).fill(''), groups = []; let cur = [], len = 0;
+      texts.forEach((t, i) => { if (cur.length && len + t.length > 1500) { groups.push(cur); cur = []; len = 0; } cur.push(i); len += t.length + 2; });
+      if (cur.length) groups.push(cur);
+      for (const g of groups) {
+        const parts = await Media.gtx(g.map(i => texts[i].replace(/\s*\n+\s*/g, ' ')).join('\n\n')).then(r => r.split(/\n\s*\n/)).catch(() => []);
+        if (parts.length === g.length) g.forEach((i, j) => { out[i] = parts[j].trim(); });
+        else for (const i of g) out[i] = await Media.gtx(texts[i]).catch(() => '');
+      }
+      return out;
+    }
+    // { [rész]: { t: cím, o: tartalom, img: kép, mt: gépi fordítás } }
+    function seasonInfo(tmdb, n) {
+      const k = tmdb + ':' + n; if (EPI.has(k)) return EPI.get(k);
+      const cache = get('nf-epinfo', {}) || {}, hit = cache[k];
+      if (hit && Date.now() - hit.at < 14 * 864e5) { const p = Promise.resolve(hit.eps); EPI.set(k, p); return p; }
+      const pr = (async () => {
+        const hu = await Extras.tmdb(`/tv/${tmdb}/season/${n}?language=hu-HU`);
+        const eps = {}, need = [];
+        (hu.episodes || []).forEach(x => { const t = String(x.name || '').trim(), o = String(x.overview || '').trim();
+          eps[x.episode_number] = { t: PLACE.test(t) ? '' : t, o, img: x.still_path ? 'https://image.tmdb.org/t/p/w300' + x.still_path : '', mt: 0 };
+          if (!o || PLACE.test(t) || !t) need.push(x.episode_number); });
+        if (need.length) {
+          const en = await Extras.tmdb(`/tv/${tmdb}/season/${n}?language=en-US`).catch(() => null);
+          const by = new Map(((en && en.episodes) || []).map(x => [x.episode_number, x]));
+          const todo = [];
+          need.forEach(e => { const x = by.get(e), m = eps[e]; if (!x || !m) return;
+            if (!m.t && x.name && !PLACE.test(x.name)) m.t = x.name;
+            if (!m.o && x.overview) todo.push([e, x.overview]); });
+          const tr = todo.length ? await trAll(todo.map(x => x[1])) : [];
+          todo.forEach(([e, o], i) => { eps[e].o = tr[i] || o; eps[e].mt = tr[i] ? 1 : 2; }); // 2: angolul maradt
+        }
+        return eps;
+      })().then(eps => { const c = get('nf-epinfo', {}) || {}; c[k] = { at: Date.now(), eps }; const ks = Object.keys(c);
+          if (ks.length > 150) ks.sort((a, b) => c[a].at - c[b].at).slice(0, ks.length - 150).forEach(x => delete c[x]); set('nf-epinfo', c); return eps; })
+        .catch(() => { EPI.delete(k); return {}; });
+      EPI.set(k, pr); return pr;
+    }
+    async function epInfo(d, n) {
+      const ref = await refSeasons(d); if (!ref) return {};
+      if (ref.tmdb && Extras.hasKey()) return seasonInfo(ref.tmdb, n);
+      const out = {}; Object.entries(ref.titles || {}).forEach(([k, t]) => { const [s, e] = k.split(':'); if (+s === n) out[e] = { t, o: '', img: '' }; });
+      return out;
+    }
+    const EP_CSS = `.nf-ep-o{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:6px 0 0;font:400 13px/1.45 Inter,system-ui,sans-serif;color:#bcbcbc}
+.nf-ep-o i{font-style:normal;color:#7d7d7d}`;
+    let epCss = false;
+    // a lista sorai (li[data-ep]): cím, tartalom, kép
+    function decorate(list, d, n, live) {
+      if (!epCss) { epCss = true; const st = document.createElement('style'); st.textContent = EP_CSS; (document.head || document.documentElement).append(st); }
+      epInfo(d, n).then(info => {
+        if (!live()) return;
+        list.querySelectorAll('li[data-ep]').forEach(li => {
+          const e = +li.dataset.ep, x = info[e]; if (!x || li.dataset.dec) return; li.dataset.dec = '1';
+          const t = li.querySelector('.nf-ep-t'), sub = li.querySelector('.nf-ep-s');
+          if (x.t && t) t.textContent = `${e === 0 ? 'Különkiadás' : e + '.'} ${x.t}`;
+          if (x.o && sub) { const p = document.createElement('p'); p.className = 'nf-ep-o'; p.title = x.o; p.textContent = x.o;
+            if (x.mt) p.append(Object.assign(document.createElement('i'), { textContent: x.mt === 1 ? ' · gépi fordítás' : ' · angolul' })); sub.after(p); }
+          const th = li.querySelector('.nf-ep-th');
+          if (x.img && th) { let im = th.querySelector('img'); if (!im) { im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; th.prepend(im); }
+            im.style.objectPosition = 'center'; im.src = x.img; }
+        });
+      }).catch(() => {});
+    }
+    const GAP_CSS = `.nf-epi.nf-miss .nf-ep-th img{filter:grayscale(1) brightness(.55)}.nf-epi.nf-miss .nf-ep-t{color:#bdbdbd}
+.nf-ep-badge.nf-gap{background:#3a3a3a;color:#ddd}.nf-ep-badge.nf-gap.nf-o{background:#2b6de5;color:#fff}.nf-ep-badge.nf-gap.nf-x{background:#5b5b5b;color:#fff}`;
+    let gapCss = false;
+    const PLAY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+    // az évadválasztóba az itt nem szereplő évadok („máshol”)
+    function addSeasons(sel, d, onAdd) {
+      refSeasons(d).then(ref => {
+        if (!ref || !sel.isConnected) return;
+        const have = new Set(d.seasons.map(x => x.n)); let n = 0;
+        ref.seasons.filter(x => !have.has(x.n)).forEach(x => {
+          const o = new Option(`${x.n}. évad · máshol`, x.n); o.dataset.gap = '1';
+          const after = [...sel.options].find(p => +p.value > x.n); sel.insertBefore(o, after || null); n++;
+        });
+        if (n && onAdd) onAdd(n);
+      });
+    }
+    // n. évad: a hiányzó részek beillesztése a lista sorai közé (a sorok data-ep = a rész sorszáma)
+    function addGaps(list, d, n, img) {
+      if (!gapCss) { gapCss = true; const st = document.createElement('style'); st.textContent = GAP_CSS; (document.head || document.documentElement).append(st); }
+      const gen = (list._gapGen = (list._gapGen || 0) + 1), live = () => list.isConnected && list._gapGen === gen;
+      decorate(list, d, n, live);
+      const empty = () => { if (!list.querySelector('.nf-epi')) list.replaceChildren(Object.assign(document.createElement('li'), { className: 'nf-eps-empty', textContent: 'Ehhez az évadhoz nem találtam részeket.' })); };
+      return refSeasons(d).then(async ref => {
+        if (!live()) return;
+        const se = ref && ref.seasons.find(x => x.n === n);
+        const have = new Set([...list.querySelectorAll('[data-ep]')].map(x => +x.dataset.ep));
+        const miss = se ? Array.from({ length: se.eps }, (_, i) => i + 1).filter(e => !have.has(e)) : [];
+        if (!miss.length) return empty();
+        list.querySelectorAll('.nf-eps-empty').forEach(x => x.remove());
+        const it = itemOf(d, ref), prog = progAll(), other = OTHER;
+        const rows = miss.map(e => {
+          const href = hrefFor(it, n, e), p = prog[href], pg = p && p.dur ? p.t / p.dur : 0;
+          const li = document.createElement('li'); li.dataset.ep = e;
+          li.innerHTML = `<a class="nf-epi nf-miss" href="${esc(href)}"><span class="nf-ep-n">${e}</span><div class="nf-ep-th">${img ? `<img alt="" loading="lazy" src="${esc(img)}">` : ''}${pg > 0 ? `<span class="nf-prog"><i style="width:${Math.min(100, pg * 100).toFixed(1)}%"></i></span>` : ''}<span>${PLAY_SVG}</span></div>
+            <div><div class="nf-ep-t">${e}. rész</div><div class="nf-ep-s">${esc(d.title)} · ${n}. évad · nincs fent ezen az oldalon</div></div><span class="nf-ep-badge nf-gap">KERESÉS…</span></a>`;
+          const a = li.firstChild, badge = a.lastChild, sub = a.querySelector('.nf-ep-s');
+          let done = null;
+          const settle = o => { done = o || 0; if (o && o.url) { a.href = o.url; badge.textContent = other.toUpperCase(); badge.classList.add('nf-x'); sub.textContent = `${d.title} · ${n}. évad · a ${other}-n`; }
+            else { a.href = href; badge.textContent = '111MOVIES'; badge.classList.add('nf-o'); sub.textContent = `${d.title} · ${n}. évad · eredeti nyelven (111movies)`; } };
+          a.addEventListener('click', ev => {
+            if (done && done.url) return; // a másik oldal része: sima hivatkozás
+            ev.preventDefault();
+            if (done === 0) return open(it, n, e);
+            badge.textContent = 'KERESÉS…';
+            whereIs(d, n, e).then(o => { settle(o); if (o && o.url) location.href = o.url; else open(it, n, e); });
+          });
+          a.setAttribute('aria-label', `${e}. rész, ${n}. évad, nincs fent ezen az oldalon`);
+          const after = [...list.children].find(x => x.dataset.ep && +x.dataset.ep > e);
+          list.insertBefore(li, after || null);
+          return { e, settle };
+        });
+        decorate(list, d, n, live);
+        // a másik oldal ellenőrzése a háttérben, kettesével (évadváltáskor leáll)
+        let i = 0;
+        const worker = async () => { while (i < rows.length && live()) { const r = rows[i++]; r.settle(await whereIs(d, n, r.e)); } };
+        await Promise.all([worker(), worker()]);
+      }).catch(() => { if (live()) empty(); });
+    }
     if (parse(location.hash)) { const go = () => start(); if (document.body) go(); else document.addEventListener('DOMContentLoaded', go, { once: true }); }
     addEventListener('hashchange', () => { if (parse(location.hash)) start(); else if (started) location.reload(); });
-    return { searchBlock, okBlock, okRow, open, lookup };
+    return { searchBlock, okBlock, okRow, open, lookup, addSeasons, addGaps };
   })();
 
   // Mindkét oldal ugyanebben a sorrendben és ugyanazokkal az ikonokkal építi fel a lejátszó vezérlőit.
@@ -3539,25 +3719,27 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
         const wSel = Watch.all()[d.slug];
         let start = (d.cur && d.cur.s) || (wSel && wSel.s) || d.seasons[0].n;
         if (!d.seasons.some(x => x.n === start)) start = d.seasons[0].n;
-        if (d.seasons.length > 1) {
-          const sel = el('select', { class: 'nf-d-select', 'aria-label': 'Évad választása' }, d.seasons.map(x => el('option', { value: x.n, text: x.n + '. évad', selected: x.n === start ? '' : null })));
-          sel.addEventListener('change', () => loadSeason(+sel.value));
-          head.append(sel);
-        } else head.append(el('span', { class: 'nf-tag', text: d.seasons[0].n + '. évad' }));
+        // az évadválasztó egy évadnál is elkészül (rejtve): a máshol meglévő évadok ebbe kerülnek
+        const sel = el('select', { class: 'nf-d-select', 'aria-label': 'Évad választása', hidden: d.seasons.length > 1 ? null : '' }, d.seasons.map(x => el('option', { value: x.n, text: x.n + '. évad', selected: x.n === start ? '' : null })));
+        sel.addEventListener('change', () => loadSeason(+sel.value));
+        const tag = d.seasons.length > 1 ? null : el('span', { class: 'nf-tag', text: d.seasons[0].n + '. évad' });
+        head.append(sel); if (tag) head.append(tag);
+        NF.ext.addSeasons(sel, d, () => { sel.hidden = false; if (tag) tag.remove(); });
         const lastEp = d.episodes[d.episodes.length - 1];
         const loadSeason = n => {
           const eps = d.episodes.filter(e => e.season === n);
-          if (!eps.length) { list.replaceChildren(el('li', { class: 'nf-eps-empty', text: 'Ehhez az évadhoz nem találtam részeket.' })); return; }
+          if (!eps.length) { list.replaceChildren(el('li', { class: 'nf-eps-empty', text: 'Részek keresése máshol…' })); NF.ext.addGaps(list, d, n, d.img); return; }
           list.replaceChildren(...eps.map(e => {
             const isCur = (currentHref && vidId(currentHref) === e.id) || (!currentHref && wSel && vidId(wSel.href) === e.id);
             const pg = Watch.progressOf(e.href);
             const th = el('div', { class: 'nf-ep-th' }, [d.img ? el('img', { alt: '', loading: 'lazy', src: d.img }) : null, pg > 0 ? el('span', { class: 'nf-prog' }, [el('i', { style: `width:${Math.min(100, pg * 100).toFixed(1)}%` })]) : null, el('span', { html: ICON.play })]);
-            return el('li', {}, [el('a', { class: 'nf-epi' + (isCur ? ' nf-cur' : ''), href: e.href, 'aria-current': isCur ? 'true' : null }, [
+            return el('li', { 'data-ep': e.ep }, [el('a', { class: 'nf-epi' + (isCur ? ' nf-cur' : ''), href: e.href, 'aria-current': isCur ? 'true' : null }, [
               el('span', { class: 'nf-ep-n', text: String(e.ep) }), th,
               el('div', {}, [el('div', { class: 'nf-ep-t', text: e.ep === 0 ? 'Különkiadás' : `${e.ep}. rész` }), el('div', { class: 'nf-ep-s', text: `${d.title} · ${n}. évad` + (pg > 0.97 ? ' · megnézve' : '') })]),
               isCur && currentHref ? el('span', { class: 'nf-ep-badge nf-now', text: 'MOST NÉZED' }) : (e === lastEp ? el('span', { class: 'nf-ep-badge', text: 'LEGÚJABB' }) : el('span')),
             ])]);
           }));
+          NF.ext.addGaps(list, d, n, d.img);
         };
         root.append(el('section', { class: 'nf-d-eps', id: page ? 'nf-eps' : null }, [head, list]));
         loadSeason(start);
@@ -5463,25 +5645,31 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
         head.firstChild.style.cssText = 'font:800 24px Inter;margin:0;color:#fff';
         const cur = currentHref.match(/\/(\d+)_evad\//); let start = cur ? +cur[1] : (d.epSeason || d.seasons[0].n);
         if (!d.seasons.some(x => x.n === start)) start = d.seasons[0].n;
-        if (d.seasons.length > 1) {
-          const sel = el('select', { class: 'nf-d-select', 'aria-label': 'Évad választása' }, d.seasons.map(x => el('option', { value: x.n, text: x.n + '. évad', selected: x.n === start ? '' : null })));
-          sel.addEventListener('change', () => loadSeason(+sel.value));
-          head.append(sel);
-        } else head.append(el('span', { class: 'nf-tag', text: d.seasons[0].n + '. évad' }));
+        // az évadválasztó egy évadnál is elkészül (rejtve): a máshol meglévő évadok ebbe kerülnek
+        const sel = el('select', { class: 'nf-d-select', 'aria-label': 'Évad választása', hidden: d.seasons.length > 1 ? null : '' }, d.seasons.map(x => el('option', { value: x.n, text: x.n + '. évad', selected: x.n === start ? '' : null })));
+        sel.addEventListener('change', () => loadSeason(+sel.value));
+        const tag = d.seasons.length > 1 ? null : el('span', { class: 'nf-tag', text: d.seasons[0].n + '. évad' });
+        head.append(sel); if (tag) head.append(tag);
+        NF.ext.addSeasons(sel, d, () => { sel.hidden = false; if (tag) tag.remove(); });
+        const cover = `/borito/sorozat/${d.slug}_mid.jpg`;
+        let lgen = 0;
         const loadSeason = async n => {
+          const my = ++lgen;
           list.replaceChildren(el('li', { class: 'nf-eps-empty', text: 'Részek betöltése…' }));
-          const eps = await seasonEpisodes(d, n);
-          if (!eps.length) { list.replaceChildren(el('li', { class: 'nf-eps-empty', text: 'Ehhez az évadhoz nem találtam részeket.' })); return; }
+          const eps = d.seasons.some(x => x.n === n) ? await seasonEpisodes(d, n) : []; // az itt nem szereplő évadot nem kérjük le
+          if (my !== lgen) return;
+          if (!eps.length) { list.replaceChildren(el('li', { class: 'nf-eps-empty', text: 'Részek keresése máshol…' })); NF.ext.addGaps(list, d, n, cover); return; }
           list.replaceChildren(...eps.map((e, i) => {
             const isCur = currentHref && abs(currentHref).replace(/\/?$/, '/') === e.href.replace(/\/?$/, '/');
             const pg = Watch.progressOf(e.href);
             const th = el('div', { class: 'nf-ep-th' }, [pg > 0 ? el('span', { class: 'nf-prog' }, [el('i', { style: `width:${Math.min(100, pg * 100).toFixed(1)}%` })]) : null, el('img', { alt: '', loading: 'lazy', src: `/borito/sorozat/${d.slug}_mid.jpg` }), el('span', { html: ICON.play })]);
-            return el('li', {}, [el('a', { class: 'nf-epi' + (isCur ? ' nf-cur' : ''), href: e.href, 'aria-current': isCur ? 'true' : null }, [
+            return el('li', { 'data-ep': e.ep }, [el('a', { class: 'nf-epi' + (isCur ? ' nf-cur' : ''), href: e.href, 'aria-current': isCur ? 'true' : null }, [
               el('span', { class: 'nf-ep-n', text: String(e.ep) }), th,
               el('div', {}, [el('div', { class: 'nf-ep-t', text: e.ep === 0 ? 'Különkiadás / pilot' : `${e.ep}. rész` }), el('div', { class: 'nf-ep-s', text: `${d.title} · ${n}. évad` })]),
               i === eps.length - 1 && n === d.seasons[d.seasons.length - 1].n ? el('span', { class: 'nf-ep-badge', text: 'LEGÚJABB' }) : el('span'),
             ])]);
           }));
+          NF.ext.addGaps(list, d, n, cover);
         };
         root.append(el('section', { class: 'nf-d-eps' }, [head, list]));
         loadSeason(start);

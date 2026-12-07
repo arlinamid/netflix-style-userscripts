@@ -8,7 +8,7 @@
 // @supportURL   https://github.com/arlinamid/netflix-style-userscripts/issues
 // @updateURL    https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/filmi/filmi-netflix.user.js
 // @downloadURL  https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/filmi/filmi-netflix.user.js
-// @license      MIT
+// @license      PolyForm-Noncommercial-1.0.0
 // @match        https://filmi.hu/*
 // @match        https://www.filmi.hu/*
 // @run-at       document-start

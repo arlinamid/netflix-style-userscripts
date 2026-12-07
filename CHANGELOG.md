@@ -2,6 +2,15 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 4.5.0 – 2026-12-07
+- A részek címe, tartalma és képe magyarul, a TMDB-ből (TMDB-kulccsal), az adatlap részlistájában és a lejátszó alatti részlistában, a máshonnan elérhető részeknél is. Ahol a TMDB-ben nincs magyar tartalom, az angolt a Google Fordító fordítja le, ezt a sor végén a „gépi fordítás” jelzi. Ahol a magyar cím csak „1. epizód”, az eredeti cím látszik. Kulcs nélkül a részek magyar címe a Wikipédia epizódlistájából jön, tartalom nélkül.
+- A 111movies-lejátszónézetben (`#nfx=tv:…`) a lejátszó alatt az aktuális rész címe és tartalma látszik, nem csak a sorozat leírása.
+- A lejátszónézet közvetlen hivatkozásból megnyitva is a sorozat címét mutatja, nem az IMDb-azonosítót.
+- Fejlesztői tesztoldal (`python dev/serve.py`): a szkript valódi moduljai egy helyi oldalon. A TMDB-kulcsot a `TMDB_API_KEY` környezeti változóból vagy a `.env` fájlból a szerver teszi a kérésekhez.
+
+### 4.4.0 – 2026-12-07
+- Hiányzó évadok és részek az adatlapon. A sorozat teljes évad- és részlistáját a TMDB-ből veszi (kulcs nélkül a magyar Wikipédia „… epizódjainak listája” szócikkéből). Ami ezen az oldalon nincs fent, az halványan bekerül a részek közé, az itt nem szereplő évadok „máshol” jelöléssel az évadválasztóba. A szkript a háttérben megnézi, fent van-e a rész a másik oldalon (filmi.hu ↔ JobbMintATv). Ha igen, oda visz, ha nem, a 111movies lejátszójával játssza le itt, eredeti nyelven. A még le nem adott részek nem jelennek meg.
+
 ### 4.3.1 – 2026-12-06
 - A sorok „Összes ›” linkje újra kattintható mindkét oldalon. A kártyasáv a nagyításhoz hagyott felső helyével eddig rálógott a sor címére, így a kattintás a sávra esett, nem a linkre.
 

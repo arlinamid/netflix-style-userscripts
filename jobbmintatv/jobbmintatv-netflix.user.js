@@ -8,7 +8,7 @@
 // @supportURL   https://github.com/arlinamid/netflix-style-userscripts/issues
 // @updateURL    https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/jobbmintatv/jobbmintatv-netflix.user.js
 // @downloadURL  https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/jobbmintatv/jobbmintatv-netflix.user.js
-// @license      MIT
+// @license      PolyForm-Noncommercial-1.0.0
 // @match        https://jobbmintatv.pro/*
 // @match        https://www.jobbmintatv.pro/*
 // @run-at       document-start

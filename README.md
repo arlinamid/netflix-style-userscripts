@@ -6,7 +6,7 @@ A szkriptek csak a te böngésződben változtatják meg az oldal kinézetét é
 
 ### **[Telepítés egy kattintással](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.user.js)**
 
-[`netflix-style.user.js`](netflix-style.user.js) · verzió 4.3.1 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
+[`netflix-style.user.js`](netflix-style.user.js) · verzió 4.5.0 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
 
 > **Korábban a két külön szkriptet használtad?** Lásd: [Átállás a külön szkriptekről](#átállás-a-külön-szkriptekről).
 
@@ -46,6 +46,8 @@ Mindkét oldalon megvan:
 - **Élő Netflix-kereső**: gépelés közben azonnal mutatja a találatokat rácsban. Javasol műfajokat, és megjegyzi a legutóbbi kereséseidet. Billentyűzettel is kezelhető.
 - **Médiaklikk**: mindkét főoldalon külön sorban láthatók a magyarfilmes katalógus friss retró címei. A kereső a teljes Médiaklikket nézi; egy sorozat egy kártya, ami a lejátszónézetben a részlistával nyílik. A kártyára kattintva a Médiaklikk lejátszója ezen a lapon indul, saját lejátszónézetben. Filmnél a film adatai, sorozatnál az évadválasztó és a többi rész látható. Az évadot és a részszámot a Wikipédia epizódlistájából, kulccsal a TMDB-ből egyezteti. A nézet ugyanúgy menti a pozíciót és folytat, mint a többi lejátszó, felirattal és kép a képben móddal. Ha a lejátszó 101102-es hibát jelez, a reklámblokkoló okozza: engedélyezd a mediaklikk.hu-t.
 - **Máshol: ami egyik oldalon sincs meg**: ha a keresett cím nincs az oldalon, a kereső alján megjelenik a „Máshol” rész. A szkript a TMDB-ben (kulccsal) és a magyar Wikipédiában / Wikidatában (kulcs nélkül is) megkeresi, mire gondolsz. Magyar címre is megtalálja az eredeti címet, az évszámot és az IMDb-azonosítót. Ha a cím a másik oldalon (filmi.hu ↔ JobbMintATv) fent van, oda visz. Ha egyik oldalon sincs, a 111movies lejátszójával, eredeti nyelven játssza le itt, saját lejátszó-nézetben: évad- és részválasztó, következő rész, bevezető átugrása, felirat, kép a képben, folytatás. Magyar filmnél (és a nagyon régieknél) az ok.ru egy felhasználói feltöltését játssza le. A lejátszónézetben filmnél választható a forrás (ok.ru-feltöltések vagy 111movies).
+- **A részek tartalma magyarul**: TMDB-kulccsal a részlistában minden rész címe, rövid tartalma és képe látszik, magyarul. Ahol a TMDB-ben nincs magyar tartalom, a szkript az angolt gépi fordítással mutatja („gépi fordítás”). Kulcs nélkül a magyar Wikipédia epizódlistájából a részek címe jelenik meg.
+- **Hiányzó részek máshonnan**: ha egy sorozat valamelyik része vagy évada nincs fent az oldalon, az adatlap részlistájában halványan, a jelvényén pedig az látszik, hol érhető el: a másik oldalon (filmi.hu ↔ JobbMintATv) vagy a 111movies-on, eredeti nyelven. A teljes részlista a TMDB-ből jön, kulcs nélkül a magyar Wikipédia epizódlistájából, ehhez kell, hogy az adatlapon legyen IMDb-hivatkozás.
 - **Régi magyar filmek (ok.ru)**: a kereső alján az „Az ok.ru-n” sáv a filmhosszú ok.ru-feltöltések közt keres címre vagy szereplőre (pl. „jávor pál”, „karády katalin”, „latabár”). TMDB-kulccsal a szereplők blokkja is mutatja az illető oldalon nem elérhető magyar filmjeit az ok.ru-n. A feltöltések minősége és nyelve változó.
 - **Keresés szereplőre és rendezőre** (TMDB-kulccsal): írd be például, hogy „tom hanks” vagy „nolan”. A szkript a TMDB-ből kikeresi, kire gondolsz, és megmutatja az adott oldalon ténylegesen elérhető filmjeit és sorozatait, a legismertebbel kezdve, a szereppel együtt. Több névrokonnál a személyek között válthatsz.
 - **Böngésző szűrőkkel**: Sorozatok és Filmek oldal Netflix-sorokkal, illetve **Szűrők** nézet rendezéssel, IMDb-minimum- és évjárat-csúszkával, több kategória kiválasztásával és végtelen görgetéssel.
@@ -185,6 +187,8 @@ Haladóknak: a szkriptben oldalanként van egy `CFG` blokk (pl. hány elem forog
 - Ha van TMDB-kulcs, a keresőbe írt szöveget a szkript elküldi a TMDB személykeresőjének, a talált személy filmográfiáját pedig lekéri. A filmográfia címeit az adott oldal saját keresőjével keresi meg. A filmográfiát és az oldalon talált címeket helyben tárolja.
 - Ha egy videó csak a videa.hu-n nézhető, a szkript a másik oldal (filmi.hu, illetve JobbMintATv) saját keresőjében megkeresi a címet, és megnyitja a rész oldalát, hogy lássa, ott milyen lejátszó van. Ehhez csak a címet és az évad/rész számát használja.
 - Felirat keresésekor a szkript a SubtitleCatnek a címet (és az évad/rész számát) küldi el. Gépi fordításkor a felirat szövegét a Google Fordítónak küldi, ahogy a SubtitleCat saját fordítója is. A feliratot és a választást helyben tárolja.
+- A részek tartalmához (TMDB-kulccsal) a sorozat TMDB-azonosítóját a TMDB-nek küldi el; ahol nincs magyar tartalom, az angol szöveget a Google Fordítónak.
+- A hiányzó részekhez a sorozat IMDb-azonosítóját a TMDB-nek (kulcs nélkül a címét a magyar Wikipédiának) küldi el, és a címét a másik oldal keresőjében is megkeresi.
 - A „Máshol” részhez a keresett szöveget a magyar Wikipédiának és a Wikidatának küldi el (TMDB-kulccsal a TMDB-nek is), és a másik oldal keresőjében is megkeresi.
 - Eredeti nyelvű lejátszásnál a 111movies lejátszója az IMDb-azonosítót és az évad/rész számát kapja meg.
 - A szereplőfotókhoz a Wikipédiának a szereplő nevét küldi el (csak akkor, ha a TMDB-ből nincs kép). A választ helyben tárolja.
@@ -293,6 +297,16 @@ Ha a régi szkriptek még nem frissültek: Vezérlőpult → **Segédprogramok �
 
 ---
 
+## Fejlesztés
+
+A `dev/` mappában egy helyi tesztoldal van, ami a szkript valódi moduljait (TMDB, Wikipédia, másik oldal, ok.ru, lejátszónézet) egy sima weboldalon futtatja, Tampermonkey nélkül:
+
+```
+python dev/serve.py
+```
+
+Ezután: http://127.0.0.1:8766/. A TMDB-kulcsot a `TMDB_API_KEY` környezeti változóból vagy a repó gyökerében lévő `.env` fájlból olvassa (minta: `.env.example`). A kulcsot a szerver teszi a kérésekhez, a böngészőbe nem kerül ki, a `.env` pedig nincs a gitben.
+
 ## Felelősségkizárás és licenc
 
 - Ezek a szkriptek független, nem hivatalos kiegészítők. Semmilyen kapcsolatban nem állnak a filmi.hu, a JobbMintATv vagy a Netflix üzemeltetőivel. A „Netflix” név csak a megjelenés stílusát jelöli.
@@ -303,4 +317,4 @@ Ha a régi szkriptek még nem frissültek: Vezérlőpult → **Segédprogramok �
 
 Repó felépítése: [`netflix-style.user.js`](netflix-style.user.js) (az egyesített szkript) · [`filmi/`](filmi/README.md) és [`jobbmintatv/`](jobbmintatv/README.md) (oldalankénti leírás és a régi szkriptek átköltöztető verziója) · [`docs/img/`](docs/img) (képek)
 
-Licenc: [MIT](LICENSE) · Készítette: Rózsavölgyi János ([@arlinamid](https://github.com/arlinamid)) · Változások: [CHANGELOG.md](CHANGELOG.md)
+Licenc: [PolyForm Noncommercial 1.0.0](LICENSE) (nem kereskedelmi célra szabadon használható) · Készítette: Rózsavölgyi János ([@arlinamid](https://github.com/arlinamid)) · Változások: [CHANGELOG.md](CHANGELOG.md)
