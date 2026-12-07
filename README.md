@@ -8,7 +8,7 @@ A szkriptek csak a te böngésződben változtatják meg az oldal kinézetét é
 
 **Telefonon:** **[mobil változat telepítése](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.mobile.user.js)**. Lásd: [Telefonon (mobil változat)](#telefonon-mobil-változat).
 
-[`netflix-style.user.js`](netflix-style.user.js) · verzió 4.10.0 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
+[`netflix-style.user.js`](netflix-style.user.js) · verzió 4.10.1 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
 
 > **Korábban a két külön szkriptet használtad?** Lásd: [Átállás a külön szkriptekről](#átállás-a-külön-szkriptekről).
 
@@ -43,7 +43,7 @@ Mindkét oldalon megvan:
 - **Teljes szélességű sorok**: lapozó nyilakkal, Top 10 sor nagy sorszámokkal, műfajsorok, amelyek csak akkor töltődnek be, amikor odagörgetsz.
 - **Folytasd a nézést**: sorozatonként az utoljára nézett rész, folyamatjelző csíkkal. Ha végignézted, a következő részt ajánlja.
 - **Saját előzményeim**: minden cím, amit néztél, a legutóbbi elöl, Mind / Sorozatok / Filmek fülekkel. A kártya sarkában lévő × gombbal törölhetsz belőle.
-- **Mini-kártya**: ha egy borítón tartod az egeret, Netflix-szerű kis kártya nyílik előzetessel, pontszámmal, műfajokkal. Az egér elmozdításakor biztosan bezárul, az előzetes is leáll.
+- **Mini-kártya**: ha egy borítón tartod az egeret, Netflix-szerű kis kártya nyílik előzetessel, pontszámmal, műfajokkal, TMDB-kulccsal széles háttérképpel. A két oldalon ugyanúgy működik. Keresés közben csak a találatok fölött nyílik meg. Az egér elmozdításakor biztosan bezárul, az előzetes is leáll.
 - **Részletek ablak**: nagy fejléckép vagy előzetes, leírás, szereplők, műfajok. Sorozatnál évadválasztó és a részek listája, rajtuk a nézési folyamattal.
 - **Szereplők és egyéb adatok**: szereplősáv fotókkal (TMDB-ből, kulcs nélkül vagy ha ott nincs kép, a Wikipédiából), TMDB-kulccsal szereppel is, például „Rachel Green · 236 rész”. Egy szereplőre kattintva az oldalon lévő további filmjeihez jutsz. Alatta a Netflix „Egyéb adatok” doboza: alkotó vagy rendező, forgatókönyv, zene, bemutató, évadok, hossz, ország, eredeti nyelv, csatorna vagy stúdió, TMDB-pontszám, plusz az oldal saját adatai.
 - **Ajánló**: a részleteknél „Hasonló kategóriában” (minél több közös műfaj, annál előrébb) és „További címek X szereplésével” a főszereplőkre. A főoldalon az előzményeid műfajai és szereplői alapján **Neked ajánljuk** (egyezés százalékkal), **Mert megnézted: …** és **Kedvenc szereplőd: …** sor.
@@ -137,7 +137,7 @@ Az asztali és a mobil változat ugyanabból a forrásból készül, és ugyanú
 
 ## Előzetesek bekapcsolása (TMDB-kulcs)
 
-Az előzeteseket és (a filmi.hu-n) a széles háttérképeket a [The Movie Database (TMDB)](https://www.themoviedb.org/) ingyenes API-ja adja. Ehhez saját, ingyenes kulcs kell. Kulcs nélkül is működik minden más, csak a képek maradnak állók.
+Az előzeteseket és a széles háttérképeket (mindkét oldalon a mini-kártyán, a filmi.hu-n a kiemelt sávban és az adatlapon is) a [The Movie Database (TMDB)](https://www.themoviedb.org/) ingyenes API-ja adja. Ehhez saját, ingyenes kulcs kell. Kulcs nélkül is működik minden más, csak a képek maradnak állók.
 
 1. Regisztrálj a [themoviedb.org](https://www.themoviedb.org/signup) oldalon, és erősítsd meg az e-mail-címedet.
 2. Nyisd meg a **Beállítások → API** oldalt: [themoviedb.org/settings/api](https://www.themoviedb.org/settings/api).
@@ -341,7 +341,7 @@ npm test             # tesztek
 
 - **Commit előtt** a `.githooks/pre-commit` (`tools/precommit.js`) magától újraépíti a két szkriptet, ha a commitban `src/`-fájl változott, és hozzáadja őket a commithoz. A git indexéből épít, vagyis pontosan abból, ami a commitba kerül. Ha valaki a generált fájlt szerkesztette kézzel, megállítja a commitot, mert a következő összeállítás felülírná. A hookot az `npm install` kapcsolja be (`git config core.hooksPath .githooks`).
 - **Tesztek** (`test/`, Node beépített tesztfuttatójával):
-  - az összeállítás: a gitben lévő szkriptek naprakészek, érvényes JavaScriptek, a mobil változat csak a várt pontokon tér el, és a verzió egyezik a CHANGELOG-gal;
+  - az összeállítás: a gitben lévő szkriptek naprakészek, érvényes JavaScriptek, a mobil változat csak a várt pontokon tér el, és a verzió egyezik a CHANGELOG-gal és a README-vel;
   - a szereplőkeresés: elgépelés, fordított névsorrend, régi magyar színészek (kitalált TMDB-válaszokkal, a valódi kóddal);
   - az online források: a címek formája, és hogy minden forrás szerepel a `@match` sorok között;
   - a mini-kártya és az előzetesek: a közös rész a két oldal valódi beállításaival (szimulált böngészőben, kitalált TMDB-válaszokkal);

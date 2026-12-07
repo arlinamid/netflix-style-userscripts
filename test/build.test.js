@@ -48,3 +48,10 @@ test('a fejléc verziója megegyezik a CHANGELOG legfrissebb bejegyzésével', (
   const top = (log.match(/^### (\d+\.\d+\.\d+)/m) || [])[1];
   assert.equal(v, top, `a fejlécben ${v}, a CHANGELOG tetején ${top}`);
 });
+
+test('a README-ben is a fejléc verziója szerepel', () => {
+  const v = meta(out.desktop)['@version'][0];
+  const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+  const shown = (readme.match(/· verzió (\d+\.\d+\.\d+) ·/) || [])[1];
+  assert.equal(shown, v, `a README-ben ${shown}, a fejlécben ${v}`);
+});

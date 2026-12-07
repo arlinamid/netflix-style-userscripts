@@ -16,7 +16,7 @@
 - **Sorok**: Folytasd a nézést · Saját előzményeim (Mind / Sorozatok / Filmek) · **Top 10** · a főoldal saját listái (felkapott, legnézettebb sorozatok és filmek) · Friss részek · Friss filmek · Mások most ezt nézik · Böngészés rendezőfülekkel · Műfajok · Legutóbbi hozzászólások · Népszerű színészek.
 
 ### Kártyák, mini-kártya, részletek ablak
-- Széles (16:9) borítók, ráhúzásra mini-kártya előzetessel, IMDb-vel, korhatárral, évadszámmal és műfajokkal.
+- Széles (16:9) borítók, ráhúzásra mini-kártya előzetessel, IMDb-vel, korhatárral, évadszámmal és műfajokkal. TMDB-kulccsal a borító helyén a TMDB széles háttérképe jelenik meg. Résznél a kártyán rögtön látszik az évad és a rész (pl. É7:R2), sorozatnál a teljes cím. Keresés közben csak a találatok fölött nyílik meg, és a lejátszó alatti adatblokk kártyáin is működik.
 - **Részletek ablak**: nagy fejléc előzetessel, leírás, szereplők, rendező, műfajok, nézettség. Sorozatnál **évadválasztó** és a részek listája a nézési folyamattal. Ha már nézted, a gomb „Folytatás É2:R5”, vagy végignézett résznél „Következő: É2:R6”.
 - A sorozat adatlapja (`/online/…`) is ezt a Netflix-nézetet kapja.
 
@@ -34,7 +34,7 @@
   - Végtelen görgetés.
 
 ### Lejátszó
-- Letisztult címsor (sorozat · évad · rész, feltöltő), Netflix-stílusú lépkedő gombok és évad/rész-választó.
+- Letisztult címsor (sorozat · évad · rész, feltöltő; filmnél cím, évjárat, IMDb), mellette a gombsor: felirat, forrás, kép a képben, adatlap, mozi mód, résznél előző / következő rész, részek, véletlen rész, automatikus lejátszás, alvó mód és új rész feltöltése.
 - **Mozi mód** (`T`), következő / előző rész (`N` / `P`), `Esc`.
 - **A lejátszó alatt ugyanaz, mint a filmi.hu-n**: filmeknél és részeknél „A filmről / A sorozatról” blokk (évjárat, évadok, korhatár, IMDb, leírás, szereplők, rendező, műfajok), a részek listája évadválasztóval, szereplők fotóval, hasonló címek, „Hasonló kategóriában” és „További címek X szereplésével” sorok, valamint az egyéb adatok.
 - **Pozíció mentése** minden lejátszóból: Videa (a lejátszó saját felületén át), ok.ru, Indavideo, VK Videó (vkvideo.ru), videopark és YouTube. Legközelebb felajánlja: „Folytatás 23:41-től”.
