@@ -6777,7 +6777,10 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
           const left = el('div', {}, [el('h1', { text: d.title })]);
           const meta = [d.year, d.imdb ? 'IMDb ' + d.imdb : ''].filter(Boolean);
           if (meta.length) left.append(el('div', { class: 'nf-ep' }, meta.map(t => el('strong', { text: t }))));
-          ($('#navigacio') || anchor).before(el('div', { id: 'nf-titlebar' }, [left]));
+          const bar = el('div', { id: 'nf-titlebar' }, [left]);
+          // a gombsor már kint van (a buildPlayer a navigáció után tette, mert akkor még nem volt címsor): ide, a cím mellé
+          const tools = $('#nf-player-tools'); if (tools) bar.append(tools);
+          ($('#navigacio') || anchor).before(bar);
           document.title = d.title + ' · JobbMintATv';
         }
         anchor.after(el('div', { id: 'nf-vdetail' }, [renderDetail(d, { page: true, currentHref: location.href, inPlayer: true })]));

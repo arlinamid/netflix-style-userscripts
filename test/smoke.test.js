@@ -11,6 +11,12 @@ const PAGES = {
     <nav><a href="/">Kezdőlap</a><a href="/sorozatok">Sorozatok</a><a href="/online-filmek">Filmek</a></nav></header><div id="main"><div class="container"></div></div></div>`,
   'https://jobbmintatv.pro/': `<div id="header"><a class="info" href="//jobbmintatv.pro/">JobbMintATv</a><a id="sorozatok" class="info">Sorozatok</a>
     <a id="kereses" class="info">Keresés</a></div><div id="main"></div><div id="hirek"></div><div id="footer"></div>`,
+  // filmoldal: itt nincs #video_cim, a címsort az adatlapból építi fel a szkript
+  'https://jobbmintatv.pro/online/Alkonyat/': `<div id="header"><a class="info" href="//jobbmintatv.pro/">JobbMintATv</a></div>
+    <div id="main"><div class="nf-wrap"><div id="main_video"><div id="video"><iframe src="about:blank"></iframe></div>
+    <div id="navigacio"><div id="navcont"><a class="adatlap" href="/online/Alkonyat/adatlap">Adatlap</a></div></div></div></div>
+    <div id="sorozat_adatlap_film"><h1>Alkonyat</h1><h1>Twilight</h1><p>Leírás.</p>
+    <div id="adatlap_menu">Évjárat: 2008 IMDb: 5.4</div></div></div><div id="footer"></div>`,
 };
 
 async function run(code, url) {
@@ -36,7 +42,18 @@ async function run(code, url) {
   return { w, d: w.document, errors };
 }
 
-for (const url of Object.keys(PAGES)) {
+test('JobbMintATv filmoldal: a lejátszó gombsora a címsorba kerül (nem az adatblokk alá)', async () => {
+  const { w, d, errors } = await run(out.desktop, 'https://jobbmintatv.pro/online/Alkonyat/');
+  assert.deepEqual(errors, []);
+  const bar = d.getElementById('nf-titlebar'), tools = d.getElementById('nf-player-tools');
+  assert.ok(bar && tools, 'nincs címsor vagy gombsor');
+  assert.equal(tools.parentElement, bar);
+  assert.equal(bar.querySelector('h1').textContent, 'Alkonyat');
+  assert.ok(tools.querySelector('[data-action="theater"]') && tools.querySelector('[data-action="details"]'));
+  w.close();
+});
+
+for (const url of Object.keys(PAGES).filter(u => new URL(u).pathname === '/')) {
   test(`asztali változat: ${url} – lefut hiba nélkül, felépül a fejléc`, async () => {
     const { w, d, errors } = await run(out.desktop, url);
     assert.deepEqual(errors, []);
