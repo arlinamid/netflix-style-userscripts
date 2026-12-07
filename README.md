@@ -6,7 +6,9 @@ A szkriptek csak a te böngésződben változtatják meg az oldal kinézetét é
 
 ### **[Telepítés egy kattintással](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.user.js)**
 
-[`netflix-style.user.js`](netflix-style.user.js) · verzió 4.7.0 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
+**Telefonon:** **[mobil változat telepítése](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.mobile.user.js)**. Lásd: [Telefonon (mobil változat)](#telefonon-mobil-változat).
+
+[`netflix-style.user.js`](netflix-style.user.js) · verzió 4.10.0 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
 
 > **Korábban a két külön szkriptet használtad?** Lásd: [Átállás a külön szkriptekről](#átállás-a-külön-szkriptekről).
 
@@ -18,6 +20,7 @@ A szkriptek csak a te böngésződben változtatják meg az oldal kinézetét é
 
 - [Funkciók](#funkciók)
 - [Telepítés lépésről lépésre](#telepítés-lépésről-lépésre)
+- [Telefonon (mobil változat)](#telefonon-mobil-változat)
 - [Előzetesek bekapcsolása (TMDB-kulcs)](#előzetesek-bekapcsolása-tmdb-kulcs)
 - [Használat](#használat)
 - [Beállítások](#beállítások)
@@ -112,6 +115,22 @@ Kézi telepítésnél is működik az automatikus frissítés, mert a szkript fe
 Menj a [filmi.hu](https://filmi.hu) vagy a [jobbmintatv.pro](https://jobbmintatv.pro) oldalra, és frissítsd (`F5`). Ha minden rendben, Netflix-szerű sötét felületet látsz piros logóval és lekerekített menügombokkal.
 
 A fejléc jobb oldalán egy fogaskerék ikont látsz. Ez nyitja a **Beállításokat**, és amíg nincs megadva TMDB-kulcs, egy kis piros pötty jelzi rajta. Felugró kérdés nincs.
+
+---
+
+## Telefonon (mobil változat)
+
+Telefonra külön szkript van: **[netflix-style.mobile.user.js telepítése](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.mobile.user.js)**. Ugyanazt tudja, mint az asztali, de érintésre igazítva. Telepítsd a Tampermonkey-t a telefon böngészőjébe (iOS-en a Safari Tampermonkey-bővítményét), majd nyisd meg a fenti linket, és telepítsd.
+
+Mi más telefonon:
+
+- **Alsó menüsor:** Kezdőlap, Sorozatok, Filmek, Keresés, Továbbiak. A Továbbiak alatt van a többi menüpont (Rajzfilmek, Véletlen…), a **Beállítások** és a fiók.
+- **Kiemelt sáv:** ujjal oldalra húzva lapozható. Az előzetes itt nem indul el magától, a háttérkép marad.
+- **Sorok:** ujjal húzhatók. Az adatlap és a Beállítások teljes képernyőn nyílik. Az évad-, forrás- és feliratválasztó alulról csúszik fel; lefelé húzva vagy mellé koppintva bezárul.
+- **Lejátszó:** kint az előző és a következő rész, a részek, a felirat és a földgömb a forrásválasztóval. A többi (adatlap, véletlen rész, automatikus lejátszás, alvó mód, kép a képben, feltöltés) a **⋯** gomb alatt van.
+- **Kevesebb szöveg:** rövidebb leírások (koppintásra kinyílnak), nézettség és billentyű-tippek nélkül.
+
+Az asztali és a mobil változat ugyanabból a forrásból készül, és ugyanúgy frissül. Egy eszközre elég az egyiket telepíteni; ha mindkettő fent van, csak az elsőként induló fut.
 
 ---
 
@@ -308,7 +327,15 @@ A `dev/` mappában egy helyi tesztoldal van, ami a szkript valódi moduljait (TM
 python dev/serve.py
 ```
 
-Ezután: http://127.0.0.1:8766/ (hiányzó részek, lejátszónézet), http://127.0.0.1:8766/orig.html (földgömb és forrásválasztó), illetve http://127.0.0.1:8766/ui.html (legördülők, gombok, csúszkák). A TMDB-kulcsot a `TMDB_API_KEY` környezeti változóból vagy a repó gyökerében lévő `.env` fájlból olvassa (minta: `.env.example`). A kulcsot a szerver teszi a kérésekhez, a böngészőbe nem kerül ki, a `.env` pedig nincs a gitben.
+Ezután: http://127.0.0.1:8766/ (hiányzó részek, lejátszónézet), http://127.0.0.1:8766/orig.html (földgömb és forrásválasztó), http://127.0.0.1:8766/ui.html (legördülők, gombok, csúszkák), illetve http://127.0.0.1:8766/mobile.html (a mobil réteg, telefonméretben nézd; `?site=jmtv` a JobbMintATv-s változat). A TMDB-kulcsot a `TMDB_API_KEY` környezeti változóból vagy a repó gyökerében lévő `.env` fájlból olvassa (minta: `.env.example`). A kulcsot a szerver teszi a kérésekhez, a böngészőbe nem kerül ki, a `.env` pedig nincs a gitben.
+
+A mobil változatot (`netflix-style.mobile.user.js`) nem kézzel szerkesztjük: a `netflix-style.user.js`-ből és a `mobile/mobile.js` rétegből készül. Minden változtatás után futtasd:
+
+```
+node tools/build-mobile.js
+```
+
+A `node tools/build-mobile.js --check` csak ellenőrzi, hogy a mobil fájl naprakész-e.
 
 ## Felelősségkizárás és licenc
 

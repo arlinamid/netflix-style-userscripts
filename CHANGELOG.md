@@ -2,6 +2,21 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 4.10.0 – 2026-12-07
+- **Mobil változat telefonra:** [`netflix-style.mobile.user.js`](netflix-style.mobile.user.js). Ugyanazok a funkciók, érintéses kezelésre igazítva:
+  - **Alsó menüsor:** Kezdőlap, Sorozatok, Filmek, Keresés és Továbbiak. A Továbbiak alatt van a többi menüpont, a Beállítások és a fiók. Gépelés közben és a lejátszónézetben a menüsor eltűnik.
+  - **Fejléc:** kisebb, csak a logó és a kereső marad benne. A keresőmező 16 pontos betűvel jelenik meg, így az iOS nem nagyít rá.
+  - **Kiemelt sáv:** alacsonyabb, a leírás és a pöttyök nélkül. Ujjal oldalra húzva lapozható. Az előzetes nem indul el magától, ami adatforgalmat és akkumulátort takarít meg.
+  - **Sorok:** ujjal húzhatók, a következő kártya kilóg a szélen. Nincsenek lapozó nyilak és ráhúzásos nagyítás.
+  - **Teljes képernyőn nyílik** az adatlap és a Beállítások. Az adatlap leírása négy sor után levágódik, és egy koppintásra kinyílik.
+  - **Menük:** az évadválasztó, a forrásválasztó és a feliratpanel alulról nyíló lapként jelenik meg.
+  - **Lejátszó eszköztára:** egy sorban az előző és a következő rész, a részek, a felirat, a földgömb és a forrásválasztó. A ritkábban kellő gombok a „⋯” lapra kerültek: adatlap, véletlen rész, automatikus lejátszás, alvó mód, kép a képben, feltöltés. A mozi mód és a billentyű-tippek telefonon nem jelennek meg.
+  - **Kevesebb szöveg:** a nézettség és a feltöltő neve rejtve van, és a hosszú leírások rövidebbek.
+  - **Keresés:** keresés közben az alsó menüsorban a Keresés fül világít, a keresőmező felirata rövidebb („Cím vagy szereplő”), így nem vágódik le.
+- JobbMintATv: keskeny ablakban (640 px alatt) a keresési találatok két oszlopban jelennek meg. Eddig egy oszlopban, képernyőszélességű kártyákon jöttek, az asztali változatban is.
+- A mobil változat a fő szkriptből készül (`node tools/build-mobile.js`), a mobil réteg a `mobile/mobile.js`-ben van. Így minden új funkció mindkét változatba bekerül. Ha mindkettő telepítve van, csak az egyik fut.
+- Fejlesztői tesztoldal: `dev/mobile.html` a mobil réteghez (telefonméretben nézd).
+
 ### 4.9.1 – 2026-12-07
 - A keresőben a szereplők és rendezők elgépelve és fordított névsorrendben is megtalálhatók: „katalin karádi” → Karády Katalin, „steven spilberg” → Steven Spielberg. Egy névrésznél egy betű eltérés is elég.
 - A régi magyar színészek is előjönnek (Karády Katalin, Jávor Pál, Kabos Gyula, Latabár Kálmán). A TMDB-ben kicsi a népszerűségük, ezért eddig kimaradtak. Teljes névnél most elég, ha van néhány ismert munkájuk, csak vezetéknévnél („latabár”, „kabos”) pedig akkor jönnek, ha ismertebb névrokon nincs.

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>netflix-style · mobil teszt</title>
+<!-- a filmi.hu stíluslapja, az NfUI réteg és a mobil réteg (mind a dev/build.js-ből); telefonméretben nézd (390 px) -->
+<link rel="stylesheet" href="site.css">
+<style>body{margin:0;background:#141414;color:#fff;font-family:Inter,system-ui,sans-serif}main{padding:0 16px 40px}#log{font:12px monospace;color:#9a9a9a;white-space:pre}</style>
+</head>
+<body>
+<header id="nf-head"><a class="nf-logo" href="#"><b>FILMI</b></a>
+  <nav class="nf-nav" aria-label="Fő menü"><a href="#" aria-current="page">Kezdőlap</a><a href="#sorozatok">Sorozatok</a><a href="#filmek">Filmek</a><a href="#rajz">Rajzfilmek</a></nav>
+  <form id="nf-search-form" role="search" onsubmit="return false"><input id="nf-q" type="search" placeholder="Filmek, sorozatok, szereplők" aria-label="Keresés"></form>
+  <button class="nf-gear" type="button" aria-label="Beállítások" onclick="log('fogaskerék')">⚙</button><a class="nf-acc" href="#fiok" aria-label="Fiók">☺</a></header>
+<section id="nf-hero"><div class="nf-hero-content"><h2 class="nf-hero-title">Kiemelt cím</h2><p class="nf-hero-desc">Hosszú leírás, ami telefonon rejtve van.</p>
+  <div class="nf-hero-actions"><a class="nf-btn nf-btn-play" href="#">▶ Lejátszás</a><button type="button" class="nf-btn nf-btn-ghost">ⓘ Részletek</button></div></div>
+  <div class="nf-hero-dots"><button aria-current="true" onclick="dot(this)"></button><button onclick="dot(this)"></button><button onclick="dot(this)"></button></div></section>
+<main>
+  <div id="nf-titlebar"><div><h1>Agymenők</h1></div><div class="nf-keys"><kbd>N</kbd> következő</div></div>
+  <p><select class="nf-d-select" aria-label="Évad"><option>1. évad</option><option selected>2. évad</option><option>3. évad · máshol</option></select></p>
+  <p class="nf-d-desc">Egy hosszabb leírás, ami telefonon négy sor után levágódik, és koppintásra kinyílik. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit.</p>
+  <div id="log"></div>
+</main>
+<script>
+const log = t => { document.getElementById('log').textContent = t + '\n' + document.getElementById('log').textContent; };
+const dot = b => { b.parentElement.querySelectorAll('button').forEach(x => x.removeAttribute('aria-current')); b.setAttribute('aria-current', 'true'); log('kiemelt: ' + [...b.parentElement.children].indexOf(b)); };
+(async () => {
+  for (const f of ['app.js', 'mobile.js']) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = f; s.onload = res; s.onerror = rej; document.body.append(s); });
+  NfUI.start(); // a mobil réteg magától indul (mobile.js vége)
+  // a lejátszó eszköztára később épül fel (mint az oldalon): a mobil réteg utólag teszi mellé a „Továbbiak” gombot
+  setTimeout(() => {
+    const bar = document.createElement('div'); bar.id = 'nf-player-tools';
+    const ico = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/></svg>';
+    for (const [id, label] of [['cc', 'Felirat'], ['pip', 'Kép a képben'], ['prev', 'Előző rész (P)'], ['next', 'Következő rész (N)'], ['episodes', 'Részek'], ['details', 'Adatlap'], ['random', 'Véletlen rész'], ['auto', 'Automatikus lejátszás'], ['sleep', 'Alvó mód'], ['theater', 'Mozi mód (T)'], ['upload', 'Új rész feltöltése']]) {
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.action = id; b.title = label; b.setAttribute('aria-label', label); b.innerHTML = ico;
+      if (id === 'auto') b.setAttribute('aria-pressed', 'true'); if (id === 'sleep') { b.setAttribute('aria-pressed', 'false'); }
+      b.onclick = () => { log('gomb: ' + id); if (id === 'auto') b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); };
+      bar.append(b);
+    }
+    document.getElementById('nf-titlebar').append(bar);
+  }, 300);
+})().catch(e => log('HIBA: ' + e));
+</script>
+</body></html>

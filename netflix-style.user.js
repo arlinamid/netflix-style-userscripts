@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Netflix-stílus – filmi.hu és JobbMintATv
 // @namespace    https://github.com/arlinamid
-// @version      4.9.1
+// @version      4.10.0
 // @description  Egy szkript két oldalra: a filmi.hu és a JobbMintATv Netflix-szerű felületet kap – forgó kiemelt sáv előzetesekkel, sorok és Top 10, élő kereső, részletek ablak évadválasztóval, mini-kártya, szűrhető böngésző, mozi módos lejátszó, folytatás pontos pozícióval, bevezető átugrása, automatikus következő rész, kép a képben részváltással, eredeti nyelvű lejátszás és felirat.
 // @author       Rózsavölgyi János
 // @homepageURL  https://github.com/arlinamid/netflix-style-userscripts
@@ -60,6 +60,10 @@
 
 (function () {
   'use strict';
+  const MOBILE = false; // a mobil változatban (netflix-style.mobile.user.js, tools/build-mobile.js állítja elő) true
+  // ha az asztali és a mobil változat is telepítve van, csak az elsőként induló fut (különben minden kétszer épülne fel)
+  if (document.documentElement.hasAttribute('data-nf-run')) return;
+  document.documentElement.setAttribute('data-nf-run', MOBILE ? 'mobil' : 'asztali');
   const FILMI_RE = /(^|\.)filmi\.hu$/, JMTV_RE = /(^|\.)jobbmintatv\.pro$/, ANC_RE = /filmi\.hu|jobbmintatv\.pro/;
   let SITE = FILMI_RE.test(location.hostname) ? 'filmi' : JMTV_RE.test(location.hostname) ? 'jmtv' : null;
 
@@ -1794,10 +1798,10 @@ body:hover #nfp-bar,#nfp-bar:focus-within{opacity:1;pointer-events:auto}
         pip = await Pip(ctx, { ...S, seekWhenReady: t => { pendingSeek = t; }, lastT: () => last.t }, { getSubs: () => subs, setCtx: c => { ctx = c; }, onClose: () => { pip = null; } });
       }
       /* ---- gombok ---- */
-      btns.cc = S.btn(ICO.cc, 'Felirat', subPanel);
+      btns.cc = S.btn(ICO.cc, 'Felirat', subPanel); btns.cc.dataset.action = 'cc';
       if (!S.noOrig) { btns.orig = S.btn(ICO.globe, 'Eredeti nyelv', () => setOrig(!Orig.on(ctx.slug))); btns.orig.classList.add('nfm-globe');
         btns.chev = S.btn(ICO.chev, 'Forrás választása', origMenu); btns.chev.classList.add('nfm-chev'); btns.chev.setAttribute('aria-haspopup', 'menu'); }
-      btns.pip = S.btn(ICO.pip, 'Kép a képben', openPip);
+      btns.pip = S.btn(ICO.pip, 'Kép a képben', openPip); btns.pip.dataset.action = 'pip';
       S.mount([btns.cc, btns.orig, btns.chev, btns.pip].filter(Boolean));
       paint();
       addEventListener('keydown', e => {
@@ -3147,6 +3151,7 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
   const NF = { openSettings: f => Settings.open(f), gear: () => Settings.gear(), extras: Extras, playback: Playback, handoff: Handoff, media: Media, ext: Ext };
 
   NfUI.start();
+  /* @mobile-layer */
   if (HAND) Handoff.page(HAND);
   else if (SITE === 'filmi') runFilmi(gmGet, gmSet, NF);
   else runJobbMintATv(gmGet, gmSet, NF);
@@ -4337,7 +4342,7 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
       enabled() { return CFG.trailers && GMget('nf-trailers', true) !== false; },
       ready() { return this.enabled() && !!this.key() && typeof GM_xmlhttpRequest === 'function'; },
       // automatikus indítás csak, ha nincs kérve mozgáscsökkentés / adatforgalom-takarékosság
-      auto() { return this.ready() && !matchMedia('(prefers-reduced-motion: reduce)').matches && !(navigator.connection && navigator.connection.saveData); },
+      auto() { return !MOBILE && this.ready() && !matchMedia('(prefers-reduced-motion: reduce)').matches && !(navigator.connection && navigator.connection.saveData); },
       req(path) {
         const k = this.key(); const v4 = k.length > 40; // a v4 "Read Access Token" hosszú JWT, a v3 kulcs 32 karakter
         const url = 'https://api.themoviedb.org/3' + path + (v4 ? '' : (path.includes('?') ? '&' : '?') + 'api_key=' + encodeURIComponent(k));
@@ -5110,6 +5115,7 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
   .nf-s-status{font:500 14px Inter;color:var(--nf-mut);margin:0 0 14px;min-height:20px}
   .nf-s-status strong{color:#fff}
   .nf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:24px 8px}
+  @media (max-width:640px){.nf-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 6px}}
   .nf-more-btn{display:block;margin:32px auto 0;height:44px;padding:0 28px;border-radius:var(--nf-rad);border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;font:700 15px Inter;cursor:pointer}
   .nf-more-btn:hover{background:rgba(255,255,255,.1)}
   .nf-skel{aspect-ratio:16/9;border-radius:var(--nf-rad);background:linear-gradient(90deg,#1f1f1f 0%,#2a2a2a 50%,#1f1f1f 100%);background-size:200% 100%;animation:nfShim 1.2s infinite}
@@ -6282,7 +6288,7 @@ html.nfx-open,html.nfx-open body{overflow:hidden!important}
       enabled() { return CFG.trailers && GMget('nf-trailers', true) !== false; },
       ready() { return this.enabled() && !!this.key() && typeof GM_xmlhttpRequest === 'function'; },
       // automatikus indítás csak, ha nincs kérve mozgáscsökkentés / adatforgalom-takarékosság
-      auto() { return this.ready() && !matchMedia('(prefers-reduced-motion: reduce)').matches && !(navigator.connection && navigator.connection.saveData); },
+      auto() { return !MOBILE && this.ready() && !matchMedia('(prefers-reduced-motion: reduce)').matches && !(navigator.connection && navigator.connection.saveData); },
       req(path) {
         const k = this.key(); const v4 = k.length > 40; // a v4 "Read Access Token" hosszú JWT, a v3 kulcs 32 karakter
         const url = 'https://api.themoviedb.org/3' + path + (v4 ? '' : (path.includes('?') ? '&' : '?') + 'api_key=' + encodeURIComponent(k));
