@@ -1500,6 +1500,108 @@ a.nf-cm-p:hover .nf-av,button.nf-cm-p:hover .nf-av,button.nf-cm-p:focus-visible 
     return { start, enhance, close };
   })();
 
+  /* ================= Mini-kártya (Netflix hover) – közös váz =================
+     A két oldal (filmi.hu, JobbMintATv) Mini objektuma ebből készül; az oldal saját része az o paraméterben jön.
+     o.use()            a mini által használt, az oldal hatókörében élő nevek (el, ICON, Modal, Trailer, Player, Watch, loadDetails).
+                        Függvény, mert a Trailer, Player és Watch később jön létre, mint a Mini.
+     o.cards            a kártyák szelektora (ezek fölött nyílik)
+     o.skip(c)          true: ennél a kártyánál ne nyíljon meg (pl. a megnyitott adatlapon)
+     o.prefetch(href)   true: rámutatáskor előtölti az adatlapot és az előzetest; o.warm(imdbId) az előzetes előtöltése
+     o.blocked(c)       true: most ne nyíljon meg (a nyitott adatlapon kívül)
+     o.width(r)         a mini szélessége a kártya téglalapjából; o.top(r, W, H) a teteje (a képernyőre szorítás előtt)
+     o.card(c)          a kártya adatai: { title, sub, mark, details, opens, resume(d) }
+                          mark     kiemelt felirat (pl. É1:R2), a betöltés után a meta sor elején
+                          details  van Részletek gomb; opens: a képre kattintás az adatlapot nyitja; resume(d): a lejátszás a folytatásra mutasson
+     o.markFirst        a mark már a betöltés előtt is látszik (különben addig a sub)
+     o.poster           a kép álló plakát (nf-poster-mode), amíg nincs háttérkép
+     o.media(d, m)      előzetes és háttérkép a betöltött adatokhoz; m.img a kép, m.live() még ez a kártya látszik-e, m.play(kulcs) elindítja az előzetest
+     o.seriesTitle      sorozatnál a betöltött címet írja ki
+     o.genre(g)         egy műfaj felirata */
+  function createMini(o) {
+    return {
+      box: null, timer: null, hideT: null, card: null,
+      init() {
+        if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+        const { el, Trailer, loadDetails } = o.use();
+        this.box = el('div', { id: 'nf-mini', hidden: '' });
+        document.body.append(this.box);
+        // Megbízható bezárás: minden egérmozgásnál megnézi, hogy a mutató a mini-kártyán (vagy a saját kártyáján) van-e még.
+        // (Korábban egy szomszéd kártya érintése törölte a bezárást, és a mini + az előzetes nyitva maradt.)
+        document.addEventListener('mousemove', e => {
+          if (this.box.hidden) return;
+          const inside = this.box.contains(e.target) || (this.card && this.card.contains(e.target));
+          if (inside) { clearTimeout(this.hideT); this.hideT = null; } else if (!this.hideT) this.hideSoon();
+        }, { passive: true });
+        document.documentElement.addEventListener('mouseleave', () => this.hide()); // az egér elhagyta az ablakot
+        addEventListener('blur', () => this.hide());
+        document.addEventListener('mouseover', e => {
+          const c = e.target.closest(o.cards);
+          if (!c || c === this.card || o.skip(c)) return;
+          clearTimeout(this.timer);
+          if (Trailer.auto() && o.prefetch(c.href)) loadDetails(c.href).then(d => { if (d && d.imdbId) o.warm(d.imdbId); }); // előtöltés, mire a kártya megnyílik
+          this.timer = setTimeout(() => this.show(c), 450);
+        });
+        document.addEventListener('mouseout', e => {
+          const c = e.target.closest(o.cards); if (!c) return;
+          if (this.box.contains(e.relatedTarget) || c.contains(e.relatedTarget)) return;
+          clearTimeout(this.timer); // még meg sem nyílt mini: ne nyíljon meg
+        });
+        addEventListener('scroll', () => this.hide(), { passive: true, capture: true });
+        addEventListener('resize', () => this.hide());
+      },
+      hideSoon() { clearTimeout(this.hideT); this.hideT = setTimeout(() => { this.hideT = null; this.hide(); }, 140); },
+      hide() { if (!this.box) return; const { Player } = o.use(); clearTimeout(this.timer); clearTimeout(this.vidT); clearTimeout(this.hideT); this.hideT = null; if (Player.cur && this.box.contains(Player.cur.host)) Player.stop(); this.box.hidden = true; this.card = null; },
+      show(c) {
+        if (document.documentElement.classList.contains('nf-modal') || o.blocked(c)) return;
+        const r = c.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight) return;
+        const { el, ICON, Modal, Player, Watch, loadDetails } = o.use();
+        this.card = c;
+        const W = o.width(r), left = Math.max(12, Math.min(innerWidth - W - 12, r.left + r.width / 2 - W / 2));
+        const href = c.href, img = (c.querySelector('img') || {}).src || '';
+        const v = o.card(c), { title, sub, mark } = v;
+        const play = el('a', { class: 'nf-iconbtn nf-solid-w', href, 'aria-label': 'Lejátszás', html: ICON.play });
+        const ctrl = el('div', { class: 'nf-mi-ctrl' }, [play]);
+        if (v.details) ctrl.append(el('button', { type: 'button', class: 'nf-iconbtn nf-mi-x', 'aria-label': 'Részletek', title: 'Részletek', html: ICON.down, onclick: () => Modal.open(href) }));
+        const meta = el('div', { class: 'nf-mi-m' }), genres = el('div', { class: 'nf-mi-g' }), titleEl = el('div', { class: 'nf-mi-t', text: title });
+        if (o.markFirst && mark) meta.append(el('strong', { text: mark, style: 'color:#fff' }));
+        else if (sub) meta.append(el('span', { text: sub }));
+        const imgEl = o.poster ? el('a', { class: 'nf-mi-img nf-poster-mode', href, 'aria-label': title, style: img ? `background-image:url("${img}")` : '' })
+          : el('a', { class: 'nf-mi-img', href, 'aria-label': title, style: `background-image:url("${img}")` });
+        if (v.opens) imgEl.addEventListener('click', e => { if (!e.ctrlKey && !e.metaKey) { e.preventDefault(); Modal.open(href); } });
+        this.box.replaceChildren(imgEl, el('div', { class: 'nf-mi-body' }, [ctrl, titleEl, meta, genres]));
+        this.box.style.width = W + 'px'; this.box.style.left = left + 'px';
+        this.box.hidden = false;
+        const H = this.box.offsetHeight;
+        this.box.style.top = Math.max(8, Math.min(innerHeight - H - 8, o.top(r, W, H))) + 'px';
+        loadDetails(href).then(d => {
+          if (!d || this.card !== c) return;
+          if (v.resume(d)) { const rr = Watch.resume(d); play.href = rr ? rr.href : d.play; if (rr) play.setAttribute('aria-label', rr.label); }
+          o.media(d, {
+            img: imgEl,
+            live: () => this.card === c,
+            play: k => {
+              clearTimeout(this.vidT);
+              this.vidT = setTimeout(() => {
+                if (this.card !== c || this.box.hidden) return;
+                const mute = Player.muteButton(); mute.hidden = true; imgEl.append(mute);
+                const bar = el('span', { class: 'nf-mi-load', 'aria-hidden': 'true' }); imgEl.append(bar);
+                Player.mount(imgEl, k, { onStart: () => { mute.hidden = false; bar.remove(); }, onEnd: () => { mute.remove(); bar.remove(); }, onStop: () => { mute.remove(); bar.remove(); } });
+              }, 200);
+            },
+          });
+          meta.replaceChildren();
+          if (mark) meta.append(el('strong', { text: mark, style: 'color:#fff' }));
+          if (d.imdb) meta.append(el('span', { class: 'nf-imdb', text: 'IMDb ' + d.imdb }));
+          if (d.age) meta.append(el('span', { class: 'nf-tag', text: d.age + '+' }));
+          if (!d.isFilm && d.seasons.length) meta.append(el('span', { text: d.seasons.length + ' évad' }));
+          else if (d.year) meta.append(el('span', { text: d.year }));
+          meta.append(el('span', { class: 'nf-tag', text: 'HD' }));
+          if (o.seriesTitle && !d.isFilm) titleEl.textContent = d.title;
+          genres.replaceChildren(); d.cats.slice(0, 3).forEach((g, i) => { if (i) genres.append(el('i', { text: '•' })); genres.append(o.genre(g)); });
+        });
+      },
+    };
+  }
   const Media = (() => {
     const get = (k, d) => (gmGet ? gmGet(k, d) : d), set = (k, v) => { if (gmSet) gmSet(k, v); };
     const mk = (doc, tag, cls, html) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -4554,86 +4656,34 @@ ${R} .nf-dd-menu{max-height:60vh;overflow:auto}
       });
     }
 
-    /* ================= Mini-kártya (Netflix hover) ================= */
-    const Mini = {
-      box: null, timer: null, hideT: null, card: null,
-      init() {
-        if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-        this.box = el('div', { id: 'nf-mini', hidden: '' });
-        document.body.append(this.box);
-        // Megbízható bezárás: minden egérmozgásnál megnézi, hogy a mutató a mini-kártyán (vagy a saját kártyáján) van-e még
-        document.addEventListener('mousemove', e => {
-          if (this.box.hidden) return;
-          const inside = this.box.contains(e.target) || (this.card && this.card.contains(e.target));
-          if (inside) { clearTimeout(this.hideT); this.hideT = null; } else if (!this.hideT) this.hideSoon();
-        }, { passive: true });
-        document.documentElement.addEventListener('mouseleave', () => this.hide());
-        addEventListener('blur', () => this.hide());
-        document.addEventListener('mouseover', e => {
-          const c = e.target.closest(CARD_SEL);
-          if (!c || c === this.card || c.closest('#nf-modal')) return;
-          clearTimeout(this.timer);
-          if (Trailer.auto() && isVideoHref(c.href)) loadDetails(c.href).then(d => { if (d && d.imdbId) Trailer.meta(d.imdbId); }); // előtöltés, mire a kártya megnyílik
-          this.timer = setTimeout(() => this.show(c), 450);
-        });
-        document.addEventListener('mouseout', e => {
-          const c = e.target.closest(CARD_SEL); if (!c) return;
-          if (this.box.contains(e.relatedTarget) || c.contains(e.relatedTarget)) return;
-          clearTimeout(this.timer);
-        });
-        addEventListener('scroll', () => this.hide(), { passive: true, capture: true });
-        addEventListener('resize', () => this.hide());
-      },
-      hideSoon() { clearTimeout(this.hideT); this.hideT = setTimeout(() => { this.hideT = null; this.hide(); }, 140); },
-      hide() { if (!this.box) return; clearTimeout(this.timer); clearTimeout(this.vidT); clearTimeout(this.hideT); this.hideT = null; if (Player.cur && this.box.contains(Player.cur.host)) Player.stop(); this.box.hidden = true; this.card = null; },
-      show(c) {
-        if (document.documentElement.classList.contains('nf-modal') || document.documentElement.classList.contains('nf-searching') && !c.closest('#nf-search')) return;
-        const r = c.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight) return;
-        this.card = c;
-        const W = Math.round(Math.max(r.width * 2.1, 320)), left = Math.max(12, Math.min(innerWidth - W - 12, r.left + r.width / 2 - W / 2));
-        const href = c.href, img = (c.querySelector('img') || {}).src || '';
-        const title = (c.querySelector('.nf-ct span') || {}).textContent || '';
+    /* ================= Mini-kártya (Netflix hover) – a közös váz: src/core/mini.js ================= */
+    const Mini = createMini({
+      use: () => ({ el, ICON, Modal, Trailer, Player, Watch, loadDetails }),
+      cards: CARD_SEL,
+      skip: c => !!c.closest('#nf-modal'),
+      prefetch: isVideoHref,
+      warm: id => Trailer.meta(id),
+      blocked: c => document.documentElement.classList.contains('nf-searching') && !c.closest('#nf-search'),
+      width: r => Math.round(Math.max(r.width * 2.1, 320)),
+      top: (r, W, H) => r.top + r.height / 2 - H / 2,
+      card(c) {
         const sub = (c.getAttribute('aria-label') || '').split(', ').slice(1).join(', ');
-        const direct = !!c.dataset.play;
-        const play = el('a', { class: 'nf-iconbtn nf-solid-w', href, 'aria-label': 'Lejátszás', html: ICON.play });
-        const ctrl = el('div', { class: 'nf-mi-ctrl' }, [play]);
-        ctrl.append(el('button', { type: 'button', class: 'nf-iconbtn nf-mi-x', 'aria-label': 'Részletek', title: 'Részletek', html: ICON.down, onclick: () => Modal.open(href) }));
-        const meta = el('div', { class: 'nf-mi-m' }), genres = el('div', { class: 'nf-mi-g' });
-        if (sub) meta.append(el('span', { text: sub }));
-        const imgEl = el('a', { class: 'nf-mi-img nf-poster-mode', href, 'aria-label': title, style: img ? `background-image:url("${img}")` : '' });
-        imgEl.addEventListener('click', e => { if (!e.ctrlKey && !e.metaKey && !direct) { e.preventDefault(); Modal.open(href); } });
-        this.box.replaceChildren(imgEl, el('div', { class: 'nf-mi-body' }, [ctrl, el('div', { class: 'nf-mi-t', text: title }), meta, genres]));
-        this.box.style.width = W + 'px'; this.box.style.left = left + 'px';
-        this.box.hidden = false;
-        const H = this.box.offsetHeight;
-        this.box.style.top = Math.max(8, Math.min(innerHeight - H - 8, r.top + r.height / 2 - H / 2)) + 'px';
-        loadDetails(href).then(d => {
-          if (!d || this.card !== c) return;
-          if (!direct) { const rr = Watch.resume(d); play.href = rr ? rr.href : d.play; if (rr) play.setAttribute('aria-label', rr.label); }
-          if (d.imdbId && Trailer.ready()) Trailer.meta(d.imdbId).then(m => {
-            if (!m || this.card !== c) return;
-            if (m.bd) { imgEl.style.backgroundImage = `url("${TMDB_IMG(m.bd, 'w780')}")`; imgEl.classList.remove('nf-poster-mode'); }
-            if (!m.k || !Trailer.auto()) return;
-            clearTimeout(this.vidT);
-            this.vidT = setTimeout(() => {
-              if (this.card !== c || this.box.hidden) return;
-              const mute = Player.muteButton(); mute.hidden = true; imgEl.append(mute);
-              const bar = el('span', { class: 'nf-mi-load', 'aria-hidden': 'true' }); imgEl.append(bar);
-              Player.mount(imgEl, m.k, { onStart: () => { mute.hidden = false; bar.remove(); }, onEnd: () => { mute.remove(); bar.remove(); }, onStop: () => { mute.remove(); bar.remove(); } });
-            }, 200);
-          });
-          meta.replaceChildren();
-          if (direct && sub) meta.append(el('strong', { text: sub, style: 'color:#fff' }));
-          if (d.imdb) meta.append(el('span', { class: 'nf-imdb', text: 'IMDb ' + d.imdb }));
-          if (d.age) meta.append(el('span', { class: 'nf-tag', text: d.age + '+' }));
-          if (!d.isFilm && d.seasons.length) meta.append(el('span', { text: d.seasons.length + ' évad' }));
-          else if (d.year) meta.append(el('span', { text: d.year }));
-          meta.append(el('span', { class: 'nf-tag', text: 'HD' }));
-          if (!d.isFilm) $('.nf-mi-t', this.box).textContent = d.title;
-          genres.replaceChildren(); d.cats.slice(0, 3).forEach((g, i) => { if (i) genres.append(el('i', { text: '•' })); genres.append(cap(g.name)); });
+        const direct = !!c.dataset.play; // közvetlen lejátszás (pl. egy rész): nincs adatlap-nyitás és folytatás
+        return { title: (c.querySelector('.nf-ct span') || {}).textContent || '', sub, mark: direct && sub ? sub : '', details: true, opens: !direct, resume: () => !direct };
+      },
+      markFirst: false,
+      poster: true,
+      media(d, m) {
+        if (d.imdbId && Trailer.ready()) Trailer.meta(d.imdbId).then(t => {
+          if (!t || !m.live()) return;
+          if (t.bd) { m.img.style.backgroundImage = `url("${TMDB_IMG(t.bd, 'w780')}")`; m.img.classList.remove('nf-poster-mode'); }
+          if (!t.k || !Trailer.auto()) return;
+          m.play(t.k);
         });
       },
-    };
+      seriesTitle: true,
+      genre: g => cap(g.name),
+    });
 
     /* ================= Előzetesek + háttérképek: TMDB → YouTube ================= */
     const Trailer = {
@@ -6498,86 +6548,32 @@ ${R} .nf-dd-menu{max-height:60vh;overflow:auto}
       });
     }
 
-    /* ================= Mini-kártya (Netflix hover) ================= */
-    const Mini = {
-      box: null, timer: null, hideT: null, card: null,
-      init() {
-        if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-        this.box = el('div', { id: 'nf-mini', hidden: '' });
-        document.body.append(this.box);
-        // Megbízható bezárás: minden egérmozgásnál megnézi, hogy a mutató a mini-kártyán (vagy a saját kártyáján) van-e még.
-        // (Korábban egy szomszéd kártya érintése törölte a bezárást, és a mini + az előzetes nyitva maradt.)
-        document.addEventListener('mousemove', e => {
-          if (this.box.hidden) return;
-          const inside = this.box.contains(e.target) || (this.card && this.card.contains(e.target));
-          if (inside) { clearTimeout(this.hideT); this.hideT = null; } else if (!this.hideT) this.hideSoon();
-        }, { passive: true });
-        document.documentElement.addEventListener('mouseleave', () => this.hide()); // az egér elhagyta az ablakot
-        addEventListener('blur', () => this.hide());
-        document.addEventListener('mouseover', e => {
-          const c = e.target.closest('#nf-rows .nf-card, #nf-search .nf-card, #nf-browse .nf-card');
-          if (!c || c === this.card) return;
-          clearTimeout(this.timer);
-          if (Trailer.auto() && isDetailHref(c.href)) loadDetails(c.href).then(d => { if (d && d.imdbId) Trailer.find(d.imdbId); }); // előtöltés, mire a kártya megnyílik
-          this.timer = setTimeout(() => this.show(c), 450);
-        });
-        document.addEventListener('mouseout', e => {
-          const c = e.target.closest('#nf-rows .nf-card, #nf-search .nf-card, #nf-browse .nf-card'); if (!c) return;
-          if (this.box.contains(e.relatedTarget) || c.contains(e.relatedTarget)) return;
-          clearTimeout(this.timer); // még meg sem nyílt mini: ne nyíljon meg
-        });
-        addEventListener('scroll', () => this.hide(), { passive: true, capture: true });
-        addEventListener('resize', () => this.hide());
+    /* ================= Mini-kártya (Netflix hover) – a közös váz: src/core/mini.js ================= */
+    const Mini = createMini({
+      use: () => ({ el, ICON, Modal, Trailer, Player, Watch, loadDetails }),
+      cards: '#nf-rows .nf-card, #nf-search .nf-card, #nf-browse .nf-card',
+      skip: () => false,
+      prefetch: isDetailHref,
+      warm: id => Trailer.find(id),
+      blocked: () => false,
+      width: r => Math.round(r.width * 1.5),
+      top: (r, W) => r.top - (W * 9 / 16 - r.height) / 2 - 6,
+      card(c) {
+        const ep = c.href.match(/\/(\d+)_evad\/(\d+)_resz/), detail = isDetailHref(c.href);
+        return {
+          title: c.querySelector('.nf-ct') ? c.querySelector('.nf-ct').firstChild.textContent : '',
+          sub: (c.getAttribute('aria-label') || '').split(', ').slice(1).join(', '),
+          mark: ep ? `É${ep[1]}:R${ep[2]}` : '', details: detail, opens: detail, resume: d => d.play && detail,
+        };
       },
-      hideSoon() { clearTimeout(this.hideT); this.hideT = setTimeout(() => { this.hideT = null; this.hide(); }, 140); },
-      hide() { if (!this.box) return; clearTimeout(this.timer); clearTimeout(this.vidT); clearTimeout(this.hideT); this.hideT = null; if (Player.cur && this.box.contains(Player.cur.host)) Player.stop(); this.box.hidden = true; this.card = null; },
-      show(c) {
-        if (document.documentElement.classList.contains('nf-modal')) return;
-        const r = c.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight) return;
-        this.card = c;
-        const W = Math.round(r.width * 1.5), left = Math.max(12, Math.min(innerWidth - W - 12, r.left + r.width / 2 - W / 2));
-        const href = c.href, img = (c.querySelector('img') || {}).src || '';
-        const title = c.querySelector('.nf-ct') ? c.querySelector('.nf-ct').firstChild.textContent : '';
-        const sub = (c.getAttribute('aria-label') || '').split(', ').slice(1).join(', ');
-        const ep = href.match(/\/(\d+)_evad\/(\d+)_resz/);
-        const detail = isDetailHref(href);
-        const play = el('a', { class: 'nf-iconbtn nf-solid-w', href, 'aria-label': 'Lejátszás', html: ICON.play });
-        const ctrl = el('div', { class: 'nf-mi-ctrl' }, [play]);
-        if (detail) ctrl.append(el('button', { type: 'button', class: 'nf-iconbtn nf-mi-x', 'aria-label': 'Részletek', title: 'Részletek', html: ICON.down, onclick: () => Modal.open(href) }));
-        const meta = el('div', { class: 'nf-mi-m' }), genres = el('div', { class: 'nf-mi-g' });
-        if (ep) meta.append(el('strong', { text: `É${ep[1]}:R${ep[2]}`, style: 'color:#fff' }));
-        else if (sub) meta.append(el('span', { text: sub }));
-        const imgEl = el('a', { class: 'nf-mi-img', href, 'aria-label': title, style: `background-image:url("${img}")` });
-        if (detail) imgEl.addEventListener('click', e => { if (!e.ctrlKey && !e.metaKey) { e.preventDefault(); Modal.open(href); } });
-        this.box.replaceChildren(imgEl, el('div', { class: 'nf-mi-body' }, [ctrl, el('div', { class: 'nf-mi-t', text: title }), meta, genres]));
-        this.box.style.width = W + 'px'; this.box.style.left = left + 'px';
-        this.box.hidden = false;
-        const H = this.box.offsetHeight;
-        this.box.style.top = Math.max(8, Math.min(innerHeight - H - 8, r.top - (W * 9 / 16 - r.height) / 2 - 6)) + 'px';
-        loadDetails(href).then(d => {
-          if (!d || this.card !== c) return;
-          if (d.play && detail) { const r = Watch.resume(d); play.href = r ? r.href : d.play; if (r) play.setAttribute('aria-label', r.label); }
-          if (Trailer.auto() && d.imdbId) Trailer.find(d.imdbId).then(k => {
-            if (!k || this.card !== c) return;
-            clearTimeout(this.vidT);
-            this.vidT = setTimeout(() => {
-              if (this.card !== c || this.box.hidden) return;
-              const mute = Player.muteButton(); mute.hidden = true; imgEl.append(mute);
-              const bar = el('span', { class: 'nf-mi-load', 'aria-hidden': 'true' }); imgEl.append(bar);
-              Player.mount(imgEl, k, { onStart: () => { mute.hidden = false; bar.remove(); }, onEnd: () => { mute.remove(); bar.remove(); }, onStop: () => { mute.remove(); bar.remove(); } });
-            }, 200);
-          });
-          meta.replaceChildren();
-          if (ep) meta.append(el('strong', { text: `É${ep[1]}:R${ep[2]}`, style: 'color:#fff' }));
-          if (d.imdb) meta.append(el('span', { class: 'nf-imdb', text: 'IMDb ' + d.imdb }));
-          if (d.age) meta.append(el('span', { class: 'nf-tag', text: d.age + '+' }));
-          if (!d.isFilm && d.seasons.length) meta.append(el('span', { text: d.seasons.length + ' évad' }));
-          else if (d.year) meta.append(el('span', { text: d.year }));
-          meta.append(el('span', { class: 'nf-tag', text: 'HD' }));
-          genres.replaceChildren(); d.cats.slice(0, 3).forEach((g, i) => { if (i) genres.append(el('i', { text: '•' })); genres.append(g.name); });
-        });
+      markFirst: true,
+      poster: false,
+      media(d, m) {
+        if (Trailer.auto() && d.imdbId) Trailer.find(d.imdbId).then(k => { if (k && m.live()) m.play(k); });
       },
-    };
+      seriesTitle: false,
+      genre: g => g.name,
+    });
 
     /* ================= Előzetesek: TMDB → YouTube ================= */
     const GMget = (k, d) => { try { return typeof GM_getValue === 'function' ? GM_getValue(k, d) : store.get(k, d); } catch (e) { return d; } };

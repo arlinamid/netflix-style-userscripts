@@ -20,7 +20,7 @@ const RAW = 'https://raw.githubusercontent.com/arlinamid/netflix-style-userscrip
 const OUT = { desktop: 'netflix-style.user.js', mobile: 'netflix-style.mobile.user.js' };
 
 // a darabok sorrendje
-const CORE = ['boot', 'player-agent', 'storage', 'settings', 'extras', 'playback', 'handoff', 'providers', 'nfui', 'media', 'mediaklikk', 'okru', 'ext', 'start'];
+const CORE = ['boot', 'player-agent', 'storage', 'settings', 'extras', 'playback', 'handoff', 'providers', 'nfui', 'mini', 'media', 'mediaklikk', 'okru', 'ext', 'start'];
 const FILMI = ['config', 'style', 'helpers', 'header-search', 'home', 'detail', 'mini', 'trailers', 'resume', 'skips', 'browse', 'video', 'init'];
 const JMTV = ['config', 'style', 'helpers', 'header-search', 'home', 'detail', 'mini', 'trailers', 'resume', 'browse', 'layout', 'player', 'init'];
 
