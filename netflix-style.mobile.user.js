@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Netflix-stílus – filmi.hu és JobbMintATv (mobil)
 // @namespace    https://github.com/arlinamid
-// @version      4.11.0
+// @version      4.11.1
 // @description  Telefonra (Tampermonkey, pl. iOS Safariban): ugyanaz, mint az asztali változat, érintésre igazítva – alsó menüsor, alulról nyíló menük, teljes képernyős adatlap. Egy szkript két oldalra: a filmi.hu és a JobbMintATv Netflix-szerű felületet kap – forgó kiemelt sáv előzetesekkel, sorok és Top 10, élő kereső, részletek ablak évadválasztóval, mini-kártya, szűrhető böngésző, mozi módos lejátszó, folytatás pontos pozícióval, bevezető átugrása, automatikus következő rész, kép a képben részváltással, eredeti nyelvű lejátszás és felirat.
 // @author       Rózsavölgyi János
 // @homepageURL  https://github.com/arlinamid/netflix-style-userscripts
@@ -306,7 +306,11 @@ body *{visibility:hidden!important}
        koppintásra engedi: ilyenkor némítva indul, és a bal felső gombbal egy koppintással bekapcsolható a hang. */
     const anyVideo = () => { const list = [...document.querySelectorAll('video')]; return (list.length ? list : deep(document, []))
       .filter(v => v.currentSrc || v.getAttribute('src') || v.querySelector('source')).sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0] || null; };
-    const PLAY_BTN = '.vjs-big-play-button,.videa-player-play-button,[class*="big-play"],[class*="BigPlay"],.html5-vpl_panel_play,.ytp-large-play-button,.jw-display-icon-display,.plyr__control--overlaid,button[aria-label="Play"],button[aria-label="Lejátszás"]';
+    // a lejátszók saját Play gombjai (a videáé ki-be kapcsol: csak akkor nyomjuk meg, ha semmi nem megy, és a lejátszó még nem indult el)
+    const PLAY_BTN = '.videa-toolbar-playpause,.vjs-big-play-button,[class*="big-play"],[class*="BigPlay"],.html5-vpl_panel_play,.ytp-large-play-button,.jw-display-icon-display,.plyr__control--overlaid,button[aria-label="Play"],button[aria-label="Lejátszás"]';
+    // a lejátszó már maga indul: valamelyik videó megy (pl. a saját reklámja egy külön videóban), reklám töltődik, vagy a lejátszás már elkezdődött
+    const playerBusy = () => [...document.querySelectorAll('video')].some(v => !v.paused && !v.ended)
+      || !!document.querySelector('.vjs-has-started,.vjs-ad-playing,.vjs-ad-loading,.ad-showing,.jw-flag-ads');
     let apOn = false;
     function unmutePill(v) {
       if (document.getElementById('nf-unmute')) return;
@@ -320,26 +324,41 @@ body *{visibility:hidden!important}
       (fs && fs.tagName !== 'VIDEO' ? fs : document.body || document.documentElement).appendChild(b);
       const tm = setTimeout(done, 120000);
     }
+    // Ha a film végül némítva megy (a lejátszó maga némította, mert a böngésző hanggal nem engedte), a hang gomb megjelenik.
+    function watchMuted() {
+      const t0 = Date.now(); let seen = 0;
+      const iv = setInterval(() => {
+        const v = mainVideo();
+        if (v && !v.paused && !v.ended) { if (v.muted) { if (++seen >= 2) { unmutePill(v); clearInterval(iv); } } else { clearInterval(iv); } }
+        if (Date.now() - t0 > 90000) clearInterval(iv);
+      }, 1000);
+    }
+    /* Sorrend: 1) amíg a lejátszó maga indul (fut egy videó, akár a reklám; reklám töltődik), nem nyúlunk hozzá: ha a reklám alatt a film
+       videóját indítanánk, a film a reklám alatt, némán kezdene futni, iPhone-on pedig a lejátszó beakad (pörgő ikon);
+       2) az első 2,5 mp-ben hagyjuk, hogy a magától induló lejátszó (autoplay=1) elinduljon; 3) a lejátszó saját Play gombja: így a
+       lejátszó a megszokott sorrendben indul (előbb a saját reklámja, utána a film) és maga kezeli a némítást; 4) ha ez sem segít,
+       közvetlenül a videó, és ha a böngésző hanggal nem engedi, némítva. */
     function autoPlay() {
       if (apOn) return; apOn = true;
       const t0 = Date.now(); let busy = false, clicked = 0;
-      const stop = () => { clearInterval(iv); apOn = false; };
+      const stop = () => { clearInterval(iv); apOn = false; watchMuted(); };
       const iv = setInterval(() => {
-        if (Date.now() - t0 > 25000) return stop();
-        const v = mainVideo() || anyVideo();
-        if (v && !v.paused && !v.ended) return stop(); // már megy (akár a lejátszó saját reklámja)
+        const now = Date.now();
+        if (now - t0 > 30000) { clearInterval(iv); apOn = false; return; }
         if (busy) return;
-        if (!v) { // a lejátszó még nem hozta létre a videót: a saját Play gombja
-          if (Date.now() - clicked > 2500) { const b = [...document.querySelectorAll(PLAY_BTN)].find(x => x.offsetWidth || x.offsetHeight); if (b) { clicked = Date.now(); try { b.click(); } catch (e) {} } }
-          return;
-        }
+        if (playerBusy()) return stop();
+        if (now - t0 < 2500 || now - clicked < 4000) return;
+        const b = !clicked && [...document.querySelectorAll(PLAY_BTN)].find(x => x.offsetWidth || x.offsetHeight);
+        if (b) { clicked = now; try { b.click(); } catch (e) {} return; }
+        const v = mainVideo() || anyVideo();
+        if (!v) { clicked = 0; return; } // a lejátszó még nem hozta létre a videót: később újra a Play gomb
         busy = true;
         let p; try { p = v.play(); } catch (e) { p = Promise.reject(e); }
         Promise.resolve(p).then(stop, err => {
           if (err && err.name === 'NotAllowedError' && !v.muted) {
             v.muted = true; v.setAttribute('playsinline', ''); // iOS: némítva is csak a lapon belül lejátszott videó indulhat magától
             let q; try { q = v.play(); } catch (e) { q = Promise.reject(e); }
-            return Promise.resolve(q).then(() => { unmutePill(v); stop(); }, () => { busy = false; });
+            return Promise.resolve(q).then(() => { unmutePill(v); clearInterval(iv); apOn = false; }, () => { busy = false; });
           }
           busy = false;
         });

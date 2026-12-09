@@ -123,7 +123,9 @@ test('„play” parancs: nyugtáz, és elindítja a videót', async () => {
   const a = agent(['https://filmi.hu'], { play: () => {} });
   a.msg('https://filmi.hu', { nfCmd: 1, cmd: 'play' });
   assert.ok(a.posts.some(p => p[0].kind === 'autoplay'));
-  a.loops.forEach(f => f()); await flush();
+  a.loops[0](); await flush();
+  assert.equal(a.video.paused, true, 'az első 2,5 mp-ben hagyja, hogy a lejátszó maga induljon');
+  a.advance(3000); a.loops[0](); await flush();
   assert.equal(a.video.paused, false);
   assert.equal(a.video.muted, false);
   assert.equal(a.doc.getElementById('nf-unmute'), null);
@@ -132,7 +134,7 @@ test('„play” parancs: nyugtáz, és elindítja a videót', async () => {
 test('„play” parancs: ha a böngésző hanggal nem engedi, némítva indul, és megjelenik a hang gomb', async () => {
   const a = agent(['https://filmi.hu'], { play: v => v.muted ? undefined : Promise.reject(Object.assign(new Error('x'), { name: 'NotAllowedError' })) });
   a.msg('https://filmi.hu', { nfCmd: 1, cmd: 'play' });
-  a.loops.forEach(f => f()); await flush(); await flush();
+  a.advance(3000); a.loops[0](); await flush(); await flush();
   assert.equal(a.video.muted, true);
   assert.equal(a.video.paused, false);
   const b = a.doc.getElementById('nf-unmute'); assert.ok(b);
@@ -152,4 +154,27 @@ test('az oldal-kontextusba injektált szkriptek érvényes JavaScriptek', () => 
   const codes = [...agent(['https://filmi.hu'], { host: 'videa.hu' }).injected, ...agent(['https://filmi.hu'], { host: '111movies.net' }).injected];
   assert.ok(codes.length >= 2);
   codes.forEach(c => assert.doesNotThrow(() => new Function(c), c.slice(0, 80)));
+});
+
+test('„play” parancs: ha a lejátszó saját reklámja megy egy másik videóban, a filmhez nem nyúl', async () => {
+  let calls = 0;
+  const a = agent(['https://filmi.hu'], { play: () => { calls++; } });
+  const ad = a.doc.createElement('video'); Object.defineProperty(ad, 'paused', { value: false }); Object.defineProperty(ad, 'duration', { value: 15 });
+  a.doc.body.append(ad);
+  a.msg('https://filmi.hu', { nfCmd: 1, cmd: 'play' });
+  for (let i = 0; i < 4; i++) { a.advance(3000); a.loops[0](); await flush(); }
+  assert.equal(calls, 0);
+  assert.equal(a.video.paused, true);
+});
+
+test('„play” parancs: előbb a lejátszó saját Play gombját nyomja meg, a videót nem indítja közvetlenül', async () => {
+  let calls = 0, clicks = 0;
+  const a = agent(['https://filmi.hu'], { play: () => { calls++; } });
+  const b = a.doc.createElement('button'); b.className = 'videa-toolbar-playpause'; Object.defineProperty(b, 'offsetWidth', { value: 40 });
+  b.addEventListener('click', () => clicks++); a.doc.body.append(b);
+  a.msg('https://filmi.hu', { nfCmd: 1, cmd: 'play' });
+  a.advance(3000); a.loops[0](); await flush();
+  a.advance(1000); a.loops[0](); await flush();
+  assert.equal(clicks, 1);
+  assert.equal(calls, 0);
 });

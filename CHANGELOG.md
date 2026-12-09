@@ -2,6 +2,9 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 4.11.1 – 2026-12-09
+- **Telefonon beakadó pörgő ikon a videa lejátszóban (részváltás után):** a videa a saját reklámját egy külön videóban játssza, közben a film szünetel. Az automatikus indítás ezt nem vette észre, és a reklám alatt elindította a filmet: a film némán, a reklám alatt kezdett futni, iPhone-on pedig a lejátszó beakadt. Most nem nyúl a lejátszóhoz, amíg az maga indul (fut egy videó, reklám töltődik, vagy a lejátszás már elkezdődött). Ha a lejátszó nem indul el magától, a saját Play gombját nyomja meg, így a megszokott sorrend marad: előbb a reklám, utána a film. A videót csak végső esetben indítja közvetlenül. Ha a film végül némítva megy, megjelenik a „Koppints a hangért” gomb.
+
 ### 4.11.0 – 2026-12-09
 - **Reklámszűrő a Beállításokban:** külön rész, csoportonként lenyitható listával, a csoport címében a bekapcsolt szűrők számával (pl. 3/3). Mindkét oldalon és a beágyazott lejátszókban is érvényes, minden szűrő alapból be van kapcsolva.
   - **Felugró ablakok és új lapok tiltása:** eddig csak az online forrásoknál működött, most minden beágyazott lejátszóban (videa, ok.ru, Indavideo, YouTube, VK Videó). A tiltott ablak helyett a lejátszó egy üres ablakot kap, így nem akad meg.
