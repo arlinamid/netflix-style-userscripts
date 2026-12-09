@@ -54,6 +54,7 @@
 
   NfUI.start();
   /* @mobile-layer */
+  if (!HAND) AdBlock.guardTop();
   if (HAND) Handoff.page(HAND);
   else if (SITE === 'filmi') runFilmi(gmGet, gmSet, NF);
   else runJobbMintATv(gmGet, gmSet, NF);

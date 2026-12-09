@@ -40,7 +40,8 @@
 - **Pozíció mentése** minden lejátszóból: Videa (a lejátszó saját felületén át), ok.ru, Indavideo, VK Videó (vkvideo.ru), videopark és YouTube. Legközelebb felajánlja: „Folytatás 23:41-től”.
 - **Bevezető átugrása**: ha a [TheIntroDB](https://theintrodb.org) adatbázisában van időpont a részhez, a lejátszó jobb alsó sarkában „Bevezető átugrása” gomb jelenik meg (a Beállításokban automatikusra is állítható).
 - **Következő rész**: a stáblistánál (adat nélkül az utolsó 20 másodpercben) „Következik: … · 1. évad 2. rész” doboz 10 másodperces visszaszámlálással és „Stáblista nézése” gombbal.
-- A reklámhelyeket (`.add`) elrejti.
+- A reklámhelyeket (`.add`) elrejti (Beállítások → Reklámszűrő).
+- **Reklámszűrő a lejátszóban:** a videa és a többi beágyazott lejátszó nem nyithat felugró ablakot, és a videóra koppintva nem visz át a videa.hu-ra. Részváltás után a lejátszó magától indul (telefonon némítva, a „Koppints a hangért” gombbal hangosítható).
 
 ## Képek
 

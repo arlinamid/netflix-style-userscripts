@@ -52,8 +52,8 @@
         const t = e.target;
         if (document.documentElement.classList.contains('nf-searching') || document.documentElement.classList.contains('nf-modal') || e.ctrlKey || e.metaKey || e.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
         const k = e.key.toLowerCase();
-        if (k === 'n') { const a = $('#kovetkezo-gyors') || findNav(/következő/i); if (a && a.href) location.href = a.href; }
-        else if (k === 'p') { const a = findNav(/előző/i); if (a && a.href) location.href = a.href; }
+        if (k === 'n') { const a = $('#kovetkezo-gyors') || findNav(/következő/i); if (a && a.href) { NF.playback.markAutoplay(a.href); location.href = a.href; } }
+        else if (k === 'p') { const a = findNav(/előző/i); if (a && a.href) { NF.playback.markAutoplay(a.href); location.href = a.href; } }
         else if (k === 't') toggleTheater();
         else if (k === 'escape' && document.documentElement.classList.contains('nf-theater')) toggleTheater();
       });

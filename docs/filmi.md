@@ -42,7 +42,8 @@
 > **Miért lassabb néha a szűrés?** A filmi.hu-n nincs olyan szűrő, ami egyszerre kezelné a műfajt, az évjáratot és az IMDb-t. Ezért a szkript tölti le a listákat, és maga szűr. A „Mindegyik” módban minden cím adatlapját is megnézi (gyorsítótárazva), ezért ott látod, hány oldalt nézett már át.
 
 ### Lejátszó oldal (`/video/…`)
-- A **lejátszó előtti reklámot átugorja**: a film lejátszója azonnal betölt. Kikapcsolható a Beállításokban (fogaskerék ikon a fejlécben).
+- A **lejátszó előtti reklámot átugorja**: a film lejátszója azonnal betölt, már az oldal betöltése közben. Kikapcsolható a Beállítások Reklámszűrő részében (fogaskerék ikon a fejlécben).
+- **Reklámszűrő a lejátszóban:** a videa és a többi beágyazott lejátszó nem nyithat felugró ablakot, és a videóra koppintva nem visz át a videa.hu-ra. Részváltás után a lejátszó magától indul (telefonon némítva, a „Koppints a hangért” gombbal hangosítható).
 - Letisztult címsor: sorozatnál „1. évad · 2. rész · 206 rész összesen”, filmnél évjárat, IMDb, műfajok.
 - Gombok: **Előző**, **Következő**, **Részek** (a listára görget), **Mozi mód**. Billentyűk: `N`, `P`, `T`, `Esc`.
 - Alatta Netflix-adatlap: leírás, szereplők, műfajok, a részek listája évadválasztóval, „MOST NÉZED” jelöléssel és a már nézett részek folyamatcsíkjával. Legalul a hasonló címek sora.

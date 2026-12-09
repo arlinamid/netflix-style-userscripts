@@ -31,5 +31,5 @@
     const addRootCls = () => { if (!document.documentElement) return false; document.documentElement.classList.add('nf-r-' + ROUTE, 'nf-hide'); return true; };
     if (!addRootCls()) { const mo = new MutationObserver(() => { if (addRootCls()) mo.disconnect(); }); mo.observe(document, { childList: true }); }
 
-    const SKIP_AD = CFG.skipPreroll && (() => { try { return typeof GM_getValue !== 'function' || GM_getValue('nf-skipad', true) !== false; } catch (e) { return true; } })();
+    const SKIP_AD = CFG.skipPreroll && AdBlock.on('preroll'); // Beállítások → Reklámszűrő
 

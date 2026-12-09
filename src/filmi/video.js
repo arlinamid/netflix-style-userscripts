@@ -20,7 +20,7 @@
       if (!d.isFilm) Object.assign(actions, {
         prev: d.prev || null, next: d.next || null,
         episodes: () => $('#nf-eps')?.scrollIntoView({ behavior: 'smooth' }),
-        random: choices.length ? () => { location.href = choices[Math.floor(Math.random() * choices.length)].href; } : null,
+        random: choices.length ? () => { const to = choices[Math.floor(Math.random() * choices.length)].href; NF.playback.markAutoplay(to); location.href = to; } : null,
         auto: d.next ? () => { GMset('nf-autonext', GMget('nf-autonext', true) === false); paint(); } : null,
         sleep: d.next ? () => { NF.playback.setSleep(href, (NF.playback.sleepLeft(href) + 1) % 4); paint(); } : null,
       });
@@ -36,6 +36,9 @@
       }
       paint(); btns.addEventListener('focusin', paint);
       const bar = el('div', { id: 'nf-titlebar' }, [left, btns, el('div', { class: 'nf-keys', html: (d.isFilm ? '' : '<kbd>N</kbd> következő &nbsp; <kbd>P</kbd> előző &nbsp; ') + '<kbd>T</kbd> mozi mód &nbsp; <kbd>/</kbd> keresés' })]);
+      // részváltás (előző / következő / részlista): az új oldalon a lejátszó magától indul
+      if (!d.isFilm) { const eps = new Set([d.next, d.prev, ...d.episodes.map(ep => ep.href)].filter(Boolean).map(h => abs(h).replace(/[?#].*$/, '')));
+        NF.playback.markEpisodeLinks(h => eps.has(String(h).replace(/[?#].*$/, ''))); }
       const holder = fb.parentElement; // .body
       fb.after(bar);
       const det = el('div', { id: 'nf-vdetail' }, [renderDetail(d, { page: true, currentHref: location.href })]);
@@ -45,31 +48,44 @@
         const t = e.target;
         if (document.documentElement.classList.contains('nf-searching') || document.documentElement.classList.contains('nf-modal') || e.ctrlKey || e.metaKey || e.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
         const k = e.key.toLowerCase();
-        if (k === 'n' && d.next) location.href = d.next;
-        else if (k === 'p' && d.prev) location.href = d.prev;
+        if (k === 'n' && d.next) { NF.playback.markAutoplay(d.next); location.href = d.next; }
+        else if (k === 'p' && d.prev) { NF.playback.markAutoplay(d.prev); location.href = d.prev; }
         else if (k === 't') toggleTheater();
         else if (k === 'escape' && document.documentElement.classList.contains('nf-theater')) toggleTheater();
       });
       return d;
     }
-    // Lejátszó előtti reklám: a dobozt elrejti, a reklámvideót leállítja, a film iframe-jét azonnal betölti.
-    // Az oldal reklámszkriptje később is próbálkozhat, ezért pár másodpercig figyel.
+    // Lejátszó előtti reklám: a dobozt elrejti, a reklámvideót kiüríti, a film iframe-jét azonnal betölti.
+    // Amint a lejátszó elemei megvannak (még az oldal betöltése előtt), mert az oldal reklámszkriptje akkor indít, amikor a lejátszó
+    // félig látszik: ha a film kerete addigra nem kapott címet, a szkript a saját „A videó betöltése…” rétegét teszi rá, ami
+    // telefonon, lassú betöltésnél 10 mp után „nem sikerült” hibára vált, és eltakarja a már működő lejátszót.
+    // A reklámvideó forráscímét (data-src) is elvesszük, így az oldal szkriptje később sem tudja elindítani (rejtve sem tölt adatot).
+    let prerollDone = false;
     function skipPreroll() {
-      if (!SKIP_AD) return;
-      const fr = $('#movie-frame'); if (!fr) return;
+      if (!SKIP_AD || prerollDone) return;
+      const fr = $('#movie-frame'), v = $('#ad-video'); if (!fr) return;
+      prerollDone = true;
       const kill = () => {
-        const v = $('#ad-video'); if (!v) return;
+        if (!v) return;
         if (!v.paused) { try { v.pause(); } catch (e) {} }
-        v.muted = true;
+        v.muted = true; v.removeAttribute('data-src');
         if (v.getAttribute('src') || v.querySelector('source')) { try { v.removeAttribute('src'); v.querySelectorAll('source').forEach(x => x.remove()); v.load(); } catch (e) {} }
       };
       const show = () => {
         if (!fr.getAttribute('src') && fr.getAttribute('data-src')) fr.setAttribute('src', fr.getAttribute('data-src'));
         fr.style.display = 'block';
         const box = $('#ad-box'); if (box) box.style.display = 'none';
+        const ld = $('#film-loader'); if (ld) ld.style.display = 'none';
       };
       kill(); show();
-      let n = 0; const iv = setInterval(() => { kill(); show(); if (++n >= 24) clearInterval(iv); }, 500);
+      if (v) new MutationObserver(kill).observe(v, { attributes: true, attributeFilter: ['src', 'data-src'], childList: true });
+      let n = 0; const iv = setInterval(() => { show(); if (++n >= 24) clearInterval(iv); }, 500);
+    }
+    // már az oldal felépülése közben: amint a film kerete megjelenik
+    if (ROUTE === 'video' && SKIP_AD) {
+      const early = () => { if ($('#movie-frame')) { skipPreroll(); return true; } return false; };
+      if (!early()) { const mo = new MutationObserver(() => { if (early()) mo.disconnect(); }); mo.observe(document, { childList: true, subtree: true });
+        document.addEventListener('DOMContentLoaded', () => mo.disconnect(), { once: true }); }
     }
     function toggleTheater() {
       const on = document.documentElement.classList.toggle('nf-theater');

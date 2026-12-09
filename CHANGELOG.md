@@ -2,6 +2,15 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 4.11.0 – 2026-12-09
+- **Reklámszűrő a Beállításokban:** külön rész, csoportonként lenyitható listával, a csoport címében a bekapcsolt szűrők számával (pl. 3/3). Mindkét oldalon és a beágyazott lejátszókban is érvényes, minden szűrő alapból be van kapcsolva.
+  - **Felugró ablakok és új lapok tiltása:** eddig csak az online forrásoknál működött, most minden beágyazott lejátszóban (videa, ok.ru, Indavideo, YouTube, VK Videó). A tiltott ablak helyett a lejátszó egy üres ablakot kap, így nem akad meg.
+  - **Maradj az oldalon:** a videa lejátszója egyes videóknál a videóra koppintva megállt, és új lapon megnyitotta a videó videa.hu-s oldalát. Most a koppintás elindítja vagy megállítja a videót. A videa logója sem visz át, és a videó végén a lejátszó nem ugrik egy ajánlott videára. A filmi.hu és a JobbMintATv lapját egy beágyazott lejátszó nem irányíthatja át a saját oldalára (ahol a böngésző ismeri a Navigation API-t).
+  - **Reklámszkriptek tiltása** az online forrásoknál (eddig is így volt, most kikapcsolható).
+  - **Lejátszó előtti reklám átugrása (filmi.hu)** és **reklámhelyek elrejtése** (most a JobbMintATv-n is kikapcsolható). A korábbi kapcsoló beállítása megmarad.
+- **filmi.hu, telefonon:** a lejátszó előtti reklám kezelése már az oldal betöltése közben lefut. Eddig lassú betöltésnél az oldal saját „A videó betöltése…” rétege rákerülhetett a lejátszóra, és 10 másodperc után „nem sikerült” hibára váltva eltakarta a már működő videót. A rejtett reklámvideó később sem indulhat el, és nem tölt adatot.
+- **Részváltás után a lejátszó magától indul:** automatikus következő résznél, a „Következő rész” gombbal, az előző / következő gombbal, a részlistából, a véletlen résszel és az N / P billentyűvel is. Telefonon a böngésző kattintás nélkül csak hang nélkül enged lejátszani: ilyenkor némítva indul, és a lejátszó bal felső sarkában a „Koppints a hangért” gombbal kapcsolható be a hang. Mindkét oldalon, minden beágyazott lejátszóval.
+
 ### 4.10.2 – 2026-12-07
 - **Biztonság:** a beágyazott lejátszókban (Videa, ok.ru, online források) futó rész a pozíciót csak a filmi.hu-nak vagy a JobbMintATv-nek küldi el, pontosan az ő címükre. Eddig egy ritka beágyazásnál bármelyik oldal megkaphatta, mit és hol nézel. A hasonló nevű idegen oldalakat (pl. filmi.hu.valami.com) sem fogadja el a két oldal egyikeként.
 - **Gyorsabb lejátszás közben:** a lejátszóban a szkript sokkal ritkábban járja be az oldalt a videó után kutatva, saját felirat mellett pedig nem olvassa végig minden másodpercben az oldal szövegét. Gyengébb gépen ez kevesebb processzort és akkumulátort fogyaszt.

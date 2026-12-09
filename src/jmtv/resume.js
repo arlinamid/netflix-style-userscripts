@@ -168,6 +168,9 @@
       const flush = () => { if (last.dur && last.t > 0) { Watch.saveProg(href, last.t, last.dur); Watch.save(slug, { t: Math.round(last.t), dur: Math.round(last.dur) }); } };
       addEventListener('pagehide', flush);
       document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+      // részváltás után: a lejátszó magától indul (telefonon némítva, ha a böngésző hanggal nem engedi)
+      if (NF.playback.wantAutoplay()) NF.playback.autostart(postToPlayerFrames);
+      if (ep) NF.playback.markEpisodeLinks(h => { try { const u = new URL(h); return u.host === location.host && /^\/online\/([^/]+)\/\d+_evad\/\d+_resz\/?$/.test(u.pathname) && u.pathname.split('/')[2] === slug; } catch (e) { return false; } });
       // Bevezető átugrása + automatikus következő rész (közös modul)
       const nm = next.match(/\/(\d+)_evad\/(\d+)_resz/);
       PB = NF.playback.attach({ host: (ifr && ifr.parentElement) || $('#video') || $('#main_video'), imdbP: loadDetails(ep ? `/online/${slug}/` : location.href).then(d => d && d.imdbId),

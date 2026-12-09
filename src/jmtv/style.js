@@ -13,7 +13,7 @@
   ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:transparent}
   ::-webkit-scrollbar-thumb{background:#3a3a3a;border-radius:10px;border:2px solid var(--nf-bg)}::-webkit-scrollbar-thumb:hover{background:#555}
   :focus-visible{outline:2px solid #fff;outline-offset:2px}
-  ${CFG.hideAds ? '.add,.ntadbnnrszone{display:none!important}' : ''}
+  ${CFG.hideAds && AdBlock.on('banners') ? '.add,.ntadbnnrszone{display:none!important}' : ''}
 
   /* ---------- Fejléc ---------- */
   #header{position:fixed!important;top:0;left:0;right:0;width:auto!important;height:var(--nf-head)!important;z-index:1000;

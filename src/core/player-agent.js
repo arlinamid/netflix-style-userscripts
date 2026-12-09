@@ -32,25 +32,42 @@ body *{visibility:hidden!important}
       }, 300);
       return;
     }
-    // 111movies / vidmario és a többi online forrás: a lejátszó reklámszkriptje (rt.js, felugró ablak minden kattintásra) nem fut le, és a lejátszó nem nyithat új ablakot.
-    // (Homokozóba zárni nem lehet, mert azt a lejátszó felismeri és leáll.) Csak akkor, ha a filmi.hu / JobbMintATv lejátszójaként fut.
-    if (/(^|\.)(vidmario\.net|111movies\.net|vidlink\.pro|vidsrc\.(sh|fyi|wtf)|vidfast\.(pro|vc)|videasy\.(net|to)|vidrock\.net|vidzee\.wtf|vidnest\.fun|viduki\.net|multiembed\.mov|streamingnow\.mov|megaplay\.lol)$/.test(location.hostname)) {
+    /* ---- Reklámszűrő a beágyazott lejátszóban (Beállítások → Reklámszűrő). Csak akkor, ha a filmi.hu / JobbMintATv lejátszójaként fut. ----
+       (Homokozóba zárni a keretet nem lehet, mert azt több lejátszó felismeri és leáll.) */
+    // oldal-kontextusú szkript: a lejátszó saját változóit csak így éri el (a szkript külön világban fut)
+    const inject = code => {
+      const run = () => { const r = document.documentElement; if (!r) return false; const sc = document.createElement('script'); sc.textContent = code; r.appendChild(sc); sc.remove(); return true; };
+      if (!run()) { const mo = new MutationObserver(() => { if (run()) mo.disconnect(); }); mo.observe(document, { childList: true }); }
+    };
+    // 111movies / vidmario és a többi online forrás: a lejátszó reklámszkriptje (rt.js, felugró ablak minden kattintásra) nem fut le
+    if (AdBlock.on('scripts') && /(^|\.)(vidmario\.net|111movies\.net|vidlink\.pro|vidsrc\.(sh|fyi|wtf)|vidfast\.(pro|vc)|videasy\.(net|to)|vidrock\.net|vidzee\.wtf|vidnest\.fun|viduki\.net|multiembed\.mov|streamingnow\.mov|megaplay\.lol)$/.test(location.hostname)) {
       const BAD = /\/rt\.js|llvpn\.com|profiton|\/tag\.min\.js/i;
       const kill = n => { if (n.tagName === 'SCRIPT' && BAD.test(n.getAttribute('src') || '')) { n.type = 'javascript/blocked'; n.remove(); } };
       new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; kill(n); if (n.querySelectorAll) n.querySelectorAll('script[src]').forEach(kill); })))
         .observe(document, { childList: true, subtree: true });
-      const guard = () => {
-        const r = document.documentElement; if (!r) return false;
-        const sc = document.createElement('script');
-        sc.textContent = `(function(){var no=function(){return null};try{Object.defineProperty(window,'open',{value:no,writable:false,configurable:false})}catch(e){try{window.open=no}catch(x){}}
-          var fix=function(f){try{if(f&&f.contentWindow)Object.defineProperty(f.contentWindow,'open',{value:no,writable:false,configurable:false})}catch(e){}};
-          ['appendChild','insertBefore','append','prepend'].forEach(function(k){var P=k==='append'||k==='prepend'?Element.prototype:Node.prototype,o=P[k];if(!o)return;
-            P[k]=function(){var r=o.apply(this,arguments);for(var i=0;i<arguments.length;i++){var n=arguments[i];if(n&&n.tagName==='IFRAME')fix(n);else if(n&&n.querySelectorAll)n.querySelectorAll('iframe').forEach(fix)}return r}});
-          document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[target]');if(a&&a.host&&a.host!==location.host&&/_blank|_top|_parent/.test(a.target)){e.preventDefault();e.stopImmediatePropagation()}},true);})();`;
-        r.appendChild(sc); sc.remove(); return true;
-      };
-      if (!guard()) { const mo = new MutationObserver(() => { if (guard()) mo.disconnect(); }); mo.observe(document, { childList: true }); }
     }
+    // Felugró ablakok: a lejátszó nem nyithat új ablakot vagy lapot (window.open, a rejtett kereteken át is; új lapos / felső ablakos linkek).
+    // A window.open egy üres ablak-utánzatot ad vissza: több lejátszó azonnal .focus()-t hív rajta, és null-ra hibával megállna.
+    // A tiltott címet „nf-popup” eseményként jelzi (a „csak a videa.hu-n nézhető” videók címét ebből olvassuk ki).
+    if (AdBlock.on('popups')) inject(`(function(){var D={closed:true,focus:function(){},blur:function(){},close:function(){},postMessage:function(){},location:{href:'',assign:function(){},replace:function(){}}};
+      var tell=function(u){try{document.dispatchEvent(new CustomEvent('nf-popup',{detail:u==null?'':String(u)}))}catch(e){}};
+      var no=function(u){tell(u);return D};
+      try{Object.defineProperty(window,'open',{value:no,writable:false,configurable:false})}catch(e){try{window.open=no}catch(x){}}
+      var fix=function(f){try{if(f&&f.contentWindow)Object.defineProperty(f.contentWindow,'open',{value:no,writable:false,configurable:false})}catch(e){}};
+      ['appendChild','insertBefore','append','prepend'].forEach(function(k){var P=k==='append'||k==='prepend'?Element.prototype:Node.prototype,o=P[k];if(!o)return;
+        P[k]=function(){var r=o.apply(this,arguments);for(var i=0;i<arguments.length;i++){var n=arguments[i];if(n&&n.tagName==='IFRAME')fix(n);else if(n&&n.querySelectorAll)n.querySelectorAll('iframe').forEach(fix)}return r}});
+      var link=function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a)return;var t=(a.getAttribute('target')||'').toLowerCase(),h=a.getAttribute('href')||'';
+        if(t&&t!=='_self'&&!/^(#|javascript:)/i.test(h)){e.preventDefault();e.stopImmediatePropagation();tell(a.href)}};
+      window.addEventListener('click',link,true);window.addEventListener('auxclick',link,true);})();`);
+    // Videa: ha a videó adataiban „popup” jelző van, a videóra koppintás megállítja a lejátszást, és új lapon a videa.hu-s oldalt nyitja meg;
+    // a logó is oda visz, a videó végén pedig a lejátszó egy ajánlott videára léphet tovább (akár a beágyazó oldalt is átirányítva).
+    // A jelzőket a betöltött adatokból kivesszük, így a koppintás egyszerűen elindítja / megállítja a videót.
+    if (AdBlock.on('stay') && /(^|\.)videa\.hu$/.test(location.hostname)) inject(`(function(){
+      var strip=function(x){try{if(x&&x.featurelist){delete x.featurelist.popup;var l=x.featurelist.videa_logo;if(l)l.jump_to_video=0}if(x&&x.video&&x.video.getnext_url)delete x.video.getnext_url}catch(e){}return x};
+      var patch=function(){var V=window.VIDEA,U=V&&V.VideaPlayerUtils;if(!U||U.__nf)return;U.__nf=1;var x2j=U.xmlToJson;
+        if(typeof x2j==='function')U.xmlToJson=function(){return strip(x2j.apply(this,arguments))};U.openInNewTab=function(){};U.openInWindow=function(){}};
+      patch();document.addEventListener('DOMContentLoaded',patch);
+      var n=0,iv=setInterval(function(){patch();try{var c=window.videaPlayerController;strip(c&&c.context&&c.context.xmlValues)}catch(e){}if(++n>2400)clearInterval(iv)},500);})();`);
     // A fő videó (a leghosszabb, legalább 1 perces; a rövid reklámok kimaradnak). Előbb a sima DOM <video> elemei,
     // a shadow rootokba csak akkor néz be, ha ott nincs ilyen. Az eredményt megjegyzi: amíg a videó az oldalon van,
     // 3 másodpercig nem keres újra (videó nélkül 1 másodpercig), így a képkockánként futó felirat sem járja be a DOM-ot.
@@ -77,6 +94,8 @@ body *{visibility:hidden!important}
       noembed = 1;
       let got = false;
       document.addEventListener('nf-noembed-url', e => { if (got) return; got = true; send({ kind: 'noembed', url: String(e.detail || '') }); });
+      // ha a felugró ablakok tiltva vannak, a window.open már a miénk: a címet az „nf-popup” esemény hozza
+      document.addEventListener('nf-popup', e => { const u = String(e.detail || ''); if (got || !/\/videok\//.test(u)) return; got = true; send({ kind: 'noembed', url: u }); });
       const sc = document.createElement('script');
       sc.textContent = `(function(){var o=window.open,on=1;window.open=function(u){if(on&&typeof u==='string'&&/\\/videok\\//.test(u)){on=0;window.open=o;document.dispatchEvent(new CustomEvent('nf-noembed-url',{detail:u}));return null}return o.apply(this,arguments)};
         var b=document.querySelector('.error-panel-button');try{if(window.jQuery)jQuery(b).trigger('click');else b.click()}catch(e){}setTimeout(function(){if(on){on=0;window.open=o}},800)})();`;
@@ -144,6 +163,49 @@ body *{visibility:hidden!important}
       box.style.left = (r.left + r.width / 2) + 'px'; box.style.bottom = Math.max(0, innerHeight - r.bottom + r.height * 0.08) + 'px';
       box.style.fontSize = Math.max(14, Math.min(34, r.height * 0.045)) + "px";
     })();
+    /* Automatikus indítás részváltás után (a beágyazó oldal „play” parancsa). Telefonon a böngésző a hangos lejátszást csak
+       koppintásra engedi: ilyenkor némítva indul, és a bal felső gombbal egy koppintással bekapcsolható a hang. */
+    const anyVideo = () => { const list = [...document.querySelectorAll('video')]; return (list.length ? list : deep(document, []))
+      .filter(v => v.currentSrc || v.getAttribute('src') || v.querySelector('source')).sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0] || null; };
+    const PLAY_BTN = '.vjs-big-play-button,.videa-player-play-button,[class*="big-play"],[class*="BigPlay"],.html5-vpl_panel_play,.ytp-large-play-button,.jw-display-icon-display,.plyr__control--overlaid,button[aria-label="Play"],button[aria-label="Lejátszás"]';
+    let apOn = false;
+    function unmutePill(v) {
+      if (document.getElementById('nf-unmute')) return;
+      const b = document.createElement('button'); b.id = 'nf-unmute'; b.type = 'button';
+      b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4zM23 9l-6 6M17 9l6 6"/></svg><span>Koppints a hangért</span>';
+      b.style.cssText = 'position:fixed;left:12px;top:12px;z-index:2147483647;display:flex;align-items:center;gap:8px;height:40px;padding:0 16px 0 12px;border:0;border-radius:20px;background:rgba(20,20,20,.86);color:#fff;font:700 14px/1 Arial,"Segoe UI",sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.5);cursor:pointer;-webkit-tap-highlight-color:transparent';
+      const done = () => { b.remove(); clearTimeout(tm); };
+      b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); v.muted = false; if (!v.volume) v.volume = 1; if (v.paused) { try { const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (x) {} } done(); }, true);
+      v.addEventListener('volumechange', () => { if (!v.muted) done(); });
+      const fs = document.fullscreenElement || document.webkitFullscreenElement;
+      (fs && fs.tagName !== 'VIDEO' ? fs : document.body || document.documentElement).appendChild(b);
+      const tm = setTimeout(done, 120000);
+    }
+    function autoPlay() {
+      if (apOn) return; apOn = true;
+      const t0 = Date.now(); let busy = false, clicked = 0;
+      const stop = () => { clearInterval(iv); apOn = false; };
+      const iv = setInterval(() => {
+        if (Date.now() - t0 > 25000) return stop();
+        const v = mainVideo() || anyVideo();
+        if (v && !v.paused && !v.ended) return stop(); // már megy (akár a lejátszó saját reklámja)
+        if (busy) return;
+        if (!v) { // a lejátszó még nem hozta létre a videót: a saját Play gombja
+          if (Date.now() - clicked > 2500) { const b = [...document.querySelectorAll(PLAY_BTN)].find(x => x.offsetWidth || x.offsetHeight); if (b) { clicked = Date.now(); try { b.click(); } catch (e) {} } }
+          return;
+        }
+        busy = true;
+        let p; try { p = v.play(); } catch (e) { p = Promise.reject(e); }
+        Promise.resolve(p).then(stop, err => {
+          if (err && err.name === 'NotAllowedError' && !v.muted) {
+            v.muted = true; v.setAttribute('playsinline', ''); // iOS: némítva is csak a lapon belül lejátszott videó indulhat magától
+            let q; try { q = v.play(); } catch (e) { q = Promise.reject(e); }
+            return Promise.resolve(q).then(() => { unmutePill(v); stop(); }, () => { busy = false; });
+          }
+          busy = false;
+        });
+      }, 700);
+    }
     setInterval(() => {
       checkNoembed();
       const v = mainVideo();
@@ -161,7 +223,8 @@ body *{visibility:hidden!important}
       let h = ''; try { h = new URL(e.origin).hostname; } catch (_) {}
       if (!(FILMI_RE.test(h) || JMTV_RE.test(h))) return; // csak a két oldal küldhet parancsot (a kép a képben ablak is a lap saját ablakából küld)
       const d = e.data; if (!d || d.nfCmd !== 1) return;
-      if (d.cmd === 'seek' && typeof d.t === 'number') { pending = Math.max(0, d.t); tol = d.exact ? 1.5 : 15; tries = 0; if (d.exact) guardT = null; }
+      if (d.cmd === 'play') { send({ kind: 'autoplay' }); autoPlay(); }
+      else if (d.cmd === 'seek' && typeof d.t === 'number') { pending = Math.max(0, d.t); tol = d.exact ? 1.5 : 15; tries = 0; if (d.exact) guardT = null; }
       else if (d.cmd === 'subs') { if (subTrack) { try { subTrack.mode = 'disabled'; } catch (x) {} } subTrack = null; subs = Array.isArray(d.cues) && d.cues.length ? { cues: d.cues, off: +d.off || 0, label: String(d.label || 'Felirat') } : null; subVideo = null; ownCue = ''; const v = mainVideo(); subTick(v); ownSubs(v); }
     });
     return;

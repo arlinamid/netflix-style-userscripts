@@ -8,7 +8,7 @@ A szkriptek csak a te böngésződben változtatják meg az oldal kinézetét é
 
 **Telefonon:** **[mobil változat telepítése](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.mobile.user.js)**. Lásd: [Telefonon (mobil változat)](#telefonon-mobil-változat).
 
-[`netflix-style.user.js`](netflix-style.user.js) · verzió 4.10.2 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
+[`netflix-style.user.js`](netflix-style.user.js) · verzió 4.11.0 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
 
 > **Korábban a két külön szkriptet használtad?** Lásd: [Átállás a külön szkriptekről](#átállás-a-külön-szkriptekről).
 
@@ -66,7 +66,7 @@ Mindkét oldalon megvan:
 - **Felirat (SubtitleCat)**: a CC gombbal feliratot kereshetsz cím, évad és rész alapján. Ha van kész magyar felirat, azt tölti le, ha nincs, gépi fordítással magyarra fordítja a forrásfeliratot. Más kész nyelvek is választhatók. A felirat a videó fölött jelenik meg, teljes képernyőn és kép a képben módban is, fél másodperces lépésekben eltolható. Bekapcsolhatod, hogy a sorozat többi részéhez magától keressen.
 - **Ugyanez a rész a másik oldalon**: ha a videó csak a videa.hu-n nézhető, a szkript megkeresi ugyanazt a filmet vagy részt a másik oldalon (filmi.hu ↔ JobbMintATv). Ha ott más feltöltés van (például a Tulsa királya a filmi.hu-n videa-tiltott, a JobbMintATv-n vkvideo-val megy), egy gombbal ott nézheted, beágyazva.
 - **„Csak a videa.hu-n nézhető” videók kis ablakban**: ha a feltöltő letiltotta a beágyazást, a lejátszó fölött egy gomb a videót a videa.hu saját oldalán, egy kis ablakban nyitja meg, te pedig az eredeti lapon maradsz. A szkript ott is folytat onnan, ahol abbahagytad, menti az előzményt, és átugorja a bevezetőt. A rész végén az eredeti lap lép a következő részre. Ha az is csak a videa.hu-n megy, a kis ablak magától átvált rá, ha beágyazva is megy, bezárul.
-- **Reklámok**: a banner-reklámhelyeket elrejti.
+- **Reklámszűrő**: külön rész a Beállításokban, csoportosított kapcsolókkal. A beágyazott lejátszókban (videa, ok.ru, Indavideo, YouTube, VK Videó, online források) nem nyílhat felugró ablak vagy új lap. A videára koppintva nem visz át a videa.hu-ra, és a lejátszó a lapot sem irányíthatja át a saját oldalára. Az online forrásoknál a reklámszkript nem fut le. A filmi.hu lejátszó előtti reklámját átugorja, a bannerek helyét elrejti. A szkript nem használ szűrőlistákat (EasyList és társai), és nem helyettesíti a reklámblokkolót.
 
 Oldalankénti részletek: [filmi.hu](docs/filmi.md) · [JobbMintATv](docs/jobbmintatv.md)
 
@@ -195,8 +195,10 @@ Minden beállítás egy panelen van. A fejléc **fogaskerék** ikonja nyitja meg
 | Előzetesek | ✓ | ✓ | közös |
 | Előzetesek hanggal | ✓ | ✓ | közös; alapból némítva indulnak |
 | Bevezető átugrása (gomb / automatikus / ki) | ✓ | ✓ | TheIntroDB-időpontok alapján |
-| Következő rész automatikusan | ✓ | ✓ | 10 mp visszaszámlálás a stáblistánál |
-| Lejátszó előtti reklám átugrása | ✓ | – | kikapcsolható, ha támogatnád az oldalt |
+| Következő rész automatikusan | ✓ | ✓ | 10 mp visszaszámlálás a stáblistánál; az új rész magától indul (telefonon némítva, ha kell) |
+| Reklámszűrő: felugró ablakok, maradj az oldalon, reklámszkriptek | ✓ | ✓ | közös; a beágyazott lejátszókban |
+| Reklámszűrő: lejátszó előtti reklám átugrása | ✓ | – | kikapcsolható, ha támogatnád az oldalt |
+| Reklámszűrő: reklámhelyek elrejtése | ✓ | ✓ | közös |
 | Előzmények törlése | ✓ | ✓ | oldalanként, kétlépéses megerősítéssel |
 
 Haladóknak: a szkriptben oldalanként van egy `CFG` blokk (pl. hány elem forogjon a kiemelt sávban, milyen gyorsan, milyen legyen a kiemelőszín). Ha ezt átírod, egy frissítés felülírhatja, ezért ilyenkor inkább kapcsold ki az automatikus frissítést.
@@ -361,7 +363,7 @@ Ezután: http://127.0.0.1:8766/ (hiányzó részek, lejátszónézet), http://12
 
 - Ezek a szkriptek független, nem hivatalos kiegészítők. Semmilyen kapcsolatban nem állnak a filmi.hu, a JobbMintATv vagy a Netflix üzemeltetőivel. A „Netflix” név csak a megjelenés stílusát jelöli.
 - A szkriptek csak a te böngésződben változtatják meg az oldalak megjelenését. Tartalmat nem tárolnak és nem terjesztenek, a lejátszott tartalmakért az adott oldal felel.
-- A filmi.hu-szkript a lejátszó előtti reklámot alapból átugorja. Ha támogatni szeretnéd az oldalt, ezt a Beállításokban kikapcsolhatod.
+- A filmi.hu-szkript a lejátszó előtti reklámot alapból átugorja. Ha támogatni szeretnéd az oldalt, ezt a Beállítások Reklámszűrő részében kikapcsolhatod.
 - Az átugrási időpontokat a [TheIntroDB](https://theintrodb.org) közösségi adatbázisa szolgáltatja.
 - This product uses the TMDB API but is not endorsed or certified by TMDB. ![TMDB](https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg)
 

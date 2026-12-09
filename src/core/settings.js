@@ -46,6 +46,17 @@
 .nf-reload{font:600 13px Inter;color:#f5c518}
 .nf-reload[hidden]{display:none}
 @media (max-width:560px){.nf-set{padding:24px 18px 20px}}
+.nf-ab-intro{font:400 13px/1.45 Inter;color:#9a9a9a;margin:-4px 0 6px}
+.nf-ab details{border-top:1px solid #262626}
+.nf-ab details:first-of-type{border-top:0}
+.nf-ab summary{list-style:none;display:flex;align-items:center;gap:8px;padding:12px 0;cursor:pointer;font:700 16px Inter;color:#fff;-webkit-tap-highlight-color:transparent}
+.nf-ab summary::-webkit-details-marker{display:none}
+.nf-ab summary small{font:600 13px Inter;color:#8c8c8c}
+.nf-ab summary svg{width:16px;height:16px;color:#8c8c8c;transition:transform .2s}
+.nf-ab details[open] summary svg{transform:rotate(180deg)}
+.nf-ab-note{font:400 12.5px/1.4 Inter;color:#8c8c8c;margin:-6px 0 4px}
+.nf-ab label{display:flex;align-items:flex-start;gap:12px;padding:9px 0;cursor:pointer}
+.nf-ab input[type=checkbox]{flex:0 0 auto;width:20px!important;height:20px!important;margin:1px 0 0!important;accent-color:#e50914;cursor:pointer}
 `;
     let box = null, needReload = false;
     const h = (tag, props = {}, kids = []) => {
@@ -73,6 +84,25 @@
       s.addEventListener('change', () => onChange(s.value));
       return h('div', { class: 'nf-set-row' }, [h('div', {}, [h('div', { class: 'nf-set-l', text: label }), desc ? h('div', { class: 'nf-set-d', html: desc }) : null]), s]);
     };
+    // Reklámszűrő: csoportonként lenyitható lista, a csoport címében a bekapcsolt szűrők száma (pl. 3/3)
+    const CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+    function adblockSection() {
+      const sec = h('section', { class: 'nf-ab' }, [h('h3', { text: 'Reklámszűrő' }),
+        h('div', { class: 'nf-ab-intro', text: 'Mindkét oldalon és a beágyazott lejátszókban is érvényes. A változás az oldal frissítése után lép életbe.' })]);
+      AdBlock.GROUPS.forEach(g => {
+        const items = AdBlock.ITEMS.filter(it => it.group === g.id); if (!items.length) return;
+        const count = h('small');
+        const upd = () => { count.textContent = `${items.filter(it => AdBlock.on(it.id)).length}/${items.length}`; };
+        const det = h('details', { open: '' }, [h('summary', {}, [h('span', { text: g.title }), count, h('span', { html: CHEV })]), g.note ? h('div', { class: 'nf-ab-note', text: g.note }) : null]);
+        items.forEach(it => {
+          const cb = h('input', { type: 'checkbox', checked: AdBlock.on(it.id) ? '' : null, 'aria-describedby': 'nf-ab-d-' + it.id });
+          cb.addEventListener('change', () => { AdBlock.set(it.id, cb.checked); upd(); markReload(); });
+          det.append(h('label', {}, [cb, h('div', {}, [h('div', { class: 'nf-set-l', text: it.label }), h('div', { class: 'nf-set-d', id: 'nf-ab-d-' + it.id, text: it.desc })])]));
+        });
+        upd(); sec.append(det);
+      });
+      return sec;
+    }
     const markReload = () => { needReload = true; const r = box && box.querySelector('.nf-reload'); if (r) r.hidden = false; };
     function build(focus) {
       const site = SITE === 'filmi' ? 'filmi.hu' : 'JobbMintATv';
@@ -108,8 +138,8 @@
       panel.append(h('section', {}, [h('h3', { text: 'Lejátszás' }),
         sel('Bevezető átugrása', 'A <a href="https://theintrodb.org" target="_blank" rel="noopener">TheIntroDB</a> közösségi időpontjai alapján. A magyar változat néha eltér az eredetitől, ezért a gomb a biztosabb.', (() => { const m = get('nf-skipintro', 'button'); return /^(button|auto|off)$/.test(m) ? m : 'button'; })(),
           [['button', 'Gomb a lejátszón'], ['auto', 'Automatikus'], ['off', 'Kikapcsolva']], v => set('nf-skipintro', v)),
-        sw('Következő rész automatikusan', 'A stáblistánál 10 másodperc visszaszámlálás után indul a következő rész.', get('nf-autonext', true) !== false, v => set('nf-autonext', v)),
-        SITE === 'filmi' ? sw('Lejátszó előtti reklám átugrása', 'A film lejátszója rögtön betölt. Ha támogatni szeretnéd az oldalt, kapcsold ki.', get('nf-skipad', true) !== false, v => { set('nf-skipad', v); markReload(); }) : null]));
+        sw('Következő rész automatikusan', 'A stáblistánál 10 másodperc visszaszámlálás után indul a következő rész, és a lejátszó magától elindul. Telefonon némítva indul, ha a böngésző hanggal nem engedi: a hangot a lejátszó bal felső gombjával kapcsolhatod be.', get('nf-autonext', true) !== false, v => set('nf-autonext', v))]));
+      panel.append(adblockSection());
       // Előzmények
       const delB = h('button', { type: 'button', class: 'nf-sbtn nf-danger', text: 'Előzmények törlése' });
       let armed = false;

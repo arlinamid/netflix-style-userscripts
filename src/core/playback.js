@@ -34,6 +34,33 @@
       const left = href && sleepLeft(href);
       if (left > 1) setSleep(next, left - 1);
     };
+    /* Részváltás után a következő oldal lejátszója magától induljon. Az új oldal a böngésző szemében „kattintás nélkül” nyílik meg,
+       ezért telefonon a beágyazott lejátszó nem indul el. A részváltás előtt megjelöljük a következő rész címét (2 percig érvényes);
+       az új oldal ebből tudja, hogy „play” parancsot küldjön a lejátszó-ügynöknek (az kell, hanggal vagy némítva elindítja). */
+    const apKey = h => { try { const u = new URL(h, location.href); return u.host + u.pathname.replace(/\/+$/, ''); } catch (e) { return ''; } };
+    const markAutoplay = href => { const k = href && apKey(href); if (k) set('nf-autoplay', { h: k, at: Date.now() }); };
+    const wantAutoplay = () => {
+      const a = get('nf-autoplay', null); if (!a || a.h !== apKey(location.href)) return false;
+      set('nf-autoplay', null); return Date.now() - a.at < 120000;
+    };
+    // post(msg): üzenet a lejátszó-ablak(ok)nak. Másodpercenként ismétli, amíg az ügynök nem nyugtázza (a keret lassan tölthet be).
+    function autostart(post) {
+      let acked = false; const t0 = Date.now();
+      const onMsg = e => { const m = e.data; if (m && m.nfAgent === 1 && m.kind === 'autoplay') acked = true; };
+      addEventListener('message', onMsg);
+      (function tick() {
+        if (acked || Date.now() - t0 > 45000) { removeEventListener('message', onMsg); return; }
+        post({ nfCmd: 1, cmd: 'play' }); setTimeout(tick, 1000);
+      })();
+    }
+    // a lejátszónézet részlinkjei (előző / következő / részlista): kattintáskor megjelöli a célt
+    function markEpisodeLinks(isEpisode) {
+      document.addEventListener('click', e => {
+        if (e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        const a = e.target && e.target.closest && e.target.closest('a[href]');
+        if (a && a.target !== '_blank' && isEpisode(a.href)) markAutoplay(a.href);
+      }, true);
+    }
     function segments(imdb, s, e) {
       if (!imdb || typeof GM_xmlhttpRequest !== 'function') return Promise.resolve(null);
       const key = imdb + (s ? `:${s}:${e}` : '');
@@ -70,14 +97,14 @@
       const hideNext = () => { if (nextBox.hidden) return; nextBox.hidden = true; clearTimeout(cdT); cdT = null; };
       const startCd = () => { const bar = nextBox.querySelector('.nfp-bar i'); clearTimeout(cdT); bar.style.transition = 'none'; bar.style.width = '0';
         requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transition = 'width 10s linear'; bar.style.width = '100%'; }));
-        cdT = setTimeout(() => { if (!nextBox.hidden && !dismissed && autoNext(o.href)) { advanceSleep(o.href, o.next); if (o.flush) o.flush(); if (o.goNext) o.goNext(); else location.href = o.next; } }, 10000); };
+        cdT = setTimeout(() => { if (!nextBox.hidden && !dismissed && autoNext(o.href)) { advanceSleep(o.href, o.next); markAutoplay(o.next); if (o.flush) o.flush(); if (o.goNext) o.goNext(); else location.href = o.next; } }, 10000); };
       const showNext = playing => {
         const auto = autoNext(o.href) && playing;
         if (!nextBox.hidden) { if (!auto && cdT) { clearTimeout(cdT); cdT = null; const b = nextBox.querySelector('.nfp-bar i'); b.style.transition = 'none'; b.style.width = '0'; } else if (auto && !cdT) startCd(); return; }
         const label = o.nextEp ? `${o.nextEp.s}. évad ${o.nextEp.e}. rész` : 'Következő rész';
         nextBox.replaceChildren(mk('div', 'nfp-k', 'Következik'), Object.assign(mk('div', 'nfp-t'), { textContent: `${o.title} · ${label}` }));
         const a = mk('div', 'nfp-a');
-        const go = mk('a', 'nfp-b nfp-pri', PLAY + '<span>Következő rész</span>'); go.href = o.next; go.addEventListener('click', ev => { if (o.flush) o.flush(); if (o.goNext) { ev.preventDefault(); hideNext(); dismissed = true; o.goNext(); } });
+        const go = mk('a', 'nfp-b nfp-pri', PLAY + '<span>Következő rész</span>'); go.href = o.next; go.addEventListener('click', ev => { markAutoplay(o.next); if (o.flush) o.flush(); if (o.goNext) { ev.preventDefault(); hideNext(); dismissed = true; o.goNext(); } });
         const stay = mk('button', 'nfp-b', 'Stáblista nézése'); stay.type = 'button'; stay.addEventListener('click', () => { dismissed = true; hideNext(); });
         a.append(go, stay); nextBox.append(a, mk('div', 'nfp-bar', '<i></i>'));
         nextBox.hidden = false; if (auto) startCd();
@@ -98,6 +125,6 @@
         },
       };
     }
-    return { attach, sleepLeft, setSleep, autoNext, advanceSleep };
+    return { attach, sleepLeft, setSleep, autoNext, advanceSleep, markAutoplay, wantAutoplay, autostart, markEpisodeLinks };
   })();
 

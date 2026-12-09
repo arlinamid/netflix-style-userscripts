@@ -6,32 +6,39 @@ const { JSDOM } = require('jsdom');
 const { src } = require('./helpers.js');
 
 // betölti az ügynököt egy keretbe ágyazott lejátszóként; anc: a location.ancestorOrigins (szülő → … → felső ablak)
-function agent(anc, { video = true } = {}) {
-  const dom = new JSDOM('<!DOCTYPE html><html><body><div class="player"></div></body></html>', { url: 'https://ok.ru/videoembed/1', pretendToBeVisual: true });
-  const d = dom.window.document, posts = [], scans = [], walks = [];
-  let tick = null, onMessage = null, clock = 1e6;
+function agent(anc, { video = true, host = 'ok.ru', ab = {}, play = null } = {}) {
+  const dom = new JSDOM('<!DOCTYPE html><html><body><div class="player"></div></body></html>', { url: `https://${host}/videoembed/1`, pretendToBeVisual: true });
+  const d = dom.window.document, posts = [], scans = [], walks = [], injected = [], loops = [];
+  let tick = null, onMessage = null, clock = 1e6, vid = null;
   if (video) {
     const v = d.createElement('video');
     Object.defineProperty(v, 'duration', { value: 5400 });
     Object.defineProperty(v, 'currentTime', { value: 12, writable: true });
-    Object.defineProperty(v, 'paused', { value: false });
+    let paused = !!play;
+    Object.defineProperty(v, 'paused', { get: () => paused });
+    v.setAttribute('src', 'https://cdn.example/film.mp4');
+    v.play = () => { const r = play ? play(v) : Promise.resolve(); return Promise.resolve(r).then(() => { paused = false; }); };
+    vid = v;
     Object.defineProperty(v, 'readyState', { value: 4 });
     Object.defineProperty(v, 'textTracks', { value: Object.assign([], { addEventListener() {} }) }); // a jsdomban nincs rendes TextTrackList
     d.querySelector('.player').append(v);
   }
+  const app = d.documentElement.appendChild.bind(d.documentElement);
+  d.documentElement.appendChild = n => { if (n.tagName === 'SCRIPT') injected.push(n.textContent); return app(n); };
   const qsa = d.querySelectorAll.bind(d), tw = d.createTreeWalker.bind(d);
   d.querySelectorAll = sel => (scans.push(sel), qsa(sel));
   d.createTreeWalker = (...a) => (walks.push(1), tw(...a));
   const top = { postMessage: (m, o) => posts.push([m, o]) };
   const deps = {
     SITE: null, FILMI_RE: /(^|\.)filmi\.hu$/, JMTV_RE: /(^|\.)jobbmintatv\.pro$/,
-    window: { top }, location: { ancestorOrigins: anc, hostname: 'ok.ru', host: 'ok.ru', hash: '' }, document: d,
+    AdBlock: { on: id => ab[id] !== false },
+    window: { top }, location: { ancestorOrigins: anc, hostname: host, host, hash: '' }, document: d,
     addEventListener: (type, fn) => { if (type === 'message') onMessage = fn; },
-    setInterval: fn => { tick = fn; }, setTimeout: () => {}, requestAnimationFrame: () => {},
+    setInterval: fn => { if (!tick) tick = fn; else loops.push(fn); }, clearInterval: () => {}, setTimeout: () => {}, requestAnimationFrame: () => {},
     Date: { now: () => clock }, NodeFilter: dom.window.NodeFilter, innerHeight: 800, MutationObserver: dom.window.MutationObserver,
   };
   new Function(...Object.keys(deps), `'use strict';\n${src('core/player-agent.js')}`)(...Object.values(deps));
-  return { posts, scans, walks, tick: () => tick && tick(), msg: (origin, data) => onMessage && onMessage({ origin, data }), ran: !!tick, advance: ms => { clock += ms; } };
+  return { posts, scans, walks, injected, loops, video: vid, doc: d, tick: () => tick && tick(), msg: (origin, data) => onMessage && onMessage({ origin, data }), ran: !!tick, advance: ms => { clock += ms; } };
 }
 
 test('a filmi.hu felső ablakának küld, pontosan az ő originjére', () => {
@@ -94,4 +101,55 @@ test('saját felirat mellett az oldal szövegét feliratsoronként legfeljebb k�
   const before = a.walks.length; // a parancs maga egyszer átnézi
   for (let i = 0; i < 5; i++) { a.advance(1000); a.tick(); }
   assert.equal(a.walks.length - before, 1, 'ugyanannál a feliratsornál még egyszer, aztán nem');
+});
+
+test('reklámszűrő: a felugró ablakok tiltása minden beágyazott lejátszóban fut, kikapcsolva nem', () => {
+  assert.ok(agent(['https://filmi.hu']).injected.some(c => c.includes("'open'") && c.includes('nf-popup')));
+  assert.ok(!agent(['https://filmi.hu'], { ab: { popups: false } }).injected.some(c => c.includes('nf-popup')));
+});
+
+test('reklámszűrő: a videa „popup” jelzőjét és ajánlott-videó ugrását csak a videa.hu-n veszi ki', () => {
+  assert.ok(agent(['https://www.jobbmintatv.pro'], { host: 'videa.hu' }).injected.some(c => c.includes('featurelist.popup')));
+  assert.ok(!agent(['https://filmi.hu'], { host: 'ok.ru' }).injected.some(c => c.includes('featurelist.popup')));
+  assert.ok(!agent(['https://filmi.hu'], { host: 'videa.hu', ab: { stay: false } }).injected.some(c => c.includes('featurelist.popup')));
+});
+
+test('idegen felső ablak alatt semmit nem injektál', () => {
+  assert.deepEqual(agent(['https://idegen.example']).injected, []);
+});
+
+const flush = () => new Promise(r => setImmediate(r));
+test('„play” parancs: nyugtáz, és elindítja a videót', async () => {
+  const a = agent(['https://filmi.hu'], { play: () => {} });
+  a.msg('https://filmi.hu', { nfCmd: 1, cmd: 'play' });
+  assert.ok(a.posts.some(p => p[0].kind === 'autoplay'));
+  a.loops.forEach(f => f()); await flush();
+  assert.equal(a.video.paused, false);
+  assert.equal(a.video.muted, false);
+  assert.equal(a.doc.getElementById('nf-unmute'), null);
+});
+
+test('„play” parancs: ha a böngésző hanggal nem engedi, némítva indul, és megjelenik a hang gomb', async () => {
+  const a = agent(['https://filmi.hu'], { play: v => v.muted ? undefined : Promise.reject(Object.assign(new Error('x'), { name: 'NotAllowedError' })) });
+  a.msg('https://filmi.hu', { nfCmd: 1, cmd: 'play' });
+  a.loops.forEach(f => f()); await flush(); await flush();
+  assert.equal(a.video.muted, true);
+  assert.equal(a.video.paused, false);
+  const b = a.doc.getElementById('nf-unmute'); assert.ok(b);
+  b.click();
+  assert.equal(a.video.muted, false);
+  assert.equal(a.doc.getElementById('nf-unmute'), null);
+});
+
+test('„play” parancsot idegen oldalról nem fogad', () => {
+  const a = agent(['https://filmi.hu'], { play: () => {} });
+  a.msg('https://filmi.hu.valami.com', { nfCmd: 1, cmd: 'play' });
+  assert.ok(!a.posts.some(p => p[0].kind === 'autoplay'));
+  assert.deepEqual(a.loops, []);
+});
+
+test('az oldal-kontextusba injektált szkriptek érvényes JavaScriptek', () => {
+  const codes = [...agent(['https://filmi.hu'], { host: 'videa.hu' }).injected, ...agent(['https://filmi.hu'], { host: '111movies.net' }).injected];
+  assert.ok(codes.length >= 2);
+  codes.forEach(c => assert.doesNotThrow(() => new Function(c), c.slice(0, 80)));
 });

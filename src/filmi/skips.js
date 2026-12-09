@@ -54,6 +54,8 @@
         else if (m.kind === 'noembed') HO.show(typeof m.url === 'string' && /^https:\/\/(www\.)?videa\.hu\/videok\//.test(m.url) ? m.url : '');
       });
       const flush = () => { if (last.dur && last.t > 0) { Watch.saveProg(href, last.t, last.dur); Watch.save(d.slug, { t: Math.round(last.t), dur: Math.round(last.dur) }); } };
+      // részváltás után: a lejátszó magától indul (telefonon némítva, ha a böngésző hanggal nem engedi)
+      if (NF.playback.wantAutoplay()) NF.playback.autostart(postToPlayerFrames);
       // „csak a videa.hu-n nézhető” videók: átvezetés a videa.hu-s oldalra
       const HO = NF.handoff.attach({ host: $('#film-block'), info: () => ({ slug: d.slug, href, title: d.title, orig: d.orig || '', year: d.year || '',
         src: (() => { const f = playerFrame(); return f ? (f.getAttribute('src') || f.getAttribute('data-src') || '') : ''; })(), s: d.cur ? d.cur.s : 0, e: d.cur ? d.cur.e : 0,
@@ -118,7 +120,7 @@
         if (!nextBox.hidden) { if (!auto && countdownT) { clearTimeout(countdownT); countdownT = null; const b = $('.nf-next-bar i', nextBox); if (b) { b.style.transition = 'none'; b.style.width = '0'; } } else if (auto && !countdownT) startCountdown(); return; }
         const label = d.nextEp ? `${d.nextEp.s}. évad ${d.nextEp.e}. rész` : 'Következő rész';
         nextBox.replaceChildren(el('div', { class: 'nf-next-k', text: 'Következik' }), el('div', { class: 'nf-next-t', text: `${d.title} · ${label}` }),
-          el('div', { class: 'nf-next-a' }, [el('a', { class: 'nf-pbtn nf-pri', href: d.next, html: ICON.play + '<span>Következő rész</span>', onclick: flush }),
+          el('div', { class: 'nf-next-a' }, [el('a', { class: 'nf-pbtn nf-pri', href: d.next, html: ICON.play + '<span>Következő rész</span>', onclick: () => { NF.playback.markAutoplay(d.next); flush(); } }),
             el('button', { type: 'button', class: 'nf-pbtn', text: 'Stáblista nézése', onclick: () => { nextDismissed = true; hideNext(); } })]),
           el('div', { class: 'nf-next-bar' }, [el('i')]));
         nextBox.hidden = false;
@@ -128,7 +130,7 @@
         const bar = $('.nf-next-bar i', nextBox); clearTimeout(countdownT);
         bar.style.transition = 'none'; bar.style.width = '0';
         requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transition = 'width 10s linear'; bar.style.width = '100%'; }));
-        countdownT = setTimeout(() => { if (!nextBox.hidden && !nextDismissed && NF.playback.autoNext(href)) { NF.playback.advanceSleep(href, Watch.norm(d.next)); flush(); location.href = d.next; } }, 10000);
+        countdownT = setTimeout(() => { if (!nextBox.hidden && !nextDismissed && NF.playback.autoNext(href)) { NF.playback.advanceSleep(href, Watch.norm(d.next)); NF.playback.markAutoplay(d.next); flush(); location.href = d.next; } }, 10000);
       }
       function hideNext() { if (nextBox.hidden) return; nextBox.hidden = true; clearTimeout(countdownT); countdownT = null; }
       addEventListener('pagehide', flush);

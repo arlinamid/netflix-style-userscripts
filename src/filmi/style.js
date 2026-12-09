@@ -13,13 +13,13 @@
   ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:transparent}
   ::-webkit-scrollbar-thumb{background:#3a3a3a;border-radius:10px;border:2px solid var(--nf-bg)}::-webkit-scrollbar-thumb:hover{background:#555}
   :focus-visible{outline:2px solid #fff;outline-offset:2px}
-  ${CFG.hideAds ? '.ads,#main>img,#footer .ads,#footer ins,#footer iframe:not([src*="filmi"]){display:none!important}' : ''}
+  ${CFG.hideAds && AdBlock.on('banners') ? '.ads,#main>img,#footer .ads,#footer ins,#footer iframe:not([src*="filmi"]){display:none!important}' : ''}
   /* az eredeti tartalom elrejtése, amíg (és ha) a Netflix-nézet felépül */
   html.nf-hide.nf-r-home #main,html.nf-hide.nf-r-search #main,html.nf-hide.nf-r-browse #main>.container-fluid,html.nf-hide.nf-r-browse #main>.container{visibility:hidden}
   html.nf-r-home #main,html.nf-r-search #main{display:none!important}
   html.nf-browse #main>.container-fluid,html.nf-browse #main>.container:not(#nf-keep){display:none!important}
   #header{display:none!important}
-  ${SKIP_AD ? '#film-block #ad-box{display:none!important}#film-block #movie-frame{display:block!important}' : ''}
+  ${SKIP_AD ? '#film-block #ad-box,#film-block #film-loader{display:none!important}#film-block #movie-frame{display:block!important}' : ''}
   .scroll-top{background:var(--nf-s3)!important;border-radius:50%!important}
 
   /* ---------- Fejléc ---------- */
