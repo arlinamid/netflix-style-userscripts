@@ -10,7 +10,6 @@
       back: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
       x: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     };
-    const fmt = t => { t = Math.max(0, Math.round(t)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
     const pad2 = n => String(n).padStart(2, '0');
 
     /* ---- keretek: üzenet egy lejátszó-ablaknak és a beágyazott ablakainak ---- */
@@ -32,7 +31,7 @@
     const tsec = s => { const m = String(s).trim().replace(',', '.').match(/(?:(\d+):)?(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?/); return m ? (+m[1] || 0) * 3600 + +m[2] * 60 + +m[3] + +(m[4] || '0').padEnd(3, '0').slice(0, 3) / 1000 : null; };
     function parseSrt(text) {
       const out = [];
-      String(text || '').replace(/^﻿/, '').replace(/\r/g, '').split(/\n\s*\n/).forEach(b => {
+      String(text || '').replace(/^\uFEFF/, '').replace(/\r/g, '').split(/\n\s*\n/).forEach(b => {
         const L = b.split('\n'); const i = L.findIndex(l => /-->/.test(l)); if (i < 0) return;
         const m = L[i].match(/(.+?)\s*-->\s*(.+)/); const st = tsec(m[1]), en = tsec(m[2]); if (st == null || en == null || en <= st) return;
         const tx = L.slice(i + 1).join('\n').replace(/\{\\an\d\}/gi, '').replace(/<\/?(font|i|b|u)[^>]*>/gi, '').trim();
@@ -69,7 +68,7 @@
       return j[0].map(x => (x && x[0]) || '').join('');
     }
     async function translateSrt(srt, onProg) {
-      const lines = String(srt).replace(/^﻿/, '').replace(/\r/g, '').split('\n');
+      const lines = String(srt).replace(/^\uFEFF/, '').replace(/\r/g, '').split('\n');
       const meta = l => /^[0-9 ]*$/.test(l) || /-->/.test(l);
       const batches = []; let cur = [], len = 0;
       lines.forEach((l, i) => { if (meta(l)) return; const piece = l.replace(/<\/?font[^>]*>/gi, '').replace(/&/g, 'and'); if (len + piece.length > 1400 && cur.length) { batches.push(cur); cur = []; len = 0; } cur.push([i, piece]); len += piece.length + 1; });
@@ -95,9 +94,14 @@
       set('nf-subtxt', c2); return s;
     }
     const subQuery = ctx => `${ctx.orig || ctx.title}${!ctx.isFilm && ctx.s ? ` S${pad2(ctx.s)}E${pad2(ctx.e)}` : ''}`;
+    // a következő rész előtöltött feliratai: nf-subpre[sorozat|évad|rész] = { hu, en, t } (a hivatkozás oldalanként másképp normalizált, ezért nem az a kulcs)
+    const epKey = (c, s = c.s, e = c.e) => !c.isFilm && s && e ? `${c.slug || nrmT(c.orig || c.title)}|${s}|${e}` : '';
+    const nrmT = t => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const preOf = c => { const k = epKey(c), x = k && (get('nf-subpre', {}) || {})[k]; return x && Date.now() - x.t < 3 * 864e5 ? x : null; };
     // automatikus választás egy részhez: a keresés első olyan találata, amelyben van kész magyar (vagy gépi fordításra alkalmas)
     async function autoPick(ctx) {
       const want = (get('nf-subauto', {}) || {})[ctx.slug]; if (!want) return null;
+      const pre = preOf(ctx); if (pre && pre[want]) return pre[want]; // az előző rész alatt már megkeresve és letöltve
       const list = await scSearch(subQuery(ctx)).catch(() => []);
       const tag = !ctx.isFilm && ctx.s ? new RegExp(`s0?${ctx.s}\\s*e0?${ctx.e}(?!\\d)`, 'i') : null;
       for (const r of list.filter(x => !tag || tag.test(x.title)).slice(0, 4)) {
@@ -107,6 +111,38 @@
       }
       return null;
     }
+    // A következő rész magyar és angol feliratának előtöltése, amíg az aktuálisat nézed: keresés, letöltés, a magyarnál szükség esetén
+    // gépi fordítás (ez a lassú rész). A szöveg a felirat-gyorsítótárba (subText) kerül, a választás az nf-subpre-be: a következő rész
+    // automatikus felirata és a Felirat panel „Előtöltve” gombjai innen azonnal dolgoznak. Egy részt egyszerre egyszer.
+    const PRE_RUN = new Map();
+    function preloadNext(c) {
+      const s = c.nextEp && c.nextEp.s, e = c.nextEp && c.nextEp.e, k = c.next && epKey(c, s, e);
+      if (!k) return Promise.resolve(null);
+      const n = { ...c, s, e, href: c.next };
+      if (preOf(n)) return Promise.resolve(preOf(n));
+      if (!PRE_RUN.has(k)) PRE_RUN.set(k, (async () => {
+        const list = await scSearch(subQuery(n)).catch(() => []);
+        const tag = new RegExp(`s0?${s}\\s*e0?${e}(?!\\d)`, 'i'), out = { hu: null, en: null };
+        let huMt = null;
+        for (const r of list.filter(x => tag.test(x.title)).slice(0, 4)) {
+          const pg = await scPage(r.path).catch(() => null); if (!pg) continue;
+          const sel = (lang, url, mt) => ({ path: r.path, name: r.title, lang, url, off: 0, ...(mt ? { mt: 1 } : {}) });
+          if (!out.hu && pg.ready.hu) out.hu = sel('hu', pg.ready.hu);
+          if (!out.en && pg.ready.en) out.en = sel('en', pg.ready.en);
+          if (!huMt && pg.orig) huMt = sel('hu', pg.orig, true);
+          if (out.hu && out.en) break;
+        }
+        if (!out.hu) out.hu = huMt;
+        for (const l of ['en', 'hu']) if (out[l]) await subText(out[l]).catch(() => { out[l] = null; }); // egymás után: a lejátszás mellett kíméletesen
+        if (!out.hu && !out.en) return null;
+        const all = get('nf-subpre', {}) || {}; all[k] = { ...out, t: Date.now() };
+        const ks = Object.keys(all); if (ks.length > 40) ks.sort((a, b) => all[a].t - all[b].t).slice(0, ks.length - 40).forEach(x => delete all[x]);
+        set('nf-subpre', all); return all[k];
+      })().catch(() => null).finally(() => PRE_RUN.delete(k)));
+      return PRE_RUN.get(k);
+    }
+    // mikor induljon: ha feliratot használsz ennél a címnél (most be van kapcsolva, vagy automatikus), és már legalább 90 mp-et néztél
+    const preWanted = (c, subsOn, t) => !c.isFilm && !!c.next && t >= 90 && (subsOn || !!(get('nf-subauto', {}) || {})[c.slug]);
 
     /* ---- eredeti nyelv: online forrás (alapból 111movies, IMDb-azonosítóval; a többi TMDB-azonosítóval) ----
        nf-orig: címenként a forrás azonosítója (a régi 1-es érték = 111movies); nf-orig-def: a legutóbb választott forrás */
@@ -169,7 +205,7 @@ body:hover #nfp-bar,#nfp-bar:focus-within{opacity:1;pointer-events:auto}
     function controller(S) {
       css();
       let ctx = S.ctx, last = { t: 0, dur: 0 }, subs = null; // subs: { sel, cues, off }
-      const seenSrc = new WeakSet(); let pendingSeek = null;
+      const seenSrc = new WeakSet(); let pendingSeek = null, preFor = '';
       const mainWin = () => { const f = S.frame(); return f && f.contentWindow; };
       const sendSubs = w => walkPost(w, subs ? { nfCmd: 1, cmd: 'subs', cues: subs.cues, off: subs.off, label: LANG[subs.sel.lang] || subs.sel.lang } : { nfCmd: 1, cmd: 'subs', cues: null });
       // az ügynök üzenetei a lapon lévő lejátszóból: új ablak (újratöltés, forrásváltás) → felirat újraküldése, várakozó tekerés
@@ -179,6 +215,7 @@ body:hover #nfp-bar,#nfp-bar:focus-within{opacity:1;pointer-events:auto}
         if (m.kind === 'pos' && m.dur > 60) {
           last = { t: +m.t || 0, dur: +m.dur || 0 };
           if (pendingSeek != null) { const t = pendingSeek; pendingSeek = null; S.seek(t, true); }
+          if (preFor !== ctx.href && preWanted(ctx, !!subs, last.t)) { preFor = ctx.href; preloadNext(ctx); }
         }
       });
       const btns = {};
@@ -251,7 +288,19 @@ body:hover #nfp-bar,#nfp-bar:focus-within{opacity:1;pointer-events:auto}
             b.append(mk(document, 'small', '', [r.langs ? r.langs + ' nyelv' : '', r.dl ? r.dl + ' letöltés' : ''].filter(Boolean).join(' · '))); b.onclick = () => choose(r); list.append(b); });
         };
         go.onclick = search; inp.addEventListener('keydown', e => { if (e.key === 'Enter') search(); if (e.key === 'Escape') pop.remove(); });
-        pop.append(h, row1, list, st, tools, auto, mk(document, 'div', 'nfm-st', 'Feliratok: SubtitleCat · gépi fordítás: Google Fordító'));
+        // az előző rész alatt előtöltött feliratok: egy kattintás, letöltés és fordítás nélkül
+        const pre = preOf(ctx), quick = mk(document, 'div', 'nfm-row');
+        if (pre) {
+          quick.style.cssText = 'align-items:center;flex-wrap:wrap';
+          quick.append(mk(document, 'span', '', 'Előtöltve:'));
+          [['hu', 'Magyar'], ['en', 'Angol']].forEach(([l, label]) => { const sel = pre[l]; if (!sel) return;
+            const b = mk(document, 'button', 'nfm-b' + (subs && subs.sel.url === sel.url ? ' nfm-pri' : ''), label + (sel.mt ? ' (gépi)' : '')); b.type = 'button';
+            b.onclick = async () => { try { const n = await applySel({ ...sel }); saveSel(sel); if (cb.checked) cb.onchange();
+              st.textContent = `Bekapcsolva: ${LANG[l]}${sel.mt ? ' (gépi fordítás)' : ''}, ${n} felirat-sor.`; refreshTools();
+              [...quick.querySelectorAll('.nfm-b')].forEach(x => x.classList.toggle('nfm-pri', x === b)); } catch (e) { st.textContent = 'Hiba: ' + (e && e.message || e); } };
+            quick.append(b); });
+        }
+        pop.append(h, ...(pre ? [quick] : []), row1, list, st, tools, auto, mk(document, 'div', 'nfm-st', 'Feliratok: SubtitleCat · gépi fordítás: Google Fordító'));
         refreshTools(); document.body.append(pop); inp.focus();
         if (subs) st.textContent = `Most: ${subs.sel.name} · ${LANG[subs.sel.lang] || subs.sel.lang}`; else search();
       }
@@ -351,7 +400,7 @@ body:hover #nfp-bar,#nfp-bar:focus-within{opacity:1;pointer-events:auto}
         box.append(Object.assign(mk(document, 'h3'), { textContent: 'Kép a képben ablakban megy' }), Object.assign(mk(document, 'p'), { textContent: 'Ezt a lapot nyitva kell hagynod: a következő résznél a kis ablak magától vált.' }), bb);
         ov.append(box); host.append(ov);
       }
-      let ctx = ctx0, last = { t: 0, dur: 0 }, PB = null, resumed = true, lastSave = 0, seen = new WeakSet(), closed = false, subs = null;
+      let ctx = ctx0, last = { t: 0, dur: 0 }, PB = null, resumed = true, lastSave = 0, seen = new WeakSet(), closed = false, subs = null, preFor = '';
       const pipSeek = (t, exact) => walkPost(ifr.contentWindow, { nfCmd: 1, cmd: 'seek', t, exact: !!exact });
       const sendSubs = () => walkPost(ifr.contentWindow, subs ? { nfCmd: 1, cmd: 'subs', cues: subs.cues, off: subs.off, label: LANG[subs.sel.lang] || '' } : { nfCmd: 1, cmd: 'subs', cues: null });
       const pipToast = (html, actions) => { /* a kis ablakban nincs hely felugró üzenetnek: csak a fő lapon */ S.toast(html, actions); };
@@ -385,8 +434,8 @@ body:hover #nfp-bar,#nfp-bar:focus-within{opacity:1;pointer-events:auto}
       win.addEventListener('message', e => {
         const m = e.data; if (!m || m.nfAgent !== 1 || !inTree(ifr.contentWindow, e.source)) return;
         if (!seen.has(e.source)) { seen.add(e.source); if (subs) setTimeout(sendSubs, 300); }
-        if (m.kind === 'noembed') {
-          msg.replaceChildren(Object.assign(mk(D, 'div'), { textContent: 'Ezt a részt a feltöltő csak a videa.hu-n engedi lejátszani.' }));
+        if (m.kind === 'noembed' || m.kind === 'gone') {
+          msg.replaceChildren(Object.assign(mk(D, 'div'), { textContent: m.kind === 'gone' ? 'Ez a rész nem érhető el (törölték). A lapon megkeresem a másik oldalon.' : 'Ezt a részt a feltöltő csak a videa.hu-n engedi lejátszani.' }));
           const a = mk(D, 'button', '', 'Megnyitás a lapon'); a.type = 'button'; a.onclick = () => close(); msg.append(a);
           if (ctx.next) { const b = mk(D, 'button', '', 'Következő rész'); b.type = 'button'; b.onclick = goNext; msg.append(b); }
           msg.hidden = false; return;
@@ -396,6 +445,7 @@ body:hover #nfp-bar,#nfp-bar:focus-within{opacity:1;pointer-events:auto}
         last = { t: +m.t || 0, dur: +m.dur || 0 };
         if (!resumed) { resumed = true; pipSeek(ctx._t0); }
         if (PB) PB.onPos(last.t, last.dur, !!m.playing);
+        if (preFor !== ctx.href && preWanted(ctx, !!subs, last.t)) { preFor = ctx.href; preloadNext(ctx); }
         if (m.playing && last.t > 0 && Date.now() - lastSave > 4000) { lastSave = Date.now(); save(); }
       });
       function close() {

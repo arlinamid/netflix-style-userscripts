@@ -1,6 +1,6 @@
     /* ================= Mini-kártya (Netflix hover) – a közös váz: src/core/mini.js ================= */
     const Mini = createMini({
-      use: () => ({ el, ICON, Modal, Trailer, Player, Watch, loadDetails }),
+      use: () => ({ el, ICON, Modal, Trailer, Player, Watch, loadDetails, Ext: NF.ext }),
       prefetch: isVideoHref,
       width: r => Math.round(Math.max(r.width * 2.1, 320)), // álló plakát: a mini jóval szélesebb a kártyánál
       top: (r, W, H) => r.top + r.height / 2 - H / 2,

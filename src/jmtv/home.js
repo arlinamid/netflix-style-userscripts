@@ -78,6 +78,7 @@
       const wrap = el('div', { id: 'nf-rows' });
       const siteWatched = H.side.filter(i => i.watched).map(i => ({ ...i, badge: 'FOLYTATÁS' }));
       Watch.personalRows('all', siteWatched).forEach(r => wrap.append(r));
+      wrap.append(Library.row(row));
       NF.extras.homeRows(ADAPTER).forEach(r => wrap.append(r));
       wrap.append(Mediaklikk.homeRow(row));
       H.rows.forEach((r, k) => {

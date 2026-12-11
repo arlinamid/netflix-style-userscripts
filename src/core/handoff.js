@@ -16,6 +16,8 @@
 .nfh-alt{margin:0 0 16px;font:500 13px Inter;color:#9a9a9a}
 .nfh-alt .nfh-b{margin-bottom:8px}
 .nfh-altn{font:500 13px/1.45 Inter;color:#a8a8a8}
+/* telefonon a lejátszó doboza alacsony: a panel tömörebb, és görgethető, ha nem fér ki */
+@media (max-width:640px){.nfh-ov{padding:12px;overflow-y:auto;align-items:safe center}.nfh-k{margin-bottom:6px}.nfh-t{font-size:17px;margin-bottom:6px}.nfh-p{font-size:13px;line-height:1.45;margin-bottom:12px}.nfh-b{height:40px;padding:0 14px;font-size:14px}}
 `, BAR_CSS = `
 .nfh-bar,.nfh-bar *{box-sizing:border-box}
 .nfh-bar{position:fixed;left:16px;bottom:18px;z-index:2147483600;display:flex;align-items:center;gap:10px;max-width:min(520px,calc(100vw - 32px));height:48px;padding:0 16px 0 6px;border-radius:24px;
@@ -188,6 +190,25 @@
           if (overlay) overlay.remove();
           overlay = null;
           shown = false;
+        },
+        // Törölt vagy nem elérhető videó (a lejátszó hibaüzenetével): ugyanez a rész a másik oldalon, ha ott más feltöltés van
+        gone(msg) {
+          if (originalAudio || shown || !o.host) return; shown = true;
+          css(document);
+          if (getComputedStyle(o.host).position === 'static') o.host.style.position = 'relative';
+          const ov = overlay = mk('div', 'nfh-ov'); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'A videó nem elérhető');
+          const box = mk('div', 'nfh-box'), k = mk('div', 'nfh-k', 'Nem elérhető'), t = mk('h3', 'nfh-t'), pp = mk('p', 'nfh-p'), a = mk('div', 'nfh-a');
+          const other = SITE === 'filmi' ? 'JobbMintATv' : 'filmi.hu', why = msg ? `A lejátszó üzenete: „${msg}”. ` : '';
+          t.textContent = 'Ez a videó nem érhető el';
+          pp.textContent = why + `Keresem ezt a részt a ${other}-n…`;
+          const close = mk('button', 'nfh-b', 'Bezárás'); close.type = 'button'; close.onclick = () => ov.remove();
+          a.append(close); box.append(k, t, pp, a); ov.append(box); o.host.append(ov);
+          Promise.resolve(o.info()).then(i => findOther(i)).then(r => {
+            if (overlay !== ov || !ov.isConnected) return;
+            if (!r) { pp.textContent = why + `A ${other}-n sem találtam másik feltöltést. Az eredeti nyelvű lejátszással (földgömb gomb) még megnézheted.`; return; }
+            pp.textContent = why + (r.sameHost ? `A ${r.name}-n megvan, egy másik videa.hu-s feltöltésben.` : `A ${r.name}-n megvan, más lejátszóval (${r.host}).`);
+            const b = mk('a', 'nfh-b nfh-pri', PLAY + `<span>Lejátszás a ${r.name}-n</span>`); b.href = r.url; a.prepend(b);
+          }).catch(() => { if (overlay === ov) pp.textContent = why + `A ${other}-n nem sikerült keresni.`; });
         },
         show(url) {
           if (originalAudio || shown || !o.host) return; shown = true;

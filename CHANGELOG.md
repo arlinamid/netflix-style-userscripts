@@ -2,6 +2,20 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 4.12.0 – 2026-12-11
+
+- A „Máshol” lejátszóból a korábbi és új megtekintések is megjelennek a kezdőlapon. A megnézett filmeket és részeket kézzel is megjelölheted.
+- A saját listádra az adatlapról és a „Máshol” lejátszóból menthetsz (könyvjelző ikon). A „Saját listám” sor csak akkor látszik a kezdőlapon, ha van benne cím. A „Neked ajánljuk” sor a „Máshol” (eredeti nyelven) nézett címeid alapján is ajánl, külön sor helyett ugyanabban a sorban, ugyanolyan kártyákkal. Ezeknél a címeknél is van mini-kártya TMDB-adatokkal és előzetessel, akkor is, ha a másik oldalra vagy a „Máshol” lejátszóba visznek.
+- A TMDB-adatok közvetlenül a film vagy sorozat TMDB-azonosítójával is betöltődnek. Az elérhető előzetest a lejátszóból nyithatod meg, a magyar változat elsőbbséget kap.
+- **Máshol-adatlap:** a „Máshol” (eredeti nyelven, a másik oldalon vagy ok.ru-n elérhető) címeknek is van adatlapja, ugyanabban az ablakban, mint az oldal címeinek: előzetes, leírás, Saját lista, folytatás az utolsó Máshol nézett résztől, évadok és részek (TMDB), szereplők és hasonló címek. A kártyára, a mini-kártya Részletek gombjára vagy képére kattintva nyílik; a „Folytasd” kártyája továbbra is azonnal indul.
+- **Felirat előtöltése:** ha feliratot használsz egy sorozatnál, 90 mp nézés után a háttérben megkeresi és letölti a következő rész magyar (ha kell, gépi fordítással) és angol feliratát. A következő rész automatikus felirata azonnal indul, a Felirat panelben pedig „Előtöltve: Magyar / Angol” gombokkal egy kattintás. Kép a képben módban is működik.
+- **Dupla felirat:** a saját felirat mellett nem jelenik meg a lejátszó saját felirata akkor sem, ha a lejátszó (pl. a 111movies mögötti vidmario) a mentett felirat-beállítását újra és újra bekapcsolja.
+- A „Főcím beállítása” gombbal filmenként vagy epizódonként saját időhatárokat adhatsz meg az átugráshoz.
+
+### 4.11.2 – 2026-12-09
+- **Törölt videó:** ha a videa lejátszója azt jelzi, hogy a videót törölték vagy nem érhető el (pl. „Törölt videó! (999)”), a lejátszó fölött egy panel jelenik meg a lejátszó üzenetével. A szkript megkeresi ugyanezt a filmet vagy részt a másik oldalon (filmi.hu ↔ JobbMintATv). Ha ott más feltöltés van, egy gombbal ott nézheted. Ha nincs, az eredeti nyelvű lejátszást ajánlja. Mindkét oldalon és a kép a képben ablakban is működik.
+- A videa.hu-ra átvezető és a törölt videós panel telefonon tömörebb, és görgethető, ha nem fér ki a lejátszó dobozában.
+
 ### 4.11.1 – 2026-12-09
 - **Telefonon beakadó pörgő ikon a videa lejátszóban (részváltás után):** a videa a saját reklámját egy külön videóban játssza, közben a film szünetel. Az automatikus indítás ezt nem vette észre, és a reklám alatt elindította a filmet: a film némán, a reklám alatt kezdett futni, iPhone-on pedig a lejátszó beakadt. Most nem nyúl a lejátszóhoz, amíg az maga indul (fut egy videó, reklám töltődik, vagy a lejátszás már elkezdődött). Ha a lejátszó nem indul el magától, a saját Play gombját nyomja meg, így a megszokott sorrend marad: előbb a reklám, utána a film. A videót csak végső esetben indítja közvetlenül. Ha a film végül némítva megy, megjelenik a „Koppints a hangért” gomb.
 

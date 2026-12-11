@@ -84,7 +84,17 @@ body *{visibility:hidden!important}
     const send = msg => { if (!target) return; try { window.top.postMessage({ nfAgent: 1, host: location.host, ...msg }, target); } catch (e) {} };
     // Videa: „csak a videa.hu-n nézhető” hiba. A hibapanel gombja a videó videa.hu-s oldalát nyitná meg; a címet egy rövid
     // oldal-kontextusú szkript olvassa ki (a gomb kattintásakor hívott window.open-t egy pillanatra elfogja), és a beágyazó oldal kapja meg.
-    let noembed = 0;
+    let noembed = 0, gone = 0;
+    // Videa: törölt vagy más okból nem elérhető videó (pl. „Törölt videó! (999)”). A hibapanel szövegét a beágyazó oldal kapja meg,
+    // ami ilyenkor a másik oldalon (filmi.hu ↔ JobbMintATv) keresi ugyanezt a részt. A „csak a videa.hu-n” és a sütiengedély-kérés nem ilyen.
+    const checkGone = () => {
+      if (gone || noembed || !/(^|\.)videa\.hu$/.test(location.hostname)) return;
+      const tx = document.querySelector('.error-panel-text'); if (!tx || !(tx.offsetWidth || tx.offsetHeight || tx.getClientRects().length)) return;
+      if (document.querySelector('.error-panel-noembed-icon') || document.querySelector('video')) return;
+      const msg = tx.textContent.replace(/\s+/g, ' ').trim(), btn = document.querySelector('.error-panel-button');
+      if (!msg || /tárhely|hozzáférés|engedélyez|storage|access|allow/i.test(msg + ' ' + (btn ? btn.textContent : ''))) return;
+      gone = 1; send({ kind: 'gone', msg: msg.slice(0, 160) });
+    };
     const checkNoembed = () => {
       if (noembed || !/(^|\.)videa\.hu$/.test(location.hostname)) return;
       const ic = document.querySelector('.error-panel-noembed-icon'), btn = document.querySelector('.error-panel-button');
@@ -103,7 +113,7 @@ body *{visibility:hidden!important}
       setTimeout(() => { if (!got) { got = true; send({ kind: 'noembed', url: '' }); } }, 1200);
     };
     /* felirat: saját felirat-sáv a videó fölött (teljes képernyőn is), natív kép a képben módban a böngésző szövegsávja */
-    let subs = null, subVideo = null, subTrack = null, subBox = null, subIdx = 0;
+    let subs = null, subVideo = null, subTrack = null, subBox = null;
     const subEl = () => {
       if (!subBox) { subBox = document.createElement('div'); subBox.setAttribute('aria-live', 'off');
         subBox.style.cssText = 'position:fixed;z-index:2147483647;left:50%;transform:translateX(-50%);max-width:92vw;padding:.15em .5em;border-radius:4px;background:rgba(0,0,0,.72);color:#fff;text-align:center;white-space:pre-line;pointer-events:none;font:700 clamp(14px,3.3vw,34px)/1.3 Arial,"Segoe UI",sans-serif;text-shadow:0 1px 3px #000;display:none'; }
@@ -119,24 +129,31 @@ body *{visibility:hidden!important}
         try { subTrack = v.addTextTrack('subtitles', subs.label, 'hu'); const Cue = window.VTTCue || window.TextTrackCue;
           subs.cues.forEach(([a, b, tx]) => { try { subTrack.addCue(new Cue(Math.max(0, a + subs.off), Math.max(0.05, b + subs.off), tx)); } catch (x) {} });
           subTrack.mode = document.pictureInPictureElement === v ? 'showing' : 'hidden';
-          v.addEventListener('enterpictureinpicture', () => { if (subs && subTrack) subTrack.mode = 'showing'; });
-          v.addEventListener('leavepictureinpicture', () => { if (subTrack) subTrack.mode = subs ? 'hidden' : 'disabled'; });
+          // kép a képben: a saját szövegsávunkat a böngésző rajzolja, ezért ott a natív felirat nem lehet láthatatlan (lásd ownSubs)
+          v.addEventListener('enterpictureinpicture', () => { document.documentElement.classList.add('nf-subs-pip'); if (subs && subTrack) subTrack.mode = 'showing'; });
+          v.addEventListener('leavepictureinpicture', () => { document.documentElement.classList.remove('nf-subs-pip'); if (subTrack) subTrack.mode = subs ? 'hidden' : 'disabled'; });
         } catch (x) { subTrack = null; }
       }
     }
     // a lejátszó saját felirata, amíg a miénk látszik: különben két felirat lenne egymás alatt (pl. az online forrásoknál)
     // 1) a videó többi szövegsávja kikapcsolva (ebből rajzol a natív felirat és sok lejátszó is), 2) az ismert lejátszók feliratrétege
-    // elrejtve, 3) ami még marad: a videó fölötti elem, aminek a szövege épp a mi feliratunk
+    // elrejtve, 3) ami még marad: a videó fölötti elem, aminek a szövege épp a mi feliratunk.
+    // Van lejátszó, amelyik a mentett felirat-beállítását kikényszeríti (vidmario / 111movies: a kikapcsolt sávot azonnal visszakapcsolja).
+    // Vele nem vívunk végtelen ki-be kapcsolást: sávonként háromszor kapcsoljuk ki, a natív kirajzolást pedig a ::cue szabály teszi láthatatlanná.
     const OWN_SUBS = '.jw-captions,.jw-text-track-container,.plyr__captions,.vjs-text-track-display,.art-subtitle,.shaka-text-container,.vds-captions,media-captions,[data-media-captions],.dplayer-subtitle,.xgplayer-subtitles,.fp-captions,.fluid_subtitles_container,.clappr-subtitle,.op-player__captions';
-    const ownOff = new Map(), ownHid = new Set(); let ownCss = null, ownCue = '', ownPass = 0;
+    const ownOff = new Map(), ownFight = new Map(), ownHid = new Set(); let ownCss = null, ownCue = '', ownPass = 0;
     const norm = t => String(t || '').replace(/<[^>]+>/g, '').replace(/\s+/g, '').toLowerCase(); // szóközök nélkül: a sortörés (<br>) a szövegből kimarad
     function ownSubs(v) {
       const on = !!subs, root = document.documentElement; if (!root) return;
-      if (on && !ownCss) { ownCss = document.createElement('style'); ownCss.textContent = `html.nf-subs-on :is(${OWN_SUBS}){display:none!important}`; (document.head || root).append(ownCss); }
+      if (on && !ownCss) { ownCss = document.createElement('style'); ownCss.textContent = `html.nf-subs-on :is(${OWN_SUBS}){display:none!important}`
+        + 'html.nf-subs-on:not(.nf-subs-pip) video::cue{color:transparent!important;background:transparent!important;text-shadow:none!important;outline:none!important}'; (document.head || root).append(ownCss); }
       root.classList.toggle('nf-subs-on', on);
-      if (!on) { ownOff.forEach((m, t) => { try { t.mode = m; } catch (e) {} }); ownOff.clear(); ownHid.forEach(e => e.style.removeProperty('visibility')); ownHid.clear(); ownCue = ''; return; }
+      if (!on) { ownOff.forEach((m, t) => { try { t.mode = m; } catch (e) {} }); ownOff.clear(); ownFight.clear(); ownHid.forEach(e => e.style.removeProperty('visibility')); ownHid.clear(); ownCue = ''; return; }
       if (!v) return;
-      for (const t of v.textTracks || []) if (t !== subTrack && t.mode !== 'disabled') { if (!ownOff.has(t)) ownOff.set(t, t.mode); try { t.mode = 'disabled'; } catch (e) {} }
+      for (const t of v.textTracks || []) if (t !== subTrack && t.mode !== 'disabled') {
+        if (!ownOff.has(t)) ownOff.set(t, t.mode); else { const n = ownFight.get(t) || 0; if (n >= 3) continue; ownFight.set(t, n + 1); } // visszakapcsolták
+        try { t.mode = 'disabled'; } catch (e) {}
+      }
       if (!v.__nfOwn && v.textTracks) { v.__nfOwn = 1; const re = () => { if (subs) ownSubs(v); }; v.textTracks.addEventListener('change', re); v.textTracks.addEventListener('addtrack', re); }
       const cur = norm(cueAt(v.currentTime || 0)); if (cur.length < 5 || !document.body) return;
       // az oldal szövegét feliratsoronként csak kétszer nézi át (most és a következő másodpercben, ha a lejátszó később rajzol), nem minden másodpercben
@@ -226,7 +243,7 @@ body *{visibility:hidden!important}
       }, 700);
     }
     setInterval(() => {
-      checkNoembed();
+      checkNoembed(); checkGone();
       const v = mainVideo();
       if (subs) { subTick(v); ownSubs(subVideo || v); }
       if (!v) return;

@@ -44,7 +44,7 @@
 
     // Kártya
     function card(it) {
-      const a = el('a', { class: 'nf-card' + (it.badge ? ' nf-has-badge' : ''), href: it.href, 'aria-label': it.title + (it.sub ? ', ' + it.sub : '') });
+      const a = el('a', { class: 'nf-card' + (it.badge ? ' nf-has-badge' : ''), href: it.href, 'aria-label': it.title + (it.sub ? ', ' + it.sub : ''), 'data-play': it.play ? '1' : null });
       const img = el('img', { alt: '', loading: 'lazy', decoding: 'async', src: it.img || slugImg(it.href) });
       img.addEventListener('error', () => { if (it.fallback && img.src.indexOf(it.fallback) < 0) img.src = it.fallback; }, { once: true });
       const t = el('div', { class: 'nf-ct' }, [it.title]);
@@ -67,7 +67,7 @@
         imdb: (s.match(/imdb:\s*([\d.]+)/i) || [])[1] || '',
         year: (s.match(/\b(19|20)\d{2}\b/) || [])[0] || '',
         views: ((s.match(/([\d\s]+)\s*megtekint/) || [])[1] || '').trim(),
-        when: (s.match(/^\s*([^\[]+?)\s*\[/) || [])[1] || '',
+        when: (s.match(/^\s*([^[]+?)\s*\[/) || [])[1] || '',
       };
     }
 

@@ -23,4 +23,39 @@
   const markMerged = () => { if (document.documentElement) document.documentElement.dataset.nfMerged = '3'; else setTimeout(markMerged, 20); };
   markMerged();
 
-
+  // Saját lista: ikongomb (könyvjelző) az adatlapon és a „Máshol” lejátszóban, a kezdőlapon egy sor, ha van benne valami
+  const Library = (() => {
+    const read = () => gmGet ? gmGet('nf-list', {}) : {};
+    const event = 'nf-list-change';
+    const MARK = fill => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3.5h12a1 1 0 0 1 1 1v16l-7-4.5-7 4.5v-16a1 1 0 0 1 1-1z"/></svg>`;
+    function button(item, cls) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = cls;
+      const paint = () => {
+        const saved = !!read()[item.key], label = saved ? 'Eltávolítás a Saját listámról' : 'Hozzáadás a Saját listámhoz';
+        b.innerHTML = MARK(saved); b.title = label;
+        b.setAttribute('aria-label', label); b.setAttribute('aria-pressed', String(saved));
+      };
+      b.onclick = () => {
+        const list = read();
+        if (list[item.key]) delete list[item.key];
+        else list[item.key] = { ...item, u: Date.now() };
+        if (gmSet) gmSet('nf-list', list);
+        paint(); window.dispatchEvent(new Event(event));
+      };
+      paint(); return b;
+    }
+    function detailButton(d) {
+      return button({ key: d.slug || d.url, href: d.url, title: d.title, img: d.img, series: !d.isFilm }, 'nf-iconbtn');
+    }
+    function row(makeRow) {
+      const section = makeRow({ title: 'Saját listám', items: [] });
+      const refresh = () => {
+        const items = Object.values(read()).sort((a, b) => b.u - a.u);
+        section.fill(items); section.style.display = items.length ? '' : 'none';
+      };
+      refresh(); window.addEventListener(event, refresh);
+      return section;
+    }
+    return { button, detailButton, row };
+  })();

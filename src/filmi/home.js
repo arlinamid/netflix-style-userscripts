@@ -81,6 +81,7 @@
       if (!H.popular.length && !H.all.length) return false;
       const wrap = el('div', { id: 'nf-rows' });
       Watch.personalRows('all').forEach(r => wrap.append(r));
+      wrap.append(Library.row(row));
       NF.extras.homeRows(ADAPTER).forEach(r => wrap.append(r));
       wrap.append(Mediaklikk.homeRow(row));
       if (H.popular.length) wrap.append(row({ title: 'Top 10 – most a legnépszerűbb', items: H.popular.slice(0, 10), top: true }));

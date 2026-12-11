@@ -51,6 +51,7 @@
       addEventListener('message', e => {
         const m = e.data; if (!m || m.nfAgent !== 1 || !isPlayerFrame(e.source)) return;
         if (m.kind === 'pos') record(+m.t || 0, +m.dur || 0, !!m.playing);
+        else if (m.kind === 'gone') HO.gone(typeof m.msg === 'string' ? m.msg.slice(0, 160) : '');
         else if (m.kind === 'noembed') HO.show(typeof m.url === 'string' && /^https:\/\/(www\.)?videa\.hu\/videok\//.test(m.url) ? m.url : '');
       });
       const flush = () => { if (last.dur && last.t > 0) { Watch.saveProg(href, last.t, last.dur); Watch.save(d.slug, { t: Math.round(last.t), dur: Math.round(last.dur) }); } };

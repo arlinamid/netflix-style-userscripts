@@ -47,7 +47,7 @@
        A Médiaklikk filmoldala kerül a keretbe (a lejátszó csak mediaklikk.hu-s hivatkozóval indul), és a szkript ott csak a lejátszót hagyja meg.
        Alatta, mint a többi lejátszónál: filmnél a film adatai, sorozatnál az évadválasztó és a részek. A pozíciót a player.mediaklikk.hu-ban
        futó lejátszó-ügynök küldi: ebből lesz a folytatás, a kártyák csíkja és a következő rész ajánlója. */
-    const PATH_RE = /^\/[\w-]+\/video\/[\w\/-]+\/$/;
+    const PATH_RE = /^\/[\w-]+\/video\/[\w/-]+\/$/;
     const API = 'https://mediaklikk.hu/wp-content/plugins/hms-tri-widgets/interfaces/vod-recommend.php';
     const gv = (k, d) => (gmGet ? gmGet(k, d) : d), sv = (k, v) => { if (gmSet) gmSet(k, v); };
     const pathOf = href => { try { const u = new URL(href, 'https://mediaklikk.hu/'); return u.hostname === 'mediaklikk.hu' ? u.pathname.replace(/\/?$/, '/') : ''; } catch (e) { return ''; } };
@@ -165,12 +165,12 @@ html.nf-mk-open,html.nf-mk-open body{overflow:hidden!important}
     // a szócikk táblázatai: a szakaszcím adja az évadot, a fejléc a cím és az évadon belüli sorszám oszlopát
     function wikiEpisodes(html) {
       const doc = new DOMParser().parseFromString(html, 'text/html'), out = [];
-      let season = 0, sec = 0, secHasEps = false, autoSeason = 0;
+      let season = 0, secHasEps = false, autoSeason = 0;
       const walk = [...doc.querySelectorAll('h2, h3, table.wikitable')];
       for (const el of walk) {
         if (/^H[23]$/.test(el.tagName)) {
           if (/jegyzet|forr[aá]s|hivatkoz|kapcsol|l[aá]sd m[eé]g|k[uü]ls[oő]/i.test(el.textContent)) { season = -1; continue; }
-          if (secHasEps) autoSeason++; secHasEps = false; sec++; season = seasonOfHeading(el.textContent); continue;
+          if (secHasEps) autoSeason++; secHasEps = false; season = seasonOfHeading(el.textContent); continue;
         }
         if (season < 0) continue;
         const rows = [...el.rows]; if (rows.length < 2) continue;

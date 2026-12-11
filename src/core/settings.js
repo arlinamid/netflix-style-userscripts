@@ -145,9 +145,9 @@
       let armed = false;
       delB.addEventListener('click', () => {
         if (!armed) { armed = true; delB.textContent = 'Biztosan törlöd? Kattints újra'; setTimeout(() => { armed = false; delB.textContent = 'Előzmények törlése'; }, 4000); return; }
-        set('nf-watch', {}); set('nf-prog', {}); armed = false; delB.textContent = 'Törölve'; delB.disabled = true; markReload();
+        set('nf-watch', {}); set('nf-prog', {}); set('nf-extprog', {}); armed = false; delB.textContent = 'Törölve'; delB.disabled = true; markReload();
       });
-      const cnt = Object.keys(get('nf-watch', {}) || {}).length;
+      const cnt = Object.keys(get('nf-watch', {}) || {}).length + Object.keys(Ext.historyEntries()).length;
       panel.append(h('section', {}, [h('h3', { text: 'Előzmények' }),
         h('div', { class: 'nf-set-row' }, [h('div', {}, [h('div', { class: 'nf-set-l', text: `${cnt} cím a „Folytasd” és a „Saját előzményeim” sorban` }),
           h('div', { class: 'nf-set-d', text: `Csak a(z) ${site} előzményeit törli, a pozíciókkal együtt. Egy-egy címet a kártya × gombjával is eltávolíthatsz.` })]), delB])]));

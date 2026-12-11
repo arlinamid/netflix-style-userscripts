@@ -73,7 +73,7 @@
     /* ================= Adatlap: megjelenítés (Netflix-stílus) ================= */
     function renderDetail(d, { page = false, currentHref = '', inPlayer = false } = {}) {
       const root = el('article', { class: 'nf-detail', 'aria-label': d.title });
-      if (inPlayer) root.append(el('div', { class: 'nf-d-head' }, [el('h2', { class: 'nf-d-sub', text: d.isFilm ? 'A filmről' : 'A sorozatról' })]));
+      if (inPlayer) root.append(el('div', { class: 'nf-d-head' }, [el('h2', { class: 'nf-d-sub', text: d.isFilm ? 'A filmről' : 'A sorozatról' }), Library.detailButton(d)]));
       const hero = el('div', { class: 'nf-d-hero' });
       const bg = new Image(); bg.onload = () => { hero.style.backgroundImage = `url("${bg.src}")`; };
       bg.onerror = () => { if (d.fallback && bg.src.indexOf(d.fallback) < 0) bg.src = d.fallback; }; bg.src = d.img || d.fallback;
@@ -84,7 +84,8 @@
         const fav = menuFavLink();
         if (fav) actions.append(el('button', { type: 'button', class: 'nf-iconbtn', title: 'Kedvencekhez adás', 'aria-label': 'Kedvencekhez adás', html: ICON.plus,
           onclick: e => { fav.click(); e.currentTarget.innerHTML = ICON.check || '✓'; e.currentTarget.title = 'Hozzáadva'; } }));
-      } else actions.append(el('a', { class: 'nf-iconbtn', href: d.url, title: 'Adatlap megnyitása', 'aria-label': 'Adatlap megnyitása', html: ICON.info }));
+      } else if (!d.ext) actions.append(el('a', { class: 'nf-iconbtn', href: d.url, title: 'Adatlap megnyitása', 'aria-label': 'Adatlap megnyitása', html: ICON.info }));
+      actions.append(Library.detailButton(d));
       hero.append(el('div', { class: 'nf-d-hero-in' }, [el(page ? 'h1' : 'h2', { class: 'nf-d-title', text: d.title }), actions]));
       if (!inPlayer) root.append(hero);
       if (!inPlayer && Trailer.ready() && d.imdbId) {
@@ -142,12 +143,13 @@
         const tag = d.seasons.length > 1 ? null : el('span', { class: 'nf-tag', text: d.seasons[0].n + '. évad' });
         head.append(sel); if (tag) head.append(tag);
         NF.ext.addSeasons(sel, d, () => { sel.hidden = false; if (tag) tag.remove(); });
-        const cover = `/borito/sorozat/${d.slug}_mid.jpg`;
+        const cover = d.ext ? d.fallback : `/borito/sorozat/${d.slug}_mid.jpg`;
         let lgen = 0;
         const loadSeason = async n => {
           const my = ++lgen;
           list.replaceChildren(el('li', { class: 'nf-eps-empty', text: 'Részek betöltése…' }));
-          const eps = d.seasons.some(x => x.n === n) ? await seasonEpisodes(d, n) : []; // az itt nem szereplő évadot nem kérjük le
+          // az itt nem szereplő évadot nem kérjük le; d.ext (Máshol-cím, src/core/ext.js details): itt nincs rész-lista, az addGaps tölti a TMDB-ből
+          const eps = !d.ext && d.seasons.some(x => x.n === n) ? await seasonEpisodes(d, n) : [];
           if (my !== lgen) return;
           if (!eps.length) { list.replaceChildren(el('li', { class: 'nf-eps-empty', text: 'Részek keresése máshol…' })); NF.ext.addGaps(list, d, n, cover); return; }
           list.replaceChildren(...eps.map((e, i) => {
@@ -216,7 +218,7 @@
         this.box.replaceChildren(el('div', { class: 'nf-skel nf-loading-box' }));
         this.box.hidden = false; document.documentElement.classList.add('nf-modal');
         if (location.hash !== '#reszletek') { history.pushState({ nfModal: 1 }, '', location.pathname + location.search + '#reszletek'); this.pushed = true; }
-        const d = await loadDetails(href);
+        const d = await (NF.ext.known(href) ? NF.ext.details(href) : loadDetails(href)); // Máshol-cím: az adatok a TMDB-ből
         if (id !== this.ctrl || this.box.hidden) return;
         if (!d) { location.href = href; return; }
         const view = renderDetail(d);
@@ -237,7 +239,7 @@
     function hookCardClicks() {
       document.addEventListener('click', e => {
         const a = e.target.closest('#nf-rows .nf-card, #nf-search .nf-card, #nf-browse .nf-card');
-        if (!a || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !isDetailHref(a.href)) return;
+        if (!a || a.dataset.play || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !(isDetailHref(a.href) || NF.ext.known(a.href))) return;
         e.preventDefault(); Modal.open(a.href);
       });
     }

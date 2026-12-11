@@ -10,7 +10,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const ROWS = '<div id="nf-rows"></div><div id="nf-search"></div><div id="nf-modal"></div>';
 
 // betölti a közös vázat és az oldal beállítását; visszaadja a Mini-t és a csonkok hívásnaplóját
-function load(site, details, { url = 'https://example.test/', trailer = {} } = {}) {
+function load(site, details, { url = 'https://example.test/', trailer = {}, ext = null } = {}) {
   const dom = new JSDOM(`<!DOCTYPE html><html><body>${ROWS}</body></html>`, { url, pretendToBeVisual: true, runScripts: 'outside-only' });
   const w = dom.window, log = [];
   w.matchMedia = q => ({ matches: true, media: q });
@@ -23,6 +23,7 @@ function load(site, details, { url = 'https://example.test/', trailer = {} } = {
     Player: { cur: null, stop: () => log.push(['stop']), muteButton: () => w.document.createElement('button'), mount: (host, k) => log.push(['mount', k]) },
     Watch: { resume: () => ({ href: '/folytat', label: 'Folytatás: É1:R3' }) },
     loadDetails: async h => (log.push(['load', new URL(h).pathname]), details),
+    NF: { ext },
     isVideoHref: h => /\/video\//.test(h), isDetailHref: h => /\/online\/[^/?#]+\/?$/.test(new URL(h, w.location.origin).pathname),
   };
   const Mini = w.eval('Function')(...Object.keys(stubs), `'use strict';\n${src('core/mini.js')}\n${src('core/trailers.js')}\n${src(`${site}/mini.js`)}\nreturn Mini;`)(...Object.values(stubs));
@@ -67,6 +68,28 @@ test('filmi: méret, hely, meta, folytatás, háttérkép és előzetes', async 
   assert.deepEqual(log.filter(l => l[0] === 'mount'), [['mount', 'yt123']]);
   img.dispatchEvent(new d.defaultView.MouseEvent('click', { bubbles: true, cancelable: true }));
   assert.deepEqual(log.filter(l => l[0] === 'modal'), [['modal', 'https://filmi.hu/video/1']]);
+});
+
+test('Máshol-kártya (#nfx=…): TMDB-adatok és előzetes, Részletek gomb és képkattintás a Máshol-adatlapra, itteni adatlap-betöltés nélkül', async () => {
+  const href = 'https://filmi.hu/#nfx=movie:42';
+  const ext = { known: h => h === href, miniMeta: async () => ({ bd: '/x.jpg', k: 'ytX', vote: 7.1, year: '2020', tv: false, seasons: 0, genres: ['dráma', 'zenés'] }) };
+  const { d, Mini, log } = load('filmi', FILM, { ext });
+  Mini.init();
+  const c = card(d, { href, label: 'Cím, Bohém rapszódia alapján', title: 'Cím' });
+  Mini.show(c);
+  const box = d.getElementById('nf-mini');
+  assert.equal(box.hidden, false);
+  assert.ok(box.querySelector('.nf-mi-x'), 'van Részletek gomb');
+  await wait(0);
+  assert.equal(box.querySelector('.nf-mi-m').textContent, 'Bohém rapszódia alapjánTMDB 7.12020');
+  assert.equal(box.querySelector('.nf-mi-g').textContent, 'Dráma•Zenés');
+  assert.equal(box.querySelector('.nf-solid-w').getAttribute('href'), href);
+  assert.equal(box.querySelector('.nf-mi-img').style.backgroundImage, 'url("https://image.tmdb.org/t/p/w780/x.jpg")');
+  await wait(250);
+  assert.deepEqual(log.filter(l => l[0] === 'mount'), [['mount', 'ytX']]);
+  assert.deepEqual(log.filter(l => l[0] === 'load' || l[0] === 'meta'), []);
+  box.querySelector('.nf-mi-img').dispatchEvent(new d.defaultView.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.deepEqual(log.filter(l => l[0] === 'modal'), [['modal', href]]);
 });
 
 test('filmi: közvetlen lejátszású kártya – kiemelt felirat, nincs folytatás és adatlap-nyitás a képen', async () => {

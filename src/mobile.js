@@ -18,8 +18,8 @@
       pip: 'M3 5h18v14H3zM12 12h7v5h-7z',
     };
     const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
-    // a lejátszó eszköztárának gombjai: ezek maradnak kint, a többi a „Továbbiak” lapra kerül (a mozi mód telefonon nem kell)
-    const KEEP = ['prev', 'next', 'episodes', 'cc'], SHEET = ['details', 'random', 'auto', 'sleep', 'pip', 'upload'];
+    // a lejátszó eszköztárának gombjai: kint marad a prev, next, episodes és cc, ezek a „Továbbiak” lapra kerülnek (a mozi mód telefonon nem kell)
+    const SHEET = ['details', 'random', 'auto', 'sleep', 'pip', 'upload'];
     const CSS = `
 ${R}{-webkit-text-size-adjust:100%;text-size-adjust:100%;--nf-head:56px;--nf-pad:16px;--nfmb-tab:58px;--nfmb-safe:env(safe-area-inset-bottom,0px)}
 ${R} *{-webkit-tap-highlight-color:transparent}

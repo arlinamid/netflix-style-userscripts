@@ -16,22 +16,23 @@
         const keys = Object.keys(p); if (keys.length > 1500) keys.sort((a, b) => p[a].u - p[b].u).slice(0, keys.length - 1500).forEach(k => delete p[k]);
         GMset('nf-prog', p);
       },
-      remove(slug) { const w = this.all(); delete w[slug]; GMset('nf-watch', w); },
+      remove(slug) { if (slug.startsWith('x:')) return NF.ext.removeHistory(slug); const w = this.all(); delete w[slug]; GMset('nf-watch', w); },
       // Hova vigyen a „Folytatás”: a félbehagyott részre, vagy ha végignézted, a következőre
       resumeOf(w) {
         if (!w) return null;
         const finished = w.dur && w.t >= w.dur - 90;
-        if (finished && w.next) { const n = epOf(w.next); return { href: w.next, progress: 0, label: n ? `Következő: É${n.s}:R${n.e}` : 'Következő rész', sub: n ? `Következő: ${n.s}. évad ${n.e}. rész` : 'Következő rész' }; }
+        if (finished && w.next) { const n = w.nextEp || epOf(w.next); return { href: w.next, progress: 0, label: n ? `Következő: É${n.s}:R${n.e}` : 'Következő rész', sub: n ? `Következő: ${n.s}. évad ${n.e}. rész` : 'Következő rész' }; }
         if (finished && !w.next) return null;
-        const e = epOf(w.href);
+        const e = (w.s ? { s: w.s, e: w.e } : epOf(w.href));
         return { href: w.href, progress: w.dur ? w.t / w.dur : 0, label: e ? `Folytatás É${e.s}:R${e.e}` : 'Folytatás', sub: e ? `${e.s}. évad ${e.e}. rész` + (w.t > 30 ? ` · ${fmtTime(w.t)}` : '') : (w.t > 30 ? fmtTime(w.t) : '') };
       },
-      resume(d) { return d && d.slug ? this.resumeOf(this.all()[d.slug]) : null; },
+      resume(d) { return d && d.slug ? this.resumeOf(this.all()[d.slug] || (d.slug.startsWith('x:') ? NF.ext.historyEntries()[d.slug] : null)) : null; },
       continueList(kind = 'all') {
-        return Object.entries(this.all()).sort((a, b) => b[1].u - a[1].u)
+        return Object.entries({ ...this.all(), ...NF.ext.historyEntries() }).sort((a, b) => b[1].u - a[1].u)
           .filter(([, w]) => kind === 'all' || (kind === 'film' ? w.film : !w.film)).slice(0, 24).map(([slug, w]) => {
           const r = this.resumeOf(w); if (!r) return null;
-          return { slug, href: r.href, title: w.title || slug, img: w.img || `/borito/sorozat/${slug}_mid.jpg`, sub: r.sub, progress: r.progress };
+          // a Máshol-címek folytatása közvetlenül indul (data-play), nem az adatlapot nyitja
+          return { slug, href: r.href, title: w.title || slug, img: w.img || `/borito/sorozat/${slug}_mid.jpg`, sub: r.sub, progress: r.progress, play: slug.startsWith('x:') };
         }).filter(Boolean);
       },
       // „Folytasd a nézést” + „Saját előzményeim” sorok; kind: 'all' | 'series' | 'film'
@@ -45,13 +46,12 @@
           out.push(cwRow);
         }
         if (this.historyList(kind).length) {
-          let cur = kind;
           const tabs = kind === 'all' ? el('div', { class: 'nf-tabs', role: 'group', 'aria-label': 'Előzmények szűrése' }) : null;
           const hRow = row({ title: 'Saját előzményeim', items: this.historyList(kind), tabs,
             render: it => this.continueCard(it, () => { if (!hRow.track.children.length) hRow.remove(); }) });
           if (tabs) [['all', 'Mind'], ['series', 'Sorozatok'], ['film', 'Filmek']].forEach(([k, label]) => {
             const b = el('button', { type: 'button', class: 'nf-tab', 'aria-pressed': k === 'all' ? 'true' : 'false', text: label });
-            b.addEventListener('click', () => { cur = k; $$('.nf-tab', tabs).forEach(x => x.setAttribute('aria-pressed', String(x === b))); const list = this.historyList(k);
+            b.addEventListener('click', () => { $$('.nf-tab', tabs).forEach(x => x.setAttribute('aria-pressed', String(x === b))); const list = this.historyList(k);
               hRow.fill(list); if (!list.length) hRow.track.replaceChildren(el('p', { class: 'nf-b-lbl', style: 'padding:30px 0', text: k === 'film' ? 'Még nem néztél filmet.' : 'Még nem néztél sorozatot.' })); });
             tabs.append(b);
           });
@@ -62,11 +62,11 @@
       // Saját előzmények: minden megnézett cím egyszer, a legutóbbi elöl (sorozat + film)
       historyList(kind = 'all') {
         const ago = u => { const d = Math.floor((Date.now() - u) / 864e5); return d <= 0 ? 'ma' : d === 1 ? 'tegnap' : d < 7 ? d + ' napja' : d < 30 ? Math.floor(d / 7) + ' hete' : Math.floor(d / 30) + ' hónapja'; };
-        return Object.entries(this.all()).sort((a, b) => b[1].u - a[1].u)
+        return Object.entries({ ...this.all(), ...NF.ext.historyEntries() }).sort((a, b) => b[1].u - a[1].u)
           .filter(([, w]) => kind === 'all' || (kind === 'film' ? w.film : !w.film)).slice(0, 40)
           .map(([slug, w]) => {
-            const e = epOf(w.href); const pr = w.dur ? w.t / w.dur : 0;
-            return { slug, href: w.film ? w.href : `/online/${slug}/`, title: w.title || slug, img: w.img || `/borito/sorozat/${slug}_mid.jpg`,
+            const e = (w.s ? { s: w.s, e: w.e } : epOf(w.href)); const pr = w.dur ? w.t / w.dur : 0;
+            return { slug, href: w.film || slug.startsWith('x:') ? w.href : `/online/${slug}/`, title: w.title || slug, img: w.img || `/borito/sorozat/${slug}_mid.jpg`,
               sub: (e ? `Utoljára: É${e.s}:R${e.e}` : 'Film') + ' · ' + ago(w.u), progress: pr >= 0.97 ? 1 : pr, badge: pr >= 0.97 ? 'MEGNÉZVE' : '' };
           });
       },
@@ -156,6 +156,7 @@
       addEventListener('message', e => {
         const d = e.data; if (!d || d.nfAgent !== 1 || !isPlayerFrame(e.source)) return;
         if (d.kind === 'pos') record(+d.t || 0, +d.dur || 0, !!d.playing);
+        else if (d.kind === 'gone') HO.gone(typeof d.msg === 'string' ? d.msg.slice(0, 160) : '');
         else if (d.kind === 'noembed') HO.show(typeof d.url === 'string' && /^https:\/\/(www\.)?videa\.hu\/videok\//.test(d.url) ? d.url : '');
       });
       // „csak a videa.hu-n nézhető” videók: átvezetés a videa.hu-s oldalra

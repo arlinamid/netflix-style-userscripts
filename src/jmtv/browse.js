@@ -39,7 +39,6 @@
       }).filter(g => g.slug);
       // az aktív kategóriák (az oldal néha nem listázza az aktívat gombként – ilyenkor a slugból írjuk ki)
       const activeGs = st.cats.map(c => genres.find(g => g.slug === c) || { name: c, slug: c, active: true });
-      const activeG = activeGs[0] || null;
       const catNames = activeGs.map(g => g.name).join(' + ');
       const toggleCat = slug => { const set = st.cats.includes(slug) ? st.cats.filter(c => c !== slug) : [...st.cats, slug].slice(-3); return browseURL({ ...st, page: '1', cats: set }); };
       const sorts = $$('#szuro a.lmisz').map(a => ({ name: a.textContent.trim(), code: a.getAttribute('href') ? parseBrowseURL(new URL(a.href).pathname).sort : st.sort, active: a.classList.contains('aktiv') }));

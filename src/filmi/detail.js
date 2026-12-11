@@ -79,6 +79,7 @@
         const actions = el('div', { class: 'nf-d-actions' }, [res ? el('a', { class: 'nf-btn nf-btn-play', href: res.href, html: ICON.play + res.label })
           : el('a', { class: 'nf-btn nf-btn-play', href: d.play, html: ICON.play + (d.isFilm ? 'Lejátszás' : 'Első rész') })]);
         if (res && !d.isFilm) actions.append(el('a', { class: 'nf-iconbtn', href: d.play, title: 'Elölről (1. rész)', 'aria-label': 'Elölről, első rész', html: ICON.replay }));
+        actions.append(Library.detailButton(d));
         hero.append(el('div', { class: 'nf-d-hero-in' }, [el('h2', { class: 'nf-d-title', text: d.title }), actions]));
         root.append(hero);
         if (Trailer.ready() && d.imdbId) {
@@ -100,12 +101,12 @@
           });
         }
       } else {
-        root.append(el('div', { class: 'nf-d-head' }, [el('h2', { class: 'nf-d-sub', text: d.isFilm ? 'A filmről' : 'A sorozatról' })]));
+        root.append(el('div', { class: 'nf-d-head' }, [el('h2', { class: 'nf-d-sub', text: d.isFilm ? 'A filmről' : 'A sorozatról' }), Library.detailButton(d)]));
       }
 
       const meta = el('div', { class: 'nf-d-meta' });
       if (d.year) meta.append(el('span', { text: d.year }));
-      if (!d.isFilm && d.seasons.length) meta.append(el('span', { text: d.seasons.length + ' évad · ' + d.episodes.length + ' rész' }));
+      if (!d.isFilm && d.seasons.length) meta.append(el('span', { text: d.seasons.length + ' évad · ' + (d.episodes.length || d.seasons.reduce((a, x) => a + (x.eps || 0), 0)) + ' rész' }));
       if (d.age) meta.append(el('span', { class: 'nf-tag', text: d.age + '+' }));
       meta.append(el('span', { class: 'nf-tag', text: 'HD' }));
       if (d.imdb) meta.append(el('span', { class: 'nf-imdb', text: 'IMDb ' + d.imdb }));
@@ -124,7 +125,8 @@
       linkLine('Műfajok', d.cats.map(c => ({ ...c, name: cap(c.name), href: c.id ? catURL(!d.isFilm, c.id) : c.href })));
       root.append(el('div', { class: 'nf-d-body' }, [left, right]));
 
-      if (!d.isFilm && d.episodes.length) {
+      // d.ext: Máshol-cím (src/core/ext.js details): itt nincs rész-lista, az évadok részeit az addGaps tölti a TMDB-ből
+      if (!d.isFilm && d.seasons.length && (d.episodes.length || d.ext)) {
         const list = el('ol', { class: 'nf-eplist' });
         const head = el('div', { class: 'nf-d-eps-head' }, [el(page ? 'h2' : 'h3', { text: 'Részek' })]);
         const wSel = Watch.all()[d.slug];
@@ -193,7 +195,7 @@
         this.box.replaceChildren(el('div', { class: 'nf-skel nf-loading-box' }));
         this.box.hidden = false; document.documentElement.classList.add('nf-modal');
         if (location.hash !== '#reszletek') { history.pushState({ nfModal: 1 }, '', location.pathname + location.search + '#reszletek'); this.pushed = true; }
-        const d = await loadDetails(href);
+        const d = await (NF.ext.known(href) ? NF.ext.details(href) : loadDetails(href)); // Máshol-cím: az adatok a TMDB-ből
         if (id !== this.ctrl || this.box.hidden) return;
         if (!d) { location.href = href; return; }
         const view = renderDetail(d);
@@ -214,7 +216,7 @@
     function hookCardClicks() {
       document.addEventListener('click', e => {
         const a = e.target.closest(CARD_SEL);
-        if (!a || a.dataset.play || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !isVideoHref(a.href)) return;
+        if (!a || a.dataset.play || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !(isVideoHref(a.href) || NF.ext.known(a.href))) return;
         e.preventDefault(); Modal.open(a.href);
       });
     }

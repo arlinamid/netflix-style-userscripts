@@ -178,3 +178,46 @@ test('„play” parancs: előbb a lejátszó saját Play gombját nyomja meg, a
   assert.equal(clicks, 1);
   assert.equal(calls, 0);
 });
+
+const errorPanel = (a, text, noembed) => {
+  const c = a.doc.createElement('div'); c.className = 'error-panel-content';
+  c.innerHTML = (noembed ? '<span class="error-panel-noembed-icon"></span>' : '<span class="error-panel-icon"></span>') + `<div class="error-panel-text">${text}</div>` + (noembed ? '<a class="error-panel-button">Irány a Videa.hu!</a>' : '');
+  Object.defineProperty(c.querySelector('.error-panel-text'), 'offsetWidth', { value: 300 });
+  a.doc.body.append(c);
+};
+
+test('videa: törölt videónál egyszer jelzi a hibát a beágyazó oldalnak (a másik oldalon kereséshez)', () => {
+  const a = agent(['https://filmi.hu'], { host: 'videa.hu', video: false });
+  errorPanel(a, 'Törölt videó! (999)');
+  a.tick(); a.advance(1000); a.tick();
+  const g = a.posts.filter(p => p[0].kind === 'gone');
+  assert.equal(g.length, 1);
+  assert.equal(g[0][0].msg, 'Törölt videó! (999)');
+  assert.equal(g[0][1], 'https://filmi.hu');
+});
+
+test('videa: a „csak a videa.hu-n nézhető” panel nem számít törölt videónak', () => {
+  const a = agent(['https://www.jobbmintatv.pro'], { host: 'videa.hu', video: false });
+  errorPanel(a, 'A videó beágyazva nem tekinthető meg!', true);
+  a.tick(); a.advance(1000); a.tick();
+  assert.ok(!a.posts.some(p => p[0].kind === 'gone'));
+});
+
+test('a törölt videó jelzése csak a videán fut', () => {
+  const a = agent(['https://filmi.hu'], { host: 'ok.ru', video: false });
+  errorPanel(a, 'Törölt videó! (999)');
+  a.tick();
+  assert.ok(!a.posts.some(p => p[0].kind === 'gone'));
+});
+
+test('saját felirat mellett a lejátszó natív felirata láthatatlan, és a visszakapcsolt sávval nem harcol a végtelenségig', () => {
+  const a = agent(['https://jobbmintatv.pro']);
+  // a vidmario-szerű lejátszó: a kikapcsolt sávot azonnal visszakapcsolja
+  let sets = 0; const track = { kind: 'subtitles', get mode() { return 'showing'; }, set mode(m) { sets++; } };
+  a.video.textTracks.push(track);
+  a.msg('https://jobbmintatv.pro', { nfCmd: 1, cmd: 'subs', cues: [[0, 30, 'Öt perce észleli.']], off: 0, label: 'magyar' });
+  for (let i = 0; i < 10; i++) { a.advance(1000); a.tick(); }
+  assert.ok(sets >= 1 && sets <= 4, `legfeljebb négyszer kapcsolja ki (most ${sets})`);
+  assert.ok(a.doc.documentElement.classList.contains('nf-subs-on'));
+  assert.match([...a.doc.querySelectorAll('style')].map(s => s.textContent).join(''), /html\.nf-subs-on:not\(\.nf-subs-pip\) video::cue\{color:transparent/);
+});

@@ -90,8 +90,9 @@
       const done = new Set();
       Promise.resolve(o.imdbP).then(id => segments(id, o.s, o.e)).then(x => { segs = x; });
       const LABEL = { intro: 'Bevezető átugrása', recap: 'Előzmények átugrása', preview: 'Előzetes átugrása' };
-      const ranges = dur => { if (!segs) return []; const out = [];
-        ['recap', 'intro', 'preview'].forEach(k => (segs[k] || []).forEach((x, i) => { const st = (x.start_ms || 0) / 1000, en = Math.min(x.end_ms == null ? dur : x.end_ms / 1000, dur - 1); if (en - st >= 3 && st < dur - 5) out.push({ id: k + i, k, st, en, label: LABEL[k] }); }));
+      const ranges = dur => { const out = [];
+        const custom = o.customIntro?.();
+        ['recap', 'intro', 'preview'].forEach(k => (k === 'intro' && custom ? [{ start_ms: custom.start * 1000, end_ms: custom.end * 1000 }] : segs?.[k] || []).forEach((x, i) => { const st = (x.start_ms || 0) / 1000, en = Math.min(x.end_ms == null ? dur : x.end_ms / 1000, dur - 1); if (en - st >= 3 && st < dur - 5) out.push({ id: k + i, k, st, en, label: LABEL[k] }); }));
         return out; };
       const creditsAt = dur => { const c = segs && segs.credits && segs.credits[0]; const st = c && c.start_ms != null ? c.start_ms / 1000 : 0; return st && st < dur - 8 && st > dur * 0.6 ? st : dur - 20; };
       const hideNext = () => { if (nextBox.hidden) return; nextBox.hidden = true; clearTimeout(cdT); cdT = null; };

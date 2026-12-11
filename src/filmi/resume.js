@@ -15,7 +15,7 @@
         const keys = Object.keys(p); if (keys.length > 1500) keys.sort((a, b) => p[a].u - p[b].u).slice(0, keys.length - 1500).forEach(k => delete p[k]);
         GMset('nf-prog', p);
       },
-      remove(slug) { const w = this.all(); delete w[slug]; GMset('nf-watch', w); },
+      remove(slug) { if (slug.startsWith('x:')) return NF.ext.removeHistory(slug); const w = this.all(); delete w[slug]; GMset('nf-watch', w); },
       // Hova vigyen a „Folytatás”: a félbehagyott részre, vagy ha végignézted, a következőre
       resumeOf(w) {
         if (!w) return null;
@@ -25,9 +25,9 @@
         const e = w.s ? { s: w.s, e: w.e } : null;
         return { href: w.href, progress: w.dur ? w.t / w.dur : 0, e, label: e ? `Folytatás É${e.s}:R${e.e}` : 'Folytatás', sub: e ? `${e.s}. évad ${e.e}. rész` + (w.t > 30 ? ` · ${fmtTime(w.t)}` : '') : (w.t > 30 ? fmtTime(w.t) : '') };
       },
-      resume(d) { return d && d.slug ? this.resumeOf(this.all()[d.slug]) : null; },
+      resume(d) { return d && d.slug ? this.resumeOf(this.all()[d.slug] || (d.slug.startsWith('x:') ? NF.ext.historyEntries()[d.slug] : null)) : null; },
       continueList(kind = 'all') {
-        return Object.entries(this.all()).sort((a, b) => b[1].u - a[1].u)
+        return Object.entries({ ...this.all(), ...NF.ext.historyEntries() }).sort((a, b) => b[1].u - a[1].u)
           .filter(([, w]) => kind === 'all' || (kind === 'film' ? w.film : !w.film)).slice(0, 24).map(([slug, w]) => {
             const r = this.resumeOf(w); if (!r) return null;
             return { slug, href: r.href, title: w.title || '?', img: w.img, sub: r.sub, progress: r.progress, play: true, series: !w.film, noKind: true };
@@ -58,7 +58,7 @@
       // Saját előzmények: minden megnézett cím egyszer, a legutóbbi elöl
       historyList(kind = 'all') {
         const ago = u => { const d = Math.floor((Date.now() - u) / 864e5); return d <= 0 ? 'ma' : d === 1 ? 'tegnap' : d < 7 ? d + ' napja' : d < 30 ? Math.floor(d / 7) + ' hete' : Math.floor(d / 30) + ' hónapja'; };
-        return Object.entries(this.all()).sort((a, b) => b[1].u - a[1].u)
+        return Object.entries({ ...this.all(), ...NF.ext.historyEntries() }).sort((a, b) => b[1].u - a[1].u)
           .filter(([, w]) => kind === 'all' || (kind === 'film' ? w.film : !w.film)).slice(0, 40)
           .map(([slug, w]) => {
             const pr = w.dur ? w.t / w.dur : 0;
