@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Netflix-stílus – filmi.hu és JobbMintATv
 // @namespace    https://github.com/arlinamid
-// @version      4.12.0
-// @description  Egy szkript két oldalra: a filmi.hu és a JobbMintATv Netflix-szerű felületet kap – forgó kiemelt sáv előzetesekkel, sorok és Top 10, élő kereső, részletek ablak évadválasztóval, mini-kártya, szűrhető böngésző, mozi módos lejátszó, folytatás pontos pozícióval, bevezető átugrása, automatikus következő rész, kép a képben részváltással, eredeti nyelvű lejátszás és felirat.
+// @version      4.13.1
+// @description  Egy szkript két oldalra: a filmi.hu és a JobbMintATv Netflix-szerű felületet kap – forgó kiemelt sáv előzetesekkel, sorok és Top 10, élő kereső, részletek ablak évadválasztóval, mini-kártya, szűrhető böngésző, mozi módos lejátszó, folytatás pontos pozícióval, bevezető átugrása, automatikus következő rész, kép a képben részváltással, eredeti nyelvű lejátszás és felirat, a keresőben a saját Netflix- és Disney+-előfizetésed címei.
 // @author       Rózsavölgyi János
 // @homepageURL  https://github.com/arlinamid/netflix-style-userscripts
 // @supportURL   https://github.com/arlinamid/netflix-style-userscripts/issues
@@ -41,12 +41,15 @@
 // @match        https://megaplay.lol/*
 // @match        https://mediaklikk.hu/*/video/*
 // @match        https://player.mediaklikk.hu/playernew/*
+// @match        https://www.netflix.com/*
+// @match        https://www.disneyplus.com/*
 // @run-at       document-start
 // @grant        GM_addStyle
 // @grant        GM_xmlhttpRequest
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_registerMenuCommand
+// @grant        unsafeWindow
 // @connect      api.themoviedb.org
 // @connect      api.theintrodb.org
 // @connect      jobbmintatv.pro
@@ -56,4 +59,6 @@
 // @connect      www.subtitlecat.com
 // @connect      subtitlecat.com
 // @connect      translate.googleapis.com
+// @connect      www.netflix.com
+// @connect      disney.api.edge.bamgrid.com
 // ==/UserScript==

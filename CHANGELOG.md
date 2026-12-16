@@ -2,6 +2,11 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 4.13.1 – 2026-12-13
+
+- **Netflix és Disney+ a keresőben:** az itteni találatok alatt megjelenik, mi van meg a Netflixen és a Disney+-on, a saját előfizetéseddel. A kártya a Netflix vagy a Disney+ saját oldalán nyílik meg, ezen a lapon (Ctrl+kattintás: új lap). A Netflix-keresés a böngésző Netflix-belépésével megy. A Disney+-hoz egyszer meg kell nyitni a disneyplus.com-ot bejelentkezve: a szkript onnan veszi át a belépést, és ha lejár, a disneyplus.com megnyitásakor frissíti. Mindkettő kikapcsolható a Beállításokban (Netflix és Disney+), ahol a kapcsolat ellenőrizhető is.
+- A netflix.com és a disneyplus.com lejátszóján egy kis gombsor jelenik meg: vissza a filmi.hu-ra vagy a JobbMintATv-re, ahonnan jöttél, és kép a képben (Alt+P).
+
 ### 4.12.0 – 2026-12-11
 
 - A „Máshol” lejátszóból a korábbi és új megtekintések is megjelennek a kezdőlapon. A megnézett filmeket és részeket kézzel is megjelölheted.

@@ -139,6 +139,7 @@
         sel('Bevezető átugrása', 'A <a href="https://theintrodb.org" target="_blank" rel="noopener">TheIntroDB</a> közösségi időpontjai alapján. A magyar változat néha eltér az eredetitől, ezért a gomb a biztosabb.', (() => { const m = get('nf-skipintro', 'button'); return /^(button|auto|off)$/.test(m) ? m : 'button'; })(),
           [['button', 'Gomb a lejátszón'], ['auto', 'Automatikus'], ['off', 'Kikapcsolva']], v => set('nf-skipintro', v)),
         sw('Következő rész automatikusan', 'A stáblistánál 10 másodperc visszaszámlálás után indul a következő rész, és a lejátszó magától elindul. Telefonon némítva indul, ha a böngésző hanggal nem engedi: a hangot a lejátszó bal felső gombjával kapcsolhatod be.', get('nf-autonext', true) !== false, v => set('nf-autonext', v))]));
+      panel.append(Streaming.section(h, sw));
       panel.append(adblockSection());
       // Előzmények
       const delB = h('button', { type: 'button', class: 'nf-sbtn nf-danger', text: 'Előzmények törlése' });

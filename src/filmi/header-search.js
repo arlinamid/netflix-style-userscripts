@@ -119,7 +119,7 @@
           .map(([id, n]) => el('a', { class: 'nf-chip', role: 'listitem', href: '/category/' + id, text: n }));
       },
       async renderIdle(msg) {
-        $('.nf-pp', this.panel)?.remove(); $('.nfx-sec', this.panel)?.remove(); $('.nf-mk-search', this.panel)?.remove();
+        $('.nf-pp', this.panel)?.remove(); $('.nfx-sec', this.panel)?.remove(); $('.nf-mk-search', this.panel)?.remove(); $('.nfs-sec', this.panel)?.remove();
         const recent = store.get('nf-recent', []);
         this.chips(recent.length ? 'Legutóbbi keresések és műfajok' : 'Böngéssz műfaj szerint', [...recent.map(t => this.chipQuery(t, ICON.clock)), ...this.genreChips()]);
         $('.nf-s-status', this.panel).textContent = msg || (NF.extras.hasKey() ? 'Kezdj el gépelni – címre, szereplőre vagy rendezőre keresünk. Népszerű most:' : 'Kezdj el gépelni – film vagy sorozat címére keresünk. Népszerű most:');
@@ -140,10 +140,11 @@
           findTitle: async t => { const doc = await fetchDoc('/?search=' + encodeURIComponent(t)); return listItems(doc); } },
           () => { if (this.q !== q || data.items.length) return; ppHit = true; st.innerHTML = ''; st.append('Cím szerint nincs találat erre: ', el('strong', { text: '„' + q + '”' })); grid.replaceChildren(); }));
         // ami itt nincs meg: a másik oldalon vagy eredeti nyelven (111movies)
-        $('.nfx-sec', this.panel)?.remove(); $('.nf-mk-search', this.panel)?.remove();
+        $('.nfx-sec', this.panel)?.remove(); $('.nf-mk-search', this.panel)?.remove(); $('.nfs-sec', this.panel)?.remove();
         const noLocal = () => { if (this.q !== q || data.items.length) return; ppHit = true; st.innerHTML = ''; st.append('Ezen az oldalon nincs találat erre: ', el('strong', { text: '„' + q + '”' })); grid.replaceChildren(); };
         grid.after(NF.ext.okBlock(q, noLocal));
         grid.after(NF.ext.searchBlock(q, data.items, noLocal));
+        grid.after(Streaming.search(q, noLocal));
         grid.after(Mediaklikk.search(q, noLocal));
         if (!data.items.length) {
           st.innerHTML = ''; st.append('Nincs találat erre: ', el('strong', { text: '„' + q + '”' }), ' – ezek is érdekelhetnek:');

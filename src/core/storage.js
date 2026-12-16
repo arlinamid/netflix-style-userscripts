@@ -1,7 +1,7 @@
   /* ================= Tárolás =================
      Oldalanként külön névtér (előzmények, pozíciók, gyorsítótár, beállítások); a TMDB-kulcs, az előzetesek
      ki/bekapcsolása és a némítás a két oldalon közös, így a kulcsot elég egyszer megadni. */
-  const SHARED = new Set(['tmdbKey', 'tmdbAsked', 'nf-trailers', 'nf-muted', 'nf-ab']); // nf-ab: a Reklámszűrő (az AdBlock modul közvetlenül is olvassa)
+  const SHARED = new Set(['tmdbKey', 'tmdbAsked', 'nf-trailers', 'nf-muted', 'nf-ab', STREAM_NF, STREAM_DP, 'nf-st-netflix', 'nf-st-disney']); // nf-ab: a Reklámszűrő (az AdBlock modul közvetlenül is olvassa); nf-stream-*: a Netflix/Disney+ híd (stream-bridge.js)
   const nsKey = k => SHARED.has(k) ? k : SITE + ':' + k;
   const rawGet = typeof GM_getValue === 'function' ? GM_getValue : null;
   const rawSet = typeof GM_setValue === 'function' ? GM_setValue : null;
