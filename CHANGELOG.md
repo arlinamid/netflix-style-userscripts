@@ -2,6 +2,10 @@
 
 ## Egyesített szkript (`netflix-style.user.js`)
 
+### 4.14.0 – 2026-12-16
+
+- **Tévé mód (tévére küldéshez):** új gomb a lejátszó mellett (vagy az `F` billentyű). A videó teljes képernyőn, a lapon belül megy, és a következő rész oldalbetöltés nélkül indul ugyanott. Eddig a részváltás új oldalt töltött be: a böngésző kilépett a teljes képernyőből, és a Chrome „Küldés” (Cast) funkciójával tévére vagy Android TV boxra küldött kép a részváltásnál elfeketedett vagy megakadt. A bevezető átugrása, a visszaszámlálás, a felirat és a pozíciómentés tévé módban is működik. Kilépés: `Esc` vagy a felső sáv „Kilépés” gombja (a sáv akkor jelenik meg, ha az egeret a kép tetejére viszed). Kilépéskor a lap arra a részre ugrik, amelyiknél abbahagytad. Mindkét oldalon, a „Máshol” és a Médiaklikk lejátszóban is.
+
 ### 4.13.1 – 2026-12-13
 
 - **Netflix és Disney+ a keresőben:** az itteni találatok alatt megjelenik, mi van meg a Netflixen és a Disney+-on, a saját előfizetéseddel. A kártya a Netflix vagy a Disney+ saját oldalán nyílik meg, ezen a lapon (Ctrl+kattintás: új lap). A Netflix-keresés a böngésző Netflix-belépésével megy. A Disney+-hoz egyszer meg kell nyitni a disneyplus.com-ot bejelentkezve: a szkript onnan veszi át a belépést, és ha lejár, a disneyplus.com megnyitásakor frissíti. Mindkettő kikapcsolható a Beállításokban (Netflix és Disney+), ahol a kapcsolat ellenőrizhető is.

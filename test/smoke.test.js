@@ -193,3 +193,34 @@ test('Máshol-adatlap: az előzmény-kártya az oldal adatlap-ablakát nyitja a 
   assert.match(modal.querySelector('.nf-btn-play').getAttribute('href'), /#nfx=tv:42:1:2$/, 'folytatás az utolsó Máshol nézett részről');
   assert.ok(modal.querySelector('[aria-label="Hozzáadás a Saját listámhoz"]'));
 });
+
+// Tévé mód: a lapon belüli teljes képernyős réteg (tévére küldéshez). A részváltás itt nem tölt be új oldalt.
+test('tévé mód: a gomb teljes képernyős réteget nyit a lapon, Esc (kilépés a teljes képernyőből) bezárja', async () => {
+  const { w, d, errors } = await run(out.desktop, 'https://jobbmintatv.pro/online/Alkonyat/');
+  // a vezérlő a TMDB / adatlap betöltése (offline: 3 mp-es várakozás) után épül fel
+  for (let i = 0; i < 40 && !d.querySelector('[data-action="tv"]'); i++) await new Promise(r => setTimeout(r, 100));
+  const btn = d.querySelector('[data-action="tv"]');
+  assert.ok(btn, 'nincs tévé mód gomb');
+  // jsdom nem ismeri a teljes képernyőt: csonk, ami beállítja a fullscreenElement-et és jelez
+  let fs = null;
+  Object.defineProperty(d, 'fullscreenElement', { configurable: true, get: () => fs });
+  w.HTMLElement.prototype.requestFullscreen = function () { fs = this; d.dispatchEvent(new w.Event('fullscreenchange')); return Promise.resolve(); };
+  d.exitFullscreen = () => { fs = null; d.dispatchEvent(new w.Event('fullscreenchange')); return Promise.resolve(); };
+  const main = d.querySelector('#video iframe');
+  btn.click();
+  await new Promise(r => setTimeout(r, 50));
+  const tv = d.getElementById('nf-tv');
+  assert.ok(tv, 'nem nyílt meg a réteg');
+  assert.equal(fs, tv, 'nem a réteg ment teljes képernyőre');
+  const ifr = tv.querySelector('iframe');
+  assert.ok(ifr && !/fullscreen/.test(ifr.allow) && !ifr.hasAttribute('allowfullscreen'), 'a beágyazott lejátszó ne léphessen saját teljes képernyőre');
+  assert.ok(!d.querySelector('.nfm-ov'), 'tévé módban nem kell a „kép a képben ablakban megy” réteg');
+  assert.equal(main.getAttribute('src'), 'about:blank');
+  // Esc: a böngésző kilép a teljes képernyőből → a réteg bezárul, a lap ugyanott marad
+  fs = null; d.dispatchEvent(new w.Event('fullscreenchange'));
+  await new Promise(r => setTimeout(r, 50));
+  assert.equal(d.getElementById('nf-tv'), null, 'a réteg nem zárult be');
+  assert.equal(w.location.pathname, '/online/Alkonyat/');
+  assert.deepEqual(errors, []);
+  w.close();
+});

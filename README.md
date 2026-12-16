@@ -8,7 +8,7 @@ A szkriptek csak a te böngésződben változtatják meg az oldal kinézetét é
 
 **Telefonon:** **[mobil változat telepítése](https://raw.githubusercontent.com/arlinamid/netflix-style-userscripts/main/netflix-style.mobile.user.js)**. Lásd: [Telefonon (mobil változat)](#telefonon-mobil-változat).
 
-[`netflix-style.user.js`](netflix-style.user.js) · verzió 4.13.1 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
+[`netflix-style.user.js`](netflix-style.user.js) · verzió 4.14.0 · egy szkript, két oldal: [filmi.hu](https://filmi.hu) és [JobbMintATv](https://jobbmintatv.pro). A TMDB-kulcsot elég egyszer megadni, az előzmények oldalanként külön maradnak.
 
 > **Korábban a két külön szkriptet használtad?** Lásd: [Átállás a külön szkriptekről](#átállás-a-külön-szkriptekről).
 
@@ -64,6 +64,7 @@ Mindkét oldalon megvan:
 - **Bevezető átugrása és automatikus következő rész**: a [TheIntroDB](https://theintrodb.org) közösségi adatbázisa alapján „Bevezető átugrása” gomb a lejátszón, a stáblistánál pedig Netflix-szerű „Következő rész” doboz 10 másodperces visszaszámlálással.
 - **Netflix és Disney+ a keresőben**: a találatok alatt az is megjelenik, mi van meg a saját Netflix- és Disney+-előfizetésedben. A kártya a Netflix vagy a Disney+ oldalán nyílik meg ezen a lapon, és ott egy gombbal visszajössz. A Disney+-hoz egyszer meg kell nyitni bejelentkezve a disneyplus.com-ot. Mindkettő kikapcsolható a Beállításokban.
 - **Kép a képben, részváltással**: a lejátszó melletti gombbal (vagy az `I` billentyűvel) a videó lebegő, mindig felül lévő ablakba kerül (Chrome, Edge). A rész végén a kis ablakban indul a következő rész, az ablak nyitva marad, a bevezető átugrása és a visszaszámlálás ott is működik, és menti, hol tartasz. Bezáráskor a lap arra a részre ugrik, amelyiknél abbahagytad. Ehhez a lapot nyitva kell hagyni.
+- **Tévé mód (tévére küldéshez)**: a lejátszó melletti tévé gombbal (vagy az `F` billentyűvel) a videó teljes képernyőn megy, és a részek oldalbetöltés nélkül, ugyanott váltanak. Így a Chrome „Küldés” (Cast) funkciójával tévére vagy Android TV boxra küldött kép a részváltásnál sem akad meg, és a teljes képernyő is megmarad. A bevezető átugrása, a visszaszámlálás, a felirat és a mentés itt is működik. Kilépés: `Esc`, vagy a kép tetejére vitt egérrel előjövő sáv „Kilépés” gombja.
 - **Eredeti nyelven (online forrásból)**: a földgömb gombbal az oldal lejátszója helyett egy online forrás indul az eredeti hanggal, a mellette lévő nyíllal pedig kiválaszthatod, melyik: 111movies, VidLink, Vidsrc, Vidfast, Videasy, Vidrock, Vidzee, Vidnest, Vidfyi, Vidwtf, MultiEmbed vagy MegaPlay (vagy vissza az oldal saját lejátszójára). A földgömb a legutóbb választott forrással kapcsol be. A beállítás címenként megmarad, a sorozat többi részénél is. A 111movies az IMDb-azonosítóval megy, a többihez a szkript a TMDB-ből (kulcs nélkül a Wikidatából) keresi meg a TMDB-azonosítót.
 - **Felirat (SubtitleCat)**: a CC gombbal feliratot kereshetsz cím, évad és rész alapján. Ha van kész magyar felirat, azt tölti le, ha nincs, gépi fordítással magyarra fordítja a forrásfeliratot. Más kész nyelvek is választhatók. A felirat a videó fölött jelenik meg, teljes képernyőn és kép a képben módban is, fél másodperces lépésekben eltolható. Bekapcsolhatod, hogy a sorozat többi részéhez magától keressen.
 - **Ugyanez a rész a másik oldalon**: ha a videót törölték a videa.hu-ról („Törölt videó!”), vagy csak a videa.hu-n nézhető, a szkript megkeresi ugyanazt a filmet vagy részt a másik oldalon (filmi.hu ↔ JobbMintATv). Ha ott más feltöltés van (például a Tulsa királya a filmi.hu-n videa-tiltott, a JobbMintATv-n vkvideo-val megy), egy gombbal ott nézheted, beágyazva.
@@ -168,6 +169,7 @@ A kulcs csak a te böngésződben, a Tampermonkey tárolójában marad. Elég eg
 | `P` | lejátszó | előző rész |
 | `T` | lejátszó | mozi mód be/ki |
 | `I` | lejátszó | kép a képben be/ki |
+| `F` | lejátszó | tévé mód be/ki (teljes képernyő, részváltás oldalbetöltés nélkül) |
 
 ### Kártyák és részletek
 

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Netflix-stílus – filmi.hu és JobbMintATv (mobil)
 // @namespace    https://github.com/arlinamid
-// @version      4.13.1
+// @version      4.14.0
 // @description  Telefonra (Tampermonkey, pl. iOS Safariban): ugyanaz, mint az asztali változat, érintésre igazítva – alsó menüsor, alulról nyíló menük, teljes képernyős adatlap. Egy szkript két oldalra: a filmi.hu és a JobbMintATv Netflix-szerű felületet kap – forgó kiemelt sáv előzetesekkel, sorok és Top 10, élő kereső, részletek ablak évadválasztóval, mini-kártya, szűrhető böngésző, mozi módos lejátszó, folytatás pontos pozícióval, bevezető átugrása, automatikus következő rész, kép a képben részváltással, eredeti nyelvű lejátszás és felirat, a keresőben a saját Netflix- és Disney+-előfizetésed címei.
 // @author       Rózsavölgyi János
 // @homepageURL  https://github.com/arlinamid/netflix-style-userscripts
@@ -2225,6 +2225,8 @@ a.nf-cm-p:hover .nf-av,button.nf-cm-p:hover .nf-av,button.nf-cm-p:focus-visible 
       globe: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.8 3.9 6 3.9 9.5S14.6 18.7 12 21.5C9.4 18.7 8.1 15.5 8.1 12S9.4 5.3 12 2.5z"/></svg>',
       next: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M5 4.8v14.4a.8.8 0 0 0 1.2.7L16.5 13a1.2 1.2 0 0 0 0-2L6.2 4.1A.8.8 0 0 0 5 4.8zM18 4h2v16h-2z"/></svg>',
       back: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+      tv: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="13" rx="2"/><path d="M8 21h8M12 17.5V21"/></svg>',
+      full: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
       x: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     };
     const pad2 = n => String(n).padStart(2, '0');
@@ -2400,12 +2402,10 @@ a.nf-cm-p:hover .nf-av,button.nf-cm-p:hover .nf-av,button.nf-cm-p:focus-visible 
 .nfm-mi:hover,.nfm-mi:focus-visible{background:#2e2e2e;color:#fff;outline:0}.nfm-mi i{width:16px;font-style:normal;color:#fff;flex:none}.nfm-mi small{margin-left:auto;color:#8c8c8c;font:500 12px Inter}
 .nfm-sep{height:1px;margin:6px 4px;background:#2e2e2e}
 `;
-    const PIP_CSS = `
-html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Inter,"Segoe UI",system-ui,sans-serif}
+    const PIP_BASE = `
 #nfp-wrap{position:fixed;inset:0}
 #nfp-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
 #nfp-bar{position:absolute;left:0;right:0;top:0;z-index:40;display:flex;align-items:center;gap:8px;padding:8px 10px;background:linear-gradient(180deg,rgba(0,0,0,.85),transparent);color:#fff;opacity:0;transition:opacity .2s;pointer-events:none}
-body:hover #nfp-bar,#nfp-bar:focus-within{opacity:1;pointer-events:auto}
 #nfp-bar .t{flex:1;min-width:0;font:700 13px/1.2 Inter,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #nfp-bar button{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:15px;border:0;background:rgba(255,255,255,.16);color:#fff;font:700 12px Inter,system-ui,sans-serif;cursor:pointer}
 #nfp-bar button:hover{background:rgba(255,255,255,.3)}#nfp-bar svg{width:16px;height:16px}
@@ -2413,6 +2413,14 @@ body:hover #nfp-bar,#nfp-bar:focus-within{opacity:1;pointer-events:auto}
 #nfp-msg[hidden]{display:none}
 #nfp-msg button{height:34px;padding:0 14px;border-radius:6px;border:0;background:#fff;color:#000;font:700 13px Inter,system-ui,sans-serif;cursor:pointer}
 `;
+    const PIP_CSS = `html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Inter,"Segoe UI",system-ui,sans-serif}${PIP_BASE}
+body:hover #nfp-bar,#nfp-bar:focus-within{opacity:1;pointer-events:auto}`;
+    /* tévé mód: ugyanez a lapon belül, egy teljes képernyős rétegben. Az egér a beágyazott lejátszó fölött nem látszik a lapnak,
+       ezért a felső sáv csak akkor jelenik meg, ha az egér a sáv fölé ér, a megnyitáskor és részváltáskor pedig pár másodpercre. */
+    const TV_CSS = `#nf-tv{position:fixed;inset:0;z-index:2147483600;background:#000;font-family:Inter,"Segoe UI",system-ui,sans-serif}
+#nf-tv #nfp-wrap{position:absolute}${PIP_BASE}
+#nf-tv #nfp-bar{pointer-events:auto;padding-bottom:22px}
+#nf-tv #nfp-bar:hover,#nf-tv #nfp-bar:focus-within,#nf-tv.nf-tv-show #nfp-bar{opacity:1}`;
     let cssDone = false;
     const css = () => { if (cssDone) return; cssDone = true; const st = document.createElement('style'); st.textContent = CSS; (document.head || document.documentElement).append(st); };
 
@@ -2558,21 +2566,24 @@ body:hover #nfp-bar,#nfp-bar:focus-within{opacity:1;pointer-events:auto}
       }
       /* ---- kép a képben ---- */
       let pip = null;
-      async function openPip() {
+      async function openPip(tv) {
         if (pip) { pip.close(); return; }
-        pip = await Pip(ctx, { ...S, seekWhenReady: t => { pendingSeek = t; }, lastT: () => last.t }, { getSubs: () => subs, setCtx: c => { ctx = c; }, onClose: () => { pip = null; } });
+        pip = await Pip(ctx, { ...S, seekWhenReady: t => { pendingSeek = t; }, lastT: () => last.t }, { getSubs: () => subs, setCtx: c => { ctx = c; }, onClose: () => { pip = null; } }, tv === true);
       }
+      const openTv = () => openPip(true);
       /* ---- gombok ---- */
       btns.cc = S.btn(ICO.cc, 'Felirat', subPanel); btns.cc.dataset.action = 'cc';
       if (!S.noOrig) { btns.orig = S.btn(ICO.globe, 'Eredeti nyelv', () => setOrig(!Orig.on(ctx.slug))); btns.orig.classList.add('nfm-globe');
         btns.chev = S.btn(ICO.chev, 'Forrás választása', origMenu); btns.chev.classList.add('nfm-chev'); btns.chev.setAttribute('aria-haspopup', 'menu'); }
-      btns.pip = S.btn(ICO.pip, 'Kép a képben', openPip); btns.pip.dataset.action = 'pip';
-      S.mount([btns.cc, btns.orig, btns.chev, btns.pip].filter(Boolean));
+      btns.pip = S.btn(ICO.pip, 'Kép a képben', () => openPip(false)); btns.pip.dataset.action = 'pip';
+      btns.tv = S.btn(ICO.tv, 'Tévé mód (teljes képernyő, a részek oldalbetöltés nélkül váltanak: tévére küldéshez)', openTv); btns.tv.dataset.action = 'tv';
+      S.mount([btns.cc, btns.orig, btns.chev, btns.pip, btns.tv].filter(Boolean));
       paint();
       addEventListener('keydown', e => {
         const t = e.target; if (e.ctrlKey || e.metaKey || e.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
         if (document.documentElement.classList.contains('nf-searching') || document.documentElement.classList.contains('nf-modal')) return;
-        if (e.key.toLowerCase() === 'i') { e.preventDefault(); openPip(); }
+        if (e.key.toLowerCase() === 'i') { e.preventDefault(); openPip(false); }
+        else if (e.key.toLowerCase() === 'f') { e.preventDefault(); openTv(); }
       });
       // betöltéskor: eredeti nyelv, ha a címnél be van kapcsolva; mentett vagy automatikus felirat
       if (!S.noOrig && Orig.on(ctx.slug) && ctx.imdb) (async () => {
@@ -2587,30 +2598,47 @@ body:hover #nfp-bar,#nfp-bar:focus-within{opacity:1;pointer-events:auto}
     }
 
     /* ================= kép a képben ablak, részváltással ================= */
-    async function Pip(ctx0, S, H) {
-      let win = null;
-      const w0 = Math.min(720, Math.round(screen.availWidth * 0.36)), h0 = Math.round(w0 * 9 / 16);
-      try { if (window.documentPictureInPicture && documentPictureInPicture.requestWindow) win = await documentPictureInPicture.requestWindow({ width: w0, height: h0 }); } catch (e) { win = null; }
-      if (!win) win = window.open('', 'nf-pip', `popup=yes,width=${w0},height=${h0},left=${screen.availWidth - w0 - 30},top=${screen.availHeight - h0 - 80}`);
-      if (!win) { S.toast('<b>Kép a képben</b><br>A böngésző letiltotta az ablakot. Engedélyezd a felugró ablakokat ennél az oldalnál.'); H.onClose(); return null; }
-      const D = win.document;
-      D.title = 'Kép a képben';
-      const st = D.createElement('style'); st.textContent = PIP_CSS; D.head.append(st);
-      D.body.replaceChildren();
+    /* tv: tévé mód. A kép a képben ablak helyett a lapon nyílik egy teljes képernyős réteg, és a részek ebben cserélődnek, oldalbetöltés
+       nélkül. A lapváltás kiléptet a teljes képernyőből, és a Chrome „Küldés” (Cast) képét is megszakítja (fekete kép, elakadás a tévén):
+       így a lap és a teljes képernyő végig ugyanaz marad. A teljes képernyőt még az első várakozás előtt kérjük, a kattintás idejében. */
+    async function Pip(ctx0, S, H, tv) {
+      let win = null, D = null, root = null;
+      const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+      const goFull = () => { const rq = root.requestFullscreen || root.webkitRequestFullscreen; try { const p = rq && rq.call(root, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); } catch (e) {} };
+      if (tv) {
+        win = window; D = document;
+        if (!D.getElementById('nf-tv-css')) { const st = mk(D, 'style'); st.id = 'nf-tv-css'; st.textContent = TV_CSS; (D.head || D.documentElement).append(st); }
+        root = mk(D, 'div'); root.id = 'nf-tv'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Tévé mód'); D.body.append(root);
+        goFull();
+      } else {
+        const w0 = Math.min(720, Math.round(screen.availWidth * 0.36)), h0 = Math.round(w0 * 9 / 16);
+        try { if (window.documentPictureInPicture && documentPictureInPicture.requestWindow) win = await documentPictureInPicture.requestWindow({ width: w0, height: h0 }); } catch (e) { win = null; }
+        if (!win) win = window.open('', 'nf-pip', `popup=yes,width=${w0},height=${h0},left=${screen.availWidth - w0 - 30},top=${screen.availHeight - h0 - 80}`);
+        if (!win) { S.toast('<b>Kép a képben</b><br>A böngésző letiltotta az ablakot. Engedélyezd a felugró ablakokat ennél az oldalnál.'); H.onClose(); return null; }
+        D = win.document;
+        D.title = 'Kép a képben';
+        const st = D.createElement('style'); st.textContent = PIP_CSS; D.head.append(st);
+        D.body.replaceChildren(); root = D.body;
+      }
+      const title0 = document.title;
       const wrap = mk(D, 'div'); wrap.id = 'nfp-wrap';
-      const ifr = mk(D, 'iframe'); ifr.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; ifr.setAttribute('allowfullscreen', ''); ifr.referrerPolicy = 'origin';
+      // tévé módban a beágyazott lejátszó nem léphet saját teljes képernyőre: a réteg már az, és a keret cseréjekor a böngésző
+      // a teljes képernyő egészéből kiléptetne
+      const ifr = mk(D, 'iframe'); ifr.allow = tv ? 'autoplay; encrypted-media; picture-in-picture' : 'autoplay; fullscreen; encrypted-media; picture-in-picture'; if (!tv) ifr.setAttribute('allowfullscreen', ''); ifr.referrerPolicy = 'origin';
       const bar = mk(D, 'div'); bar.id = 'nfp-bar';
       const title = mk(D, 'div', 't');
       const nextB = mk(D, 'button', '', ICO.next + '<span>Következő</span>'); nextB.type = 'button';
-      const backB = mk(D, 'button', '', ICO.back + '<span>Vissza a lapra</span>'); backB.type = 'button';
+      const fullB = tv ? mk(D, 'button', '', ICO.full + '<span>Teljes képernyő</span>') : null; if (fullB) { fullB.type = 'button'; fullB.hidden = true; fullB.onclick = goFull; }
+      const backB = mk(D, 'button', '', ICO.back + '<span>' + (tv ? 'Kilépés' : 'Vissza a lapra') + '</span>'); backB.type = 'button';
       const msg = mk(D, 'div'); msg.id = 'nfp-msg'; msg.hidden = true;
-      bar.append(title, nextB, backB); wrap.append(ifr, msg, bar); D.body.append(wrap);
+      bar.append(...[title, nextB, fullB, backB].filter(Boolean)); wrap.append(ifr, msg, bar); root.append(wrap);
+      let showT = null; const flash = () => { if (!tv) return; root.classList.add('nf-tv-show'); clearTimeout(showT); showT = setTimeout(() => root.classList.remove('nf-tv-show'), 4000); };
       // a lapon lévő lejátszót megállítjuk, és jelezzük, hogy kép a képben fut
       const mf = S.frame(), host = S.host();
       const mainSrc = mf ? mf.getAttribute('src') : '';
       if (mf && mainSrc) mf.src = 'about:blank';
       let ov = null;
-      if (host) {
+      if (host && !tv) {
         if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
         ov = mk(document, 'div', 'nfm-ov'); const box = mk(document, 'div');
         const bb = mk(document, 'button', 'nfm-b nfm-pri', ICO.back + '<span>Visszahozás</span>'); bb.type = 'button'; bb.onclick = () => close();
@@ -2620,16 +2648,19 @@ body:hover #nfp-bar,#nfp-bar:focus-within{opacity:1;pointer-events:auto}
       let ctx = ctx0, last = { t: 0, dur: 0 }, PB = null, resumed = true, lastSave = 0, seen = new WeakSet(), closed = false, subs = null, preFor = '';
       const pipSeek = (t, exact) => walkPost(ifr.contentWindow, { nfCmd: 1, cmd: 'seek', t, exact: !!exact });
       const sendSubs = () => walkPost(ifr.contentWindow, subs ? { nfCmd: 1, cmd: 'subs', cues: subs.cues, off: subs.off, label: LANG[subs.sel.lang] || '' } : { nfCmd: 1, cmd: 'subs', cues: null });
-      const pipToast = (html, actions) => { /* a kis ablakban nincs hely felugró üzenetnek: csak a fő lapon */ S.toast(html, actions); };
+      const pipToast = (html, actions) => { /* a kis ablakban nincs hely felugró üzenetnek: csak a fő lapon; tévé módban a rétegbe kerül, különben a teljes képernyő eltakarná */
+        S.toast(html, actions); const t = tv && document.getElementById('nf-toast'); if (t && t.parentNode !== root) root.append(t); };
       const save = () => { if (last.dur && last.t > 0) S.save(ctx, last.t, last.dur); };
       async function load(c, startAt) {
         ctx = c; H.setCtx(c); last = { t: 0, dur: 0 }; seen = new WeakSet();
         const label = c.isFilm || !c.s ? c.title : `${c.title} · ${c.s}. évad ${c.e}. rész`;
-        title.textContent = label; D.title = label; nextB.hidden = !c.next; msg.hidden = true;
+        title.textContent = label; D.title = label; nextB.hidden = !c.next; msg.hidden = true; flash();
         const saved = S.prog(c.href); const t0 = startAt != null ? startAt : (saved && saved.t > 30 && (!saved.dur || saved.t < saved.dur - 60) ? saved.t : 0);
         resumed = !(t0 > 5); c._t0 = t0;
         const src = srcFor(c, 0); if (!src) { msg.replaceChildren('Ehhez a részhez nem találtam lejátszót.'); msg.hidden = false; return; }
         ifr.src = src + (/videa\.hu|ok\.ru|vkvideo|vk\.com|indavideo/.test(src) && !/[?&]autoplay=/.test(src) ? (src.includes('?') ? '&' : '?') + 'autoplay=1' : '');
+        // tévé módban a lap saját ablakában fut: a lejátszó-ügynök nyugtázza a „play” parancsot, így az új rész magától indul
+        if (tv) NF.playback.autostart(m => walkPost(ifr.contentWindow, m));
         if (PB) PB.destroy();
         PB = NF.playback.attach({ host: wrap, doc: D, href: c.href, imdbP: c.imdb, s: c.s, e: c.e, title: c.title, next: c.next, nextEp: c.nextEp, isFilm: c.isFilm, seek: pipSeek, flush: save, goNext, toast: pipToast });
         // felirat: a lapon választott (ha ugyanez a rész), vagy a sorozatnál bekapcsolt automatikus
@@ -2648,7 +2679,7 @@ body:hover #nfp-bar,#nfp-bar:focus-within{opacity:1;pointer-events:auto}
       }
       nextB.onclick = goNext;
       backB.onclick = () => close();
-      win.addEventListener('message', e => {
+      const onMsg = e => {
         const m = e.data; if (!m || m.nfAgent !== 1 || !inTree(ifr.contentWindow, e.source)) return;
         if (!seen.has(e.source)) { seen.add(e.source); if (subs) setTimeout(sendSubs, 300); }
         if (m.kind === 'noembed' || m.kind === 'gone') {
@@ -2664,22 +2695,39 @@ body:hover #nfp-bar,#nfp-bar:focus-within{opacity:1;pointer-events:auto}
         if (PB) PB.onPos(last.t, last.dur, !!m.playing);
         if (preFor !== ctx.href && preWanted(ctx, !!subs, last.t)) { preFor = ctx.href; preloadNext(ctx); }
         if (m.playing && last.t > 0 && Date.now() - lastSave > 4000) { lastSave = Date.now(); save(); }
-      });
+      };
+      win.addEventListener('message', onMsg);
       function close() {
         if (closed) return; closed = true; save();
-        try { win.close(); } catch (e) {}
+        if (tv) {
+          removeEventListener('message', onMsg); document.removeEventListener('fullscreenchange', onFs); document.removeEventListener('webkitfullscreenchange', onFs); removeEventListener('keydown', onKey, true);
+          clearTimeout(showT); ifr.src = 'about:blank'; document.title = title0;
+          if (fsEl() === root) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} }
+          root.remove();
+        } else { try { win.close(); } catch (e) {} }
         H.onClose();
         if (ov) ov.remove();
         const here = String(location.href).replace(/[?#].*$/, '').replace(/\/+$/, ''), there = String(ctx.href).replace(/[?#].*$/, '').replace(/\/+$/, '');
         if (there && there !== here) { location.href = ctx.href; return; }
         if (mf && mainSrc) { mf.src = srcFor(ctx, 0) || mainSrc; if (last.t > 5) setTimeout(() => S.seekWhenReady(last.t), 0); }
       }
-      win.addEventListener('pagehide', () => { if (!closed) close(); });
-      const iv = setInterval(() => { if (win.closed) { clearInterval(iv); if (!closed) close(); } }, 700);
+      // tévé mód: Esc (kilépés a teljes képernyőből) bezárja. Ha a böngésző nem engedte a teljes képernyőt, a réteg az ablakot tölti ki,
+      // és a sávon a „Teljes képernyő” gombbal lehet újra kérni.
+      let wasFull = false;
+      function onFs() { const f = fsEl() === root; if (fullB) fullB.hidden = f; if (f) wasFull = true; else if (wasFull && !closed) close(); }
+      function onKey(e) { if (e.key === 'Escape' && !fsEl() && !closed) { e.preventDefault(); e.stopPropagation(); close(); } }
+      if (tv) {
+        document.addEventListener('fullscreenchange', onFs); document.addEventListener('webkitfullscreenchange', onFs); addEventListener('keydown', onKey, true);
+        wasFull = fsEl() === root; // ha a teljes képernyő már a figyelő előtt bekapcsolt
+        setTimeout(() => { if (!closed && fsEl() !== root && fullB) fullB.hidden = false; }, 1500);
+      } else {
+        win.addEventListener('pagehide', () => { if (!closed) close(); });
+        const iv = setInterval(() => { if (win.closed) { clearInterval(iv); if (!closed) close(); } }, 700);
+      }
       // az első rész: az épp nézett pozíciótól
       const startT = S.lastT ? S.lastT() : 0;
       load(ctx0, startT > 5 ? startT : null);
-      return { close, subs() { subs = H.getSubs(); sendSubs(); } };
+      return { tv: !!tv, close, subs() { subs = H.getSubs(); sendSubs(); } };
     }
 
     return { controller, Orig, srcFor, parseSrt, walkPost, inTree, gtx };
